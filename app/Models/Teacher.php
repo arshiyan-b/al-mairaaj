@@ -45,6 +45,11 @@ class Teacher extends Model
         return $this->hasOne(TeacherWallet::class);
     }
 
+    public function profile()
+    {
+        return $this->hasOne(TeacherProfile::class);
+    }
+
     public function getPictureUrlAttribute()
     {
         $picture = $this->application?->teacherDocs

@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\Teacher;
 use App\Models\TeacherApplication;
 use App\Models\TeacherDoc;
+use App\Models\TeacherProfile;
 use App\Models\Student;
 use App\Models\Grade;
 use App\Models\Subject;
@@ -109,13 +110,47 @@ class AdminController extends Controller
                     'status' => 'active',
                 ]);
             }
-            
+
+            $this->syncTeacherProfile($teacher, $application);
         }
 
         return redirect()
             ->back()
             ->with('success', 'Teacher status updated successfully.');
     }
+
+    /**
+     * Copy the approved application's (and its docs') data into a
+     * TeacherProfile row, creating it the first time a teacher is approved
+     * and refreshing it on every subsequent approval. This becomes the
+     * teacher's own editable profile going forward.
+     */
+    private function syncTeacherProfile(Teacher $teacher, TeacherApplication $application): void
+    {
+        $resume = $application->teacherDocs()->where('type', 'resume')->value('file_path');
+        $picture = $application->teacherDocs()->where('type', 'picture')->value('file_path');
+
+        TeacherProfile::updateOrCreate(
+            ['teacher_id' => $teacher->id],
+            [
+                'name' => $application->name,
+                'cnic' => $application->cnic,
+                'gender' => $application->gender,
+                'city' => $application->city,
+                'phone_number' => $application->phone_number,
+                'whatsapp_number' => $application->whatsapp_number,
+                'email' => $application->email,
+                'address' => $application->address,
+                'highest_degree' => $application->highest_degree,
+                'field_of_study' => $application->field_of_study,
+                'university' => $application->university,
+                'experience' => $application->experience,
+                'resume' => $resume,
+                'picture' => $picture,
+            ]
+        );
+    }
+
     public function teacher()
     {
         $teachers = Teacher::all();

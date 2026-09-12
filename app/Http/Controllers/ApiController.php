@@ -30,8 +30,10 @@ use App\Models\Book;
 use App\Models\LiveClass;
 use App\Models\Subject;
 use App\Models\Simulator;
+use App\Models\TeacherProfile;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class ApiController extends Controller
 {
@@ -379,11 +381,11 @@ class ApiController extends Controller
 
         abort_unless($teacher, 403);
 
-        $teacher->load('application');
+        $profile = $this->ensureTeacherProfile($teacher);
 
         return response()->json([
             'teacher' => $teacher,
-            'application' => $teacher->application,
+            'profile' => $profile,
         ]);
     }
 
@@ -391,21 +393,94 @@ class ApiController extends Controller
     {
         $teacher = auth()->user()->teacher;
 
-        abort_unless($teacher && $teacher->application, 403);
+        abort_unless($teacher, 403);
+
+        $profile = $this->ensureTeacherProfile($teacher);
 
         $validated = $request->validate([
+            'name' => 'required|string|max:50',
+            'cnic' => 'required|string|max:15|unique:teacher_profiles,cnic,' . $profile->id,
+            'gender' => 'required|in:male,female,other',
+            'city' => 'required|string|max:50',
             'phone_number' => 'required|string|max:15',
             'whatsapp_number' => 'required|string|max:15',
-            'city' => 'required|string|max:50',
+            'email' => 'required|email|max:60|unique:teacher_profiles,email,' . $profile->id,
             'address' => 'required|string|max:120',
+            'highest_degree' => 'required|string|max:45',
+            'field_of_study' => 'required|string|max:65',
+            'university' => 'required|string|max:75',
+            'experience' => 'required|string|max:45',
+            'resume' => 'nullable|file|mimes:pdf,doc,docx|max:5120',
+            'picture' => 'nullable|image|max:3072',
+        ], [
+            'cnic.unique' => 'That CNIC is already registered with another profile.',
+            'email.unique' => 'That email is already registered with another profile.',
+            'resume.max' => 'Resume must be under 5MB.',
+            'picture.max' => 'Picture must be under 3MB.',
         ]);
 
-        $teacher->application->update($validated);
+        $profile->fill(collect($validated)->except(['resume', 'picture'])->toArray());
+
+        // The teacher's display name lives on both records, so keep them in sync.
+        $teacher->update(['name' => $validated['name']]);
+
+        if ($request->hasFile('resume')) {
+            if ($profile->resume) {
+                Storage::disk('public')->delete($profile->resume);
+            }
+            $profile->resume = $request->file('resume')->store('teacher_docs/resumes', 'public');
+        }
+
+        if ($request->hasFile('picture')) {
+            if ($profile->picture) {
+                Storage::disk('public')->delete($profile->picture);
+            }
+            $profile->picture = $request->file('picture')->store('teacher_docs/pictures', 'public');
+        }
+
+        $profile->save();
 
         return response()->json([
             'status' => 'success',
             'message' => 'Profile updated successfully!',
-            'application' => $teacher->application->fresh(),
+            'profile' => $profile->fresh(),
+        ]);
+    }
+
+    /**
+     * Teachers approved before the TeacherProfile table existed won't have
+     * a row yet — seed one from their application/docs the first time it's
+     * needed instead of leaving the profile page with nothing to show.
+     */
+    private function ensureTeacherProfile($teacher): TeacherProfile
+    {
+        if ($teacher->profile) {
+            return $teacher->profile;
+        }
+
+        $application = $teacher->application;
+
+        abort_unless($application, 403);
+
+        $resume = $application->teacherDocs()->where('type', 'resume')->value('file_path');
+        $picture = $application->teacherDocs()->where('type', 'picture')->value('file_path');
+
+        return TeacherProfile::create([
+            'teacher_id' => $teacher->id,
+            'name' => $application->name,
+            'cnic' => $application->cnic,
+            'gender' => $application->gender,
+            'city' => $application->city,
+            'phone_number' => $application->phone_number,
+            'whatsapp_number' => $application->whatsapp_number,
+            'email' => $application->email,
+            'address' => $application->address,
+            'highest_degree' => $application->highest_degree,
+            'field_of_study' => $application->field_of_study,
+            'university' => $application->university,
+            'experience' => $application->experience,
+            'resume' => $resume,
+            'picture' => $picture,
         ]);
     }
 
