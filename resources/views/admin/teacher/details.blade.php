@@ -20,37 +20,37 @@
                     <dd class="col-sm-9">{{ $teacher->name }}</dd>
 
                     <dt class="col-sm-3">CNIC</dt>
-                    <dd class="col-sm-9">{{ $teacher->application->cnic }}</dd>
+                    <dd class="col-sm-9">{{ $profile->cnic }}</dd>
 
                     <dt class="col-sm-3">Gender</dt>
-                    <dd class="col-sm-9">{{ ucfirst($teacher->application->gender) }}</dd>
+                    <dd class="col-sm-9">{{ ucfirst($profile->gender) }}</dd>
 
                     <dt class="col-sm-3">Phone</dt>
-                    <dd class="col-sm-9">{{ $teacher->application->phone_number }}</dd>
+                    <dd class="col-sm-9">{{ $profile->phone_number }}</dd>
 
                     <dt class="col-sm-3">WhatsApp</dt>
-                    <dd class="col-sm-9">{{ $teacher->application->whatsapp_number }}</dd>
+                    <dd class="col-sm-9">{{ $profile->whatsapp_number }}</dd>
 
                     <dt class="col-sm-3">Email</dt>
-                    <dd class="col-sm-9">{{ $teacher->application->email }}</dd>
+                    <dd class="col-sm-9">{{ $profile->email }}</dd>
 
                     <dt class="col-sm-3">City</dt>
-                    <dd class="col-sm-9">{{ $teacher->application->city }}</dd>
+                    <dd class="col-sm-9">{{ $profile->city }}</dd>
 
                     <dt class="col-sm-3">Address</dt>
-                    <dd class="col-sm-9">{{ $teacher->application->address }}</dd>
+                    <dd class="col-sm-9">{{ $profile->address }}</dd>
 
                     <dt class="col-sm-3">Highest Degree</dt>
-                    <dd class="col-sm-9">{{ $teacher->application->highest_degree }}</dd>
+                    <dd class="col-sm-9">{{ $profile->highest_degree }}</dd>
 
                     <dt class="col-sm-3">Field of Study</dt>
-                    <dd class="col-sm-9">{{ $teacher->application->field_of_study }}</dd>
+                    <dd class="col-sm-9">{{ $profile->field_of_study }}</dd>
 
                     <dt class="col-sm-3">University</dt>
-                    <dd class="col-sm-9">{{ $teacher->application->university }}</dd>
+                    <dd class="col-sm-9">{{ $profile->university }}</dd>
 
                     <dt class="col-sm-3">Experience</dt>
-                    <dd class="col-sm-9">{{ $teacher->application->experience }}</dd>
+                    <dd class="col-sm-9">{{ $profile->experience }}</dd>
 
                     <dt class="col-sm-3">Preferred Grades</dt>
                     <dd class="col-sm-9">
@@ -74,13 +74,21 @@
 
                     <dt class="col-sm-3">Documents</dt>
                     <dd class="col-sm-9">
-                        @forelse($docs as $doc)
-                            <span class="badge bg-info">{{ ucfirst($doc->type) }}</span>
-                            <a href="{{ asset('storage/' . $doc->file_path) }}" target="_blank"
+                        @if ($profile->resume_url)
+                            <span class="badge bg-info">Resume</span>
+                            <a href="{{ $profile->resume_url }}" target="_blank"
                                 class="btn btn-sm btn-outline-primary">View</a><br>
-                        @empty
+                        @endif
+
+                        @if ($profile->picture_url)
+                            <span class="badge bg-info">Picture</span>
+                            <a href="{{ $profile->picture_url }}" target="_blank"
+                                class="btn btn-sm btn-outline-primary">View</a><br>
+                        @endif
+
+                        @if (!$profile->resume_url && !$profile->picture_url)
                             <span class="text-muted">No documents uploaded</span>
-                        @endforelse
+                        @endif
                     </dd>
 
                     <dt class="col-sm-3">Agreed to Terms</dt>
@@ -144,13 +152,13 @@
                                 <div class="col-md-6">
                                     <label class="form-label">Name</label>
                                     <input type="text" name="name" class="form-control @error('name') is-invalid @enderror"
-                                        value="{{ old('name', $teacher->application->name) }}" required>
+                                        value="{{ old('name', $profile->name) }}" required>
                                     @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label">CNIC</label>
                                     <input type="text" name="cnic" class="form-control @error('cnic') is-invalid @enderror"
-                                        value="{{ old('cnic', $teacher->application->cnic) }}" maxlength="13" required>
+                                        value="{{ old('cnic', $profile->cnic) }}" maxlength="13" required>
                                     @error('cnic')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                             </div>
@@ -160,7 +168,7 @@
                                     <label class="form-label">Gender</label>
                                     <select name="gender" class="form-control @error('gender') is-invalid @enderror" required>
                                         @foreach (['male' => 'Male', 'female' => 'Female', 'other' => 'Other'] as $value => $label)
-                                            <option value="{{ $value }}" {{ old('gender', $teacher->application->gender) === $value ? 'selected' : '' }}>
+                                            <option value="{{ $value }}" {{ old('gender', $profile->gender) === $value ? 'selected' : '' }}>
                                                 {{ $label }}
                                             </option>
                                         @endforeach
@@ -170,13 +178,13 @@
                                 <div class="col-md-4">
                                     <label class="form-label">Phone</label>
                                     <input type="text" name="phone_number" class="form-control @error('phone_number') is-invalid @enderror"
-                                        value="{{ old('phone_number', $teacher->application->phone_number) }}" required>
+                                        value="{{ old('phone_number', $profile->phone_number) }}" required>
                                     @error('phone_number')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-md-4">
                                     <label class="form-label">WhatsApp</label>
                                     <input type="text" name="whatsapp_number" class="form-control @error('whatsapp_number') is-invalid @enderror"
-                                        value="{{ old('whatsapp_number', $teacher->application->whatsapp_number) }}" required>
+                                        value="{{ old('whatsapp_number', $profile->whatsapp_number) }}" required>
                                     @error('whatsapp_number')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                             </div>
@@ -185,20 +193,20 @@
                                 <div class="col-md-6">
                                     <label class="form-label">Email</label>
                                     <input type="email" name="email" class="form-control @error('email') is-invalid @enderror"
-                                        value="{{ old('email', $teacher->application->email) }}" required>
+                                        value="{{ old('email', $profile->email) }}" required>
                                     @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label">City</label>
                                     <input type="text" name="city" class="form-control @error('city') is-invalid @enderror"
-                                        value="{{ old('city', $teacher->application->city) }}" required>
+                                        value="{{ old('city', $profile->city) }}" required>
                                     @error('city')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                             </div>
 
                             <div class="mb-3">
                                 <label class="form-label">Address</label>
-                                <textarea name="address" class="form-control @error('address') is-invalid @enderror" rows="2" required>{{ old('address', $teacher->application->address) }}</textarea>
+                                <textarea name="address" class="form-control @error('address') is-invalid @enderror" rows="2" required>{{ old('address', $profile->address) }}</textarea>
                                 @error('address')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
 
@@ -206,19 +214,19 @@
                                 <div class="col-md-4">
                                     <label class="form-label">Highest Degree</label>
                                     <input type="text" name="highest_degree" class="form-control @error('highest_degree') is-invalid @enderror"
-                                        value="{{ old('highest_degree', $teacher->application->highest_degree) }}" required>
+                                        value="{{ old('highest_degree', $profile->highest_degree) }}" required>
                                     @error('highest_degree')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-md-4">
                                     <label class="form-label">Field of Study</label>
                                     <input type="text" name="field_of_study" class="form-control @error('field_of_study') is-invalid @enderror"
-                                        value="{{ old('field_of_study', $teacher->application->field_of_study) }}" required>
+                                        value="{{ old('field_of_study', $profile->field_of_study) }}" required>
                                     @error('field_of_study')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-md-4">
                                     <label class="form-label">University</label>
                                     <input type="text" name="university" class="form-control @error('university') is-invalid @enderror"
-                                        value="{{ old('university', $teacher->application->university) }}" required>
+                                        value="{{ old('university', $profile->university) }}" required>
                                     @error('university')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                             </div>
@@ -226,7 +234,7 @@
                             <div class="mb-3">
                                 <label class="form-label">Experience</label>
                                 <input type="text" name="experience" class="form-control @error('experience') is-invalid @enderror"
-                                    value="{{ old('experience', $teacher->application->experience) }}" required>
+                                    value="{{ old('experience', $profile->experience) }}" required>
                                 @error('experience')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
 
@@ -236,11 +244,9 @@
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Resume</label>
 
-                                    @php $currentResume = $docs->firstWhere('type', 'resume'); @endphp
-
-                                    @if ($currentResume)
+                                    @if ($profile->resume_url)
                                         <div class="mb-2">
-                                            <a href="{{ asset('storage/' . $currentResume->file_path) }}" target="_blank" class="btn btn-sm btn-outline-secondary">
+                                            <a href="{{ $profile->resume_url }}" target="_blank" class="btn btn-sm btn-outline-secondary">
                                                 <i class="fas fa-file-alt me-1"></i> View current resume
                                             </a>
                                         </div>
@@ -254,11 +260,9 @@
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Picture</label>
 
-                                    @php $currentPicture = $docs->firstWhere('type', 'picture'); @endphp
-
-                                    @if ($currentPicture)
+                                    @if ($profile->picture_url)
                                         <div class="mb-2">
-                                            <img src="{{ asset('storage/' . $currentPicture->file_path) }}" alt="Current picture"
+                                            <img src="{{ $profile->picture_url }}" alt="Current picture"
                                                 class="rounded" style="height: 60px; width: 60px; object-fit: cover;">
                                         </div>
                                     @endif
