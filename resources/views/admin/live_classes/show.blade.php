@@ -1,7 +1,7 @@
 @extends('admin.layout.app')
 
 @section('title')
-    {{ $liveClass->batch->title }} - {{ $liveClass->name }}
+    {{ $liveClass->batches->pluck('title')->join(', ') }} - {{ $liveClass->name }}
 @endsection
 @include('scripts.disable_submit_button')
 
@@ -246,11 +246,11 @@
                         {{-- Batch --}}
                         <div class="col-md-12 mb-3">
                             <label class="text-muted small">
-                                Batch
+                                Batches
                             </label>
 
                             <div class="fw-semibold">
-                                {{ $liveClass->batch->title }}
+                                {{ $liveClass->batches->pluck('title')->join(', ') ?: 'N/A' }}
                             </div>
                         </div>
 

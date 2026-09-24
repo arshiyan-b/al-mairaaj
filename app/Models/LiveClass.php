@@ -13,7 +13,6 @@ class LiveClass extends Model
     protected $table = 'live_classes';
 
     protected $fillable = [
-        'batch_id',
         'title',
         'description',
         'meeting_provider',
@@ -54,9 +53,21 @@ class LiveClass extends Model
         'curriculum_subject',
     ];
 
-    public function batch()
+    // A live class has no batch_id of its own - the batch_live_class pivot
+    // links it to every batch (at most two) it belongs to.
+    public function batches()
     {
-        return $this->belongsTo(Batch::class, 'batch_id');
+        return $this->belongsToMany(Batch::class, 'batch_live_class')
+            ->withTimestamps()
+            ->orderBy('batch_live_class.id');
+    }
+    public function isTaughtBy($teacher): bool
+    {
+        return $teacher && $this->batches()->where('teacher_id', $teacher->id)->exists();
+    }
+    public function scopeForBatches($query, $batchIds)
+    {
+        return $query->whereHas('batches', fn ($q) => $q->whereIn('batches.id', (array) $batchIds));
     }
     public function meetingDetail()
     {
@@ -86,6 +97,12 @@ class LiveClass extends Model
         return $this->class_date
             ? Carbon::parse($this->class_date)->format('d M Y')
             : null;
+    }
+    // First batch the class was attached to. Every batch of a class shares
+    // the same teacher, so teacher/board/grade/subject are read from it.
+    public function getBatchAttribute()
+    {
+        return $this->batches->first();
     }
     public function getTeacherAttribute()
     {

@@ -51,7 +51,7 @@ class Batch extends Model
     }
     public function liveClasses()
     {
-        return $this->hasMany(LiveClass::class, 'batch_id');
+        return $this->belongsToMany(LiveClass::class, 'batch_live_class')->withTimestamps();
     }
     public function enrollments()
     {

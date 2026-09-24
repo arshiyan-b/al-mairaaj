@@ -10,7 +10,7 @@ class LiveClassEnrollmentService
     {
         return LiveClassEnrollment::where('student_id', auth()->user()->student->id)
             ->where('status', 'enrolled')
-            ->with('liveClass.batch')
+            ->with('liveClass.batches')
             ->latest()
             ->get();
     }

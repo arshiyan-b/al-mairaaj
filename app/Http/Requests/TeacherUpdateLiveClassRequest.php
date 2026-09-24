@@ -12,10 +12,7 @@ class TeacherUpdateLiveClassRequest extends FormRequest
         $liveClass = LiveClass::find($this->route('live_class'));
         $teacher = auth()->user()?->teacher;
 
-        return $liveClass
-            && $liveClass->batch
-            && $teacher
-            && $liveClass->batch->teacher_id === $teacher->id;
+        return $liveClass && $liveClass->isTaughtBy($teacher);
     }
 
     protected function prepareForValidation(): void

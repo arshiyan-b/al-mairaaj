@@ -29,7 +29,7 @@ class LiveClassesService
     }
     public function getAuthenticatedStudentLiveClassesByBatchId($batchId)
     {
-        return LiveClass::where('batch_id', $batchId)
+        return LiveClass::forBatches($batchId)
             ->with('meetingDetail')
             ->withExists([
                 'enrollments as is_enrolled' => function ($query) {
@@ -43,15 +43,15 @@ class LiveClassesService
     }
     public function getLiveClassesByBatchId($batchId)
     {
-        return LiveClass::where('batch_id', $batchId)
+        return LiveClass::forBatches($batchId)
             ->orderBy('class_date')
             ->orderBy('start_time')
             ->get();
     }
     public function getUpcomingLiveClassesByBatchIds($batchIds)
     {
-        return LiveClass::with(['batch', 'meetingDetail'])
-            ->whereIn('batch_id', $batchIds)
+        return LiveClass::with(['batches', 'meetingDetail'])
+            ->forBatches($batchIds)
             ->whereDate('class_date', '>=', now()->toDateString())
             ->orderBy('class_date')
             ->orderBy('start_time')
@@ -83,7 +83,6 @@ class LiveClassesService
         return DB::transaction(function () use ($data) {
 
             $liveClass = LiveClass::create([
-                'batch_id' => $data['batch_id'],
                 'title' => $data['title'],
                 'description' => $data['description'],
                 'meeting_provider' => $data['meeting_provider'],
@@ -94,6 +93,14 @@ class LiveClassesService
                 'status' => $data['status'],
                 'price' => $data['price'],
             ]);
+
+            // The batch side holds the link: attach this batch plus the optional shared batch.
+            $liveClass->batches()->sync(
+                array_values(array_unique(array_filter([
+                    $data['batch_id'],
+                    $data['shared_batch_id'] ?? null,
+                ])))
+            );
 
             $meetingDetail = match ($data['meeting_provider']) {
 

@@ -77,9 +77,18 @@ class LiveClassBatchController extends Controller
             ->with(['teacher', 'grade', 'curriculumSubject', 'liveClasses'])
             ->firstOrFail();
         
-        $live_classes = $batch->liveClasses()->orderBy('start_time')->get();
+        $live_classes = $batch->liveClasses()
+            ->with('batches:id,title')
+            ->orderBy('start_time')
+            ->get();
 
-        return view('admin.live_class_batches.show', compact('board', 'grade', 'batch', 'live_classes'));
+        // Other batches of the same teacher a new live class can also be shared with.
+        $shareable_batches = Batch::where('teacher_id', $batch->teacher_id)
+            ->where('id', '!=', $batch->id)
+            ->orderBy('title')
+            ->get(['id', 'title']);
+
+        return view('admin.live_class_batches.show', compact('board', 'grade', 'batch', 'live_classes', 'shareable_batches'));
     }
 
     public function edit($board, $grade, $batch)

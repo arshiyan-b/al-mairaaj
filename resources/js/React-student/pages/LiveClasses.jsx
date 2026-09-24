@@ -333,7 +333,7 @@ const LiveClasses = () => {
                           </div>
 
                           <Button
-                            onClick={() => navigate(`/live-classes-batch/${liveClass.batch.id}`)}
+                            onClick={() => navigate(`/live-classes-batch/${liveClass.batches?.[0]?.id}`)}
                             className="mt-4 flex w-full items-center justify-center gap-2 bg-indigo-600 text-white transition group-hover:bg-indigo-700"
                           >
                             View Class
@@ -388,7 +388,7 @@ const LiveClasses = () => {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => navigate(`/live-classes-batch/${c.batch.id}`)}
+                      onClick={() => navigate(`/live-classes-batch/${c.batches?.[0]?.id}`)}
                     >
                       View Class
                     </Button>

@@ -58,8 +58,8 @@ class LiveClassController extends Controller
 
         $batchIds = $enrollments->pluck('batch_id');
 
-        $liveClasses = LiveClass::with('batch:id,title')
-            ->whereIn('batch_id', $batchIds)
+        $liveClasses = LiveClass::with('batches:id,title')
+            ->forBatches($batchIds)
             ->whereDate('class_date', '>=', now()->toDateString())
             ->orderBy('class_date')
             ->orderBy('start_time')

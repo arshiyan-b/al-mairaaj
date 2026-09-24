@@ -84,7 +84,12 @@
                         @forelse ($live_classes as $index => $liveClass)
                             <tr>
                                 <td>{{ $index + 1 }}</td>
-                                <td>{{ $liveClass->title }}</td>
+                                <td>
+                                    {{ $liveClass->title }}
+                                    @foreach ($liveClass->batches->where('id', '!=', $batch->id) as $sharedBatch)
+                                        <span class="badge bg-info text-dark ms-1">Shared with {{ $sharedBatch->title }}</span>
+                                    @endforeach
+                                </td>
                                 <td>{{ $liveClass->description }}</td>
                                 <td>{{ $liveClass->formatted_class_date }}</td>
                                 <td>
@@ -142,6 +147,19 @@
                     <div class="mb-3">
                         <label class="form-label">Description</label>
                         <textarea name="description" class="form-control" rows="2"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Also share with batch <span class="text-muted small">(optional)</span></label>
+                        <select name="shared_batch_id" class="form-control">
+                            <option value="">None - only this batch</option>
+                            @foreach ($shareable_batches as $shareableBatch)
+                                <option value="{{ $shareableBatch->id }}" @selected(old('shared_batch_id') == $shareableBatch->id)>
+                                    {{ $shareableBatch->title }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="form-text">Students of both batches will attend this same class.</div>
                     </div>
 
                     <div class="row mb-3">

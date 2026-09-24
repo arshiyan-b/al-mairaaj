@@ -350,14 +350,12 @@ class ApiController extends Controller
     public function teacher_live_class_data($id)
     {
         $liveClass = $this->liveClassesService->getLiveClass($id);
-        $liveClass->load(['batch.teacher', 'batch.grade.board', 'batch.curriculumSubject', 'meetingDetail']);
+        $liveClass->load(['batches.teacher', 'batches.grade.board', 'batches.curriculumSubject', 'meetingDetail']);
 
         $teacher = auth()->user()->teacher;
 
         abort_unless(
-            $teacher
-                && $liveClass->batch
-                && $liveClass->batch->teacher_id === $teacher->id,
+            $liveClass->isTaughtBy($teacher),
             403
         );
 

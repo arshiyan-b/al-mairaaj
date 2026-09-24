@@ -100,9 +100,9 @@ export default function LiveClass() {
 
   return (
     <div>
-      {liveClass?.batch?.id ? (
+      {liveClass?.batches?.[0]?.id ? (
         <Link
-          to={`/teacher/live-class-batch/${liveClass.batch.id}`}
+          to={`/teacher/live-class-batch/${liveClass.batches[0].id}`}
           className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-teal-700 mb-4"
         >
           <ArrowLeft className="h-4 w-4" /> Back to Batch
@@ -131,8 +131,10 @@ export default function LiveClass() {
           <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
             <div>
               <h1 className="text-2xl font-bold text-gray-800">{liveClass.title}</h1>
-              {liveClass.batch?.title && (
-                <p className="text-gray-500 mt-1 text-sm">{liveClass.batch.title}</p>
+              {liveClass.batches?.length > 0 && (
+                <p className="text-gray-500 mt-1 text-sm">
+                  {liveClass.batches.map((b) => b.title).join(", ")}
+                </p>
               )}
             </div>
 
