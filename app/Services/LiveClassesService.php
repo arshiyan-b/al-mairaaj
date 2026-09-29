@@ -78,6 +78,13 @@ class LiveClassesService
         return $liveClass;
     }
 
+    public function connectBatch(LiveClass $liveClass, $batchId)
+    {
+        $liveClass->batches()->syncWithoutDetaching([$batchId]);
+
+        return $liveClass;
+    }
+
     public function create(array $data)
     {
         return DB::transaction(function () use ($data) {

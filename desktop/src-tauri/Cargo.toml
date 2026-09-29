@@ -1,0 +1,25 @@
+[package]
+name = "al-mairaaj-student"
+version = "1.0.0"
+description = "Al Mairaaj desktop app for students"
+edition = "2021"
+
+[lib]
+name = "al_mairaaj_student_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
+url = "2"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

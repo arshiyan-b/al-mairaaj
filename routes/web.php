@@ -123,6 +123,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/admin/live_class/{live_class}', [LiveClassController::class, 'show'])->name('admin.live_classes.index');
     Route::post('/admin/live_class/store', [LiveClassController::class, 'store'])->name('admin.live_classes.store');
     Route::put('/admin/live_class/{live_class}', [LiveClassController::class, 'update'])->name('admin.live_classes.update');
+    Route::post('/admin/live_class/{live_class}/connect-batch', [LiveClassController::class, 'connectBatch'])->name('admin.live_classes.connect_batch');
 
     Route::get('/admin/jitsi/{liveClass}/join', [JitsiController::class, 'adminJoin'])->name('admin.jitsi.join');
 

@@ -11,6 +11,7 @@ use App\Models\LiveClass;
 use App\Services\LiveClassesService;
 use App\Http\Requests\StoreLiveClassRequest;
 use App\Http\Requests\UpdateLiveClassRequest;
+use App\Http\Requests\ConnectLiveClassBatchRequest;
 
 class LiveClassController extends Controller
 {
@@ -41,6 +42,16 @@ class LiveClassController extends Controller
         return redirect()
             ->back()
             ->with('success', 'Live class updated successfully.');
+    }
+    public function connectBatch(ConnectLiveClassBatchRequest $request, $live_class)
+    {
+        $liveClass = $this->liveClassesService->getLiveClass($live_class);
+
+        $this->liveClassesService->connectBatch($liveClass, $request->validated('batch_id'));
+
+        return redirect()
+            ->back()
+            ->with('success', 'Live class connected to the batch successfully.');
     }
     public function student_live_classes_data()
     {

@@ -6,6 +6,7 @@
 @section('content')
 
 <div class="container">
+    @include('admin.layout.alerts')
 
     {{-- Batch info card --}}
     <div class="card mb-4">
@@ -100,7 +101,16 @@
                                 <td>
                                     <a href="{{ route('admin.live_classes.index', $liveClass->id) }}" class="btn btn-sm btn-outline-secondary">
                                         View
-                                    </a>                                
+                                    </a>
+                                    @if ($liveClass->batches->count() >= 2)
+                                        <button type="button" class="btn btn-sm btn-outline-primary" disabled title="Already connected to 2 batches">
+                                            Connect Batch
+                                        </button>
+                                    @else
+                                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#connectBatchModal{{ $liveClass->id }}">
+                                            Connect Batch
+                                        </button>
+                                    @endif
                                 </td>
                             </tr>
                         @empty
@@ -118,6 +128,49 @@
 
 </div>
 
+{{-- Connect a live class to another batch --}}
+@foreach ($live_classes as $liveClass)
+    @continue($liveClass->batches->count() >= 2)
+    @php
+        $connectableBatches = $shareable_batches->whereNotIn('id', $liveClass->batches->pluck('id'));
+    @endphp
+    <div class="modal fade" id="connectBatchModal{{ $liveClass->id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form method="POST" action="{{ route('admin.live_classes.connect_batch', $liveClass->id) }}">
+                    @csrf
+
+                    <div class="modal-header">
+                        <h5 class="modal-title">Connect "{{ $liveClass->title }}" to another batch</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+
+                    <div class="modal-body">
+                        @if ($connectableBatches->isEmpty())
+                            <p class="text-muted mb-0">This teacher has no other batch to connect this class to.</p>
+                        @else
+                            <label class="form-label">Batch</label>
+                            <select name="batch_id" class="form-control" required>
+                                <option value="" selected disabled>Select Batch</option>
+                                @foreach ($connectableBatches as $connectableBatch)
+                                    <option value="{{ $connectableBatch->id }}">{{ $connectableBatch->title }}</option>
+                                @endforeach
+                            </select>
+                            <div class="form-text">Students of both batches will attend this same class.</div>
+                        @endif
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        @if ($connectableBatches->isNotEmpty())
+                            <button type="submit" class="btn btn-primary">Connect</button>
+                        @endif
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@endforeach
 
 <div class="modal fade" id="addLiveClassModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
