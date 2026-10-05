@@ -15,6 +15,11 @@ class Teacher extends Model
         'user_created',
         'user_id',
         'status',
+        'can_create_courses',
+    ];
+
+    protected $casts = [
+        'can_create_courses' => 'boolean',
     ];
 
     protected $hidden = [
@@ -43,6 +48,25 @@ class Teacher extends Model
     public function wallet()
     {
         return $this->hasOne(TeacherWallet::class);
+    }
+
+    public function courses()
+    {
+        return $this->hasMany(Course::class);
+    }
+
+    /**
+     * Curriculum subject IDs the admin has allowed this teacher to teach,
+     * across all of their assigned grades.
+     */
+    public function allowedCurriculumSubjectIds(): array
+    {
+        return $this->allowed_classes
+            ->flatMap(fn ($class) => $class->curriculum_subject_ids ?? [])
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
     }
 
     public function profile()

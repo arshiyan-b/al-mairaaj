@@ -93,6 +93,23 @@
 
                     <dt class="col-sm-3">Agreed to Terms</dt>
                     <dd class="col-sm-9">{{ ucfirst($teacher->application->agree) }}</dd>
+
+                    <dt class="col-sm-3">Recorded Courses</dt>
+                    <dd class="col-sm-9">
+                        <form method="POST" action="{{ route('admin.teacher.course_permission.update', $teacher->id) }}" class="d-flex align-items-center gap-2">
+                            @csrf
+                            @method('PUT')
+                            <input type="hidden" name="can_create_courses" value="0">
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" role="switch" id="canCreateCourses"
+                                    name="can_create_courses" value="1" {{ $teacher->can_create_courses ? 'checked' : '' }}
+                                    onchange="this.form.submit()">
+                                <label class="form-check-label" for="canCreateCourses">
+                                    {{ $teacher->can_create_courses ? 'Can create courses and upload lectures' : 'Not allowed to create courses' }}
+                                </label>
+                            </div>
+                        </form>
+                    </dd>
                 </dl>
                 <hr>
 

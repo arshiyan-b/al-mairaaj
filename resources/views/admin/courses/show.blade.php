@@ -35,15 +35,19 @@
                     </div>
                 </div>
                 <div class="col-md-3 mb-2">
-                    <div class="text-muted small">Subject</div>
-                    <div class="fw-semibold">{{ $course->subject->name ?? '-' }}</div>
+                    <div class="text-muted small">Curriculum Subject</div>
+                    <div class="fw-semibold">{{ $course->curriculumSubject->complete_name ?? $course->subject->name ?? '-' }}</div>
                 </div>
-                <div class="col-md-3 mb-2">
+                <div class="col-md-2 mb-2">
                     <div class="text-muted small">Teacher</div>
                     <div class="fw-semibold">{{ $course->teacher->name ?? 'Unassigned' }}</div>
                 </div>
-                <div class="col-md-3 mb-2">
-                    <div class="text-muted small">Per-Minute Cost</div>
+                <div class="col-md-2 mb-2">
+                    <div class="text-muted small">Teacher Pay / Min</div>
+                    <div class="fw-semibold">{{ number_format($course->teacher_pay_per_minute, 2) }}</div>
+                </div>
+                <div class="col-md-2 mb-2">
+                    <div class="text-muted small">Student Cost / Min</div>
                     <div class="fw-semibold">{{ number_format($course->per_minute_cost, 2) }}</div>
                 </div>
             </div>
@@ -64,7 +68,7 @@
                     <tr>
                         <th>#</th>
                         <th>Title</th>
-                        <th>Provider</th>
+                        <th>Stored On</th>
                         <th>Duration</th>
                         <th>Questions</th>
                         <th>Status</th>
@@ -77,15 +81,20 @@
                         <tr>
                             <td>{{ $video->sort_order }}</td>
                             <td><strong>{{ $video->title }}</strong></td>
-                            <td class="text-capitalize">{{ $video->video_provider }}</td>
+                            <td>
+                                {{ $video->provider_label }}
+                                @if ($video->video_provider === 'local' && $video->file_size)
+                                    <div class="text-muted small">{{ number_format($video->file_size / 1048576, 1) }} MB</div>
+                                @endif
+                            </td>
                             <td>
                                 @if ($video->duration_seconds)
-                                    {{ gmdate('i:s', $video->duration_seconds) }}
+                                    {{ $video->duration_seconds >= 3600 ? gmdate('H:i:s', $video->duration_seconds) : gmdate('i:s', $video->duration_seconds) }}
                                 @else
                                     -
                                 @endif
                             </td>
-                            <td>{{ $video->questions()->count() }}</td>
+                            <td>{{ $video->questions_count }}</td>
                             <td>
                                 @if ($video->status === 'published')
                                     <span class="badge bg-success">Published</span>
@@ -131,7 +140,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    @include('admin.courses.partials.video-form')
+                    @include('admin.courses.partials.video-form', ['video' => null])
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>

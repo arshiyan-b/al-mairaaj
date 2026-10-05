@@ -13,6 +13,7 @@ use App\Http\Controllers\LoginController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\AdminCourseController;
+use App\Http\Controllers\RecordedLectureController;
 use App\Http\Controllers\VideoController;
 use App\Http\Controllers\WalletController;
 
@@ -100,6 +101,8 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     Route::get('/admin/recorded-courses', [AdminCourseController::class, 'index'])->name('admin.courses.index');
     Route::post('/admin/recorded-courses', [AdminCourseController::class, 'store'])->name('admin.courses.store');
+    Route::put('/admin/recorded-courses/course-creators', [AdminCourseController::class, 'updateCourseCreators'])->name('admin.courses.creators.update');
+    Route::put('/admin/teachers/{teacher}/course-permission', [AdminCourseController::class, 'updateTeacherCoursePermission'])->name('admin.teacher.course_permission.update');
     Route::get('/admin/recorded-courses/{course}', [AdminCourseController::class, 'show'])->name('admin.courses.show');
     Route::put('/admin/recorded-courses/{course}', [AdminCourseController::class, 'update'])->name('admin.courses.update');
     Route::delete('/admin/recorded-courses/{course}', [AdminCourseController::class, 'destroy'])->name('admin.courses.destroy');
@@ -141,6 +144,11 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 });
 
 
+// Lectures stored on the local server's private disk - access is checked
+// per role inside the controller (admin / assigned teacher / student).
+Route::middleware('auth')->get('/recorded-lectures/{video}/stream', [RecordedLectureController::class, 'stream'])
+    ->name('recorded_lectures.stream');
+
 // Teacher Routes
 Route::middleware(['auth', 'role:teacher'])->group(function () {
 
@@ -152,6 +160,8 @@ Route::middleware(['auth', 'role:teacher'])->group(function () {
     Route::get('/teacher/{board}/{grade}/batches', [TeacherController::class, 'live_class_batches_index'])->name('teacher.live_class_batches.index');
     Route::get('/teacher/live-class-batch/{id}', [TeacherController::class, 'live_class_batch_show'])->name('teacher.live_class_batch.show');
     Route::get('/teacher/live-class/{id}', [TeacherController::class, 'live_class_show'])->name('teacher.live_class.show');
+    Route::get('/teacher/recorded-courses', [TeacherController::class, 'recorded_courses'])->name('teacher.recorded_courses');
+    Route::get('/teacher/recorded-courses/{id}', [TeacherController::class, 'recorded_courses'])->name('teacher.recorded_courses.show');
 
     Route::get('/teacher/jitsi/{liveClass}/join', [JitsiController::class, 'teacherJoin'])->name('teacher.jitsi.join');
     

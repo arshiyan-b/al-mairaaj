@@ -28,6 +28,26 @@
                 <i class="bi bi-arrow-left me-1"></i> Back to Course
             </a>
         </div>
+        @if ($video->stream_url)
+            <div class="card-body">
+                <video src="{{ $video->stream_url }}" controls controlslist="nodownload" preload="metadata"
+                    class="w-100 rounded bg-dark" style="max-height: 420px;"></video>
+                <div class="form-text">
+                    Use the player to find timestamps for pause questions.
+                    Current position: <strong id="previewPosition">00:00</strong>
+                </div>
+            </div>
+            <script>
+                (function () {
+                    const player = document.querySelector('video[src="{{ $video->stream_url }}"]');
+                    const label = document.getElementById('previewPosition');
+                    player.addEventListener('timeupdate', function () {
+                        const t = Math.floor(player.currentTime);
+                        label.textContent = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+                    });
+                })();
+            </script>
+        @endif
     </div>
 
     <div class="card">
@@ -103,7 +123,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    @include('admin.courses.partials.question-form')
+                    @include('admin.courses.partials.question-form', ['question' => null])
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>

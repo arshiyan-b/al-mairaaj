@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { GraduationCap, ChevronRight } from "lucide-react";
+import { GraduationCap, ChevronRight, PlayCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -41,6 +41,23 @@ export default function Dashboard() {
           Select one of your assigned classes below to manage its batches and live classes.
         </p>
       </div>
+
+      <Link to="/teacher/recorded-courses" className="block mb-6">
+        <Card className="hover:shadow-md hover:border-teal-600 transition-all cursor-pointer">
+          <CardContent className="p-5 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-teal-700 text-white flex items-center justify-center flex-shrink-0">
+                <PlayCircle className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="font-semibold text-gray-800">Recorded Courses</div>
+                <div className="text-sm text-gray-500">Upload lectures and add in-video MCQs</div>
+              </div>
+            </div>
+            <ChevronRight className="h-5 w-5 text-gray-400" />
+          </CardContent>
+        </Card>
+      </Link>
 
       {error && (
         <div className="bg-red-50 text-red-700 border border-red-200 rounded-lg px-4 py-3 mb-4">

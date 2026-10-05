@@ -38,4 +38,9 @@ class TeacherController extends Controller
     {
         return view('teacher.live_classes.show');
     }
+
+    public function recorded_courses($id = null)
+    {
+        return view('teacher.recorded_courses.index');
+    }
 }

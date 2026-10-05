@@ -5,45 +5,40 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\CourseVideo;
 use App\Models\CourseVideoQuestion;
-use App\Models\Grade;
-use App\Models\Subject;
+use App\Models\CurriculumSubject;
 use App\Models\Teacher;
+use App\Services\RecordedCourseService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class AdminCourseController extends Controller
 {
+    public function __construct(
+        protected RecordedCourseService $recordedCourseService,
+    ) {}
+
     public function index()
     {
-        $courses = Course::with(['grade.board', 'subject', 'teacher'])
+        $courses = Course::with(['grade.board', 'curriculumSubject', 'subject', 'teacher', 'creator.role'])
             ->withCount('videos')
             ->latest()
             ->get();
 
-        $grades = Grade::with('board')->orderBy('name')->get();
-        $subjects = Subject::orderBy('name')->get();
+        $curriculumSubjects = $this->curriculumSubjectOptions();
         $teachers = Teacher::orderBy('name')->get();
 
-        return view('admin.courses.index', compact('courses', 'grades', 'subjects', 'teachers'));
+        return view('admin.courses.index', compact('courses', 'curriculumSubjects', 'teachers'));
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'grade_id' => 'required|integer|exists:grades,id',
-            'subject_id' => 'required|integer|exists:subjects,id',
-            'teacher_id' => 'nullable|integer|exists:teachers,id',
-            'title' => 'required|string|max:255',
-            'paper' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'thumbnail' => 'nullable|image|max:2048',
-            'per_minute_cost' => 'required|numeric|min:0',
-            'status' => 'required|in:draft,published,archived',
-        ]);
+        $validated = $this->validateCourse($request);
 
         if ($request->hasFile('thumbnail')) {
             $validated['thumbnail'] = $request->file('thumbnail')->store('course_thumbnails', 'public');
         }
+
+        $validated['created_by'] = auth()->id();
 
         Course::create($validated);
 
@@ -54,17 +49,7 @@ class AdminCourseController extends Controller
 
     public function update(Request $request, Course $course)
     {
-        $validated = $request->validate([
-            'grade_id' => 'required|integer|exists:grades,id',
-            'subject_id' => 'required|integer|exists:subjects,id',
-            'teacher_id' => 'nullable|integer|exists:teachers,id',
-            'title' => 'required|string|max:255',
-            'paper' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'thumbnail' => 'nullable|image|max:2048',
-            'per_minute_cost' => 'required|numeric|min:0',
-            'status' => 'required|in:draft,published,archived',
-        ]);
+        $validated = $this->validateCourse($request);
 
         if ($request->hasFile('thumbnail')) {
             if ($course->thumbnail) {
@@ -82,9 +67,7 @@ class AdminCourseController extends Controller
 
     public function destroy(Course $course)
     {
-        if ($course->thumbnail) {
-            Storage::disk('public')->delete($course->thumbnail);
-        }
+        $this->recordedCourseService->deleteCourseFiles($course);
 
         // course_videos and course_video_questions cascade-delete at the
         // database level.
@@ -97,31 +80,43 @@ class AdminCourseController extends Controller
 
     public function show(Course $course)
     {
-        $course->load(['grade.board', 'subject', 'teacher', 'videos']);
+        $course->load(['grade.board', 'curriculumSubject', 'subject', 'teacher', 'videos' => fn ($q) => $q->withCount('questions')]);
 
         return view('admin.courses.show', compact('course'));
     }
 
-    public function storeVideo(Request $request, Course $course)
+    /**
+     * Sync which teachers may create recorded courses from the teacher portal.
+     */
+    public function updateCourseCreators(Request $request)
     {
         $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'video_provider' => 'required|in:vimeo,youtube,upload',
-            'video_id' => 'required_unless:video_provider,upload|nullable|string|max:255',
-            'video_file' => 'required_if:video_provider,upload|nullable|file|mimetypes:video/mp4,video/quicktime|max:512000',
-            'duration_seconds' => 'nullable|integer|min:0',
-            'sort_order' => 'nullable|integer|min:0',
-            'status' => 'required|in:draft,published',
+            'teacher_ids' => 'nullable|array',
+            'teacher_ids.*' => 'integer|exists:teachers,id',
         ]);
 
-        if ($validated['video_provider'] === 'upload' && $request->hasFile('video_file')) {
-            $validated['video_id'] = $request->file('video_file')->store('course_videos', 'public');
-        }
+        $allowedIds = $validated['teacher_ids'] ?? [];
 
-        unset($validated['video_file']);
+        Teacher::whereIn('id', $allowedIds)->update(['can_create_courses' => true]);
+        Teacher::whereNotIn('id', $allowedIds)->update(['can_create_courses' => false]);
 
-        $course->videos()->create($validated);
+        return redirect()
+            ->route('admin.courses.index')
+            ->with('success', 'Course creation rights updated.');
+    }
+
+    public function updateTeacherCoursePermission(Request $request, Teacher $teacher)
+    {
+        $teacher->update(['can_create_courses' => $request->boolean('can_create_courses')]);
+
+        return back()->with('success', $teacher->can_create_courses
+            ? "{$teacher->name} can now create recorded courses."
+            : "{$teacher->name} can no longer create recorded courses.");
+    }
+
+    public function storeVideo(Request $request, Course $course)
+    {
+        $this->recordedCourseService->storeVideo($request, $course);
 
         return redirect()
             ->route('admin.courses.show', $course)
@@ -130,27 +125,7 @@ class AdminCourseController extends Controller
 
     public function updateVideo(Request $request, CourseVideo $video)
     {
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'video_provider' => 'required|in:vimeo,youtube,upload',
-            'video_id' => 'required_unless:video_provider,upload|nullable|string|max:255',
-            'video_file' => 'nullable|file|mimetypes:video/mp4,video/quicktime|max:512000',
-            'duration_seconds' => 'nullable|integer|min:0',
-            'sort_order' => 'nullable|integer|min:0',
-            'status' => 'required|in:draft,published',
-        ]);
-
-        if ($validated['video_provider'] === 'upload' && $request->hasFile('video_file')) {
-            if ($video->video_provider === 'upload' && $video->video_id) {
-                Storage::disk('public')->delete($video->video_id);
-            }
-            $validated['video_id'] = $request->file('video_file')->store('course_videos', 'public');
-        }
-
-        unset($validated['video_file']);
-
-        $video->update($validated);
+        $this->recordedCourseService->updateVideo($request, $video);
 
         return redirect()
             ->route('admin.courses.show', $video->course_id)
@@ -161,12 +136,7 @@ class AdminCourseController extends Controller
     {
         $courseId = $video->course_id;
 
-        if ($video->video_provider === 'upload' && $video->video_id) {
-            Storage::disk('public')->delete($video->video_id);
-        }
-
-        // course_video_questions cascade-delete at the database level.
-        $video->delete();
+        $this->recordedCourseService->deleteVideo($video);
 
         return redirect()
             ->route('admin.courses.show', $courseId)
@@ -182,7 +152,7 @@ class AdminCourseController extends Controller
 
     public function storeQuestion(Request $request, CourseVideo $video)
     {
-        $validated = $this->validateQuestion($request);
+        $validated = $this->recordedCourseService->validateQuestion($request);
 
         $video->questions()->create($validated);
 
@@ -193,7 +163,7 @@ class AdminCourseController extends Controller
 
     public function updateQuestion(Request $request, CourseVideoQuestion $question)
     {
-        $validated = $this->validateQuestion($request);
+        $validated = $this->recordedCourseService->validateQuestion($request);
 
         $question->update($validated);
 
@@ -213,38 +183,32 @@ class AdminCourseController extends Controller
             ->with('success', 'Question deleted successfully.');
     }
 
-    private function validateQuestion(Request $request): array
+    private function validateCourse(Request $request): array
     {
         $validated = $request->validate([
-            'trigger_at_seconds' => 'required|integer|min:0',
-            'question_type' => 'required|in:mcq,true_false',
-            'question_text' => 'required|string',
-            'option_a' => 'required|string|max:255',
-            'option_b' => 'required|string|max:255',
-            'option_c' => 'nullable|required_if:question_type,mcq|string|max:255',
-            'option_d' => 'nullable|string|max:255',
-            'correct_option' => 'required|in:a,b,c,d',
-            'explanation' => 'nullable|string',
-            'sort_order' => 'nullable|integer|min:0',
+            'curriculum_subject_id' => 'required|integer|exists:curriculum_subjects,id',
+            'teacher_id' => 'nullable|integer|exists:teachers,id',
+            'title' => 'required|string|max:255',
+            'paper' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'thumbnail' => 'nullable|image|max:2048',
+            'per_minute_cost' => 'required|numeric|min:0',
+            'teacher_pay_per_minute' => 'required|numeric|min:0',
+            'status' => 'required|in:draft,published,archived',
         ]);
 
-        // True/false questions only ever have two real options - keep the
-        // stored data consistent regardless of what a stray form field
-        // might contain, and make sure the correct answer is actually one
-        // of the options that exists for this question.
-        if ($validated['question_type'] === 'true_false') {
-            $validated['option_a'] = $validated['option_a'] ?: 'True';
-            $validated['option_b'] = $validated['option_b'] ?: 'False';
-            $validated['option_c'] = null;
-            $validated['option_d'] = null;
-
-            if (! in_array($validated['correct_option'], ['a', 'b'], true)) {
-                abort(422, 'A true/false question\'s correct answer must be option A or B.');
-            }
-        } elseif (empty($validated['option_' . $validated['correct_option']])) {
-            abort(422, 'The correct option must match one of the provided options.');
-        }
+        // The curriculum subject already belongs to a grade - keep grade_id in
+        // step so board/grade listings keep working.
+        $validated['grade_id'] = CurriculumSubject::findOrFail($validated['curriculum_subject_id'])->grade_id;
 
         return $validated;
+    }
+
+    private function curriculumSubjectOptions()
+    {
+        return CurriculumSubject::with('grade.board')
+            ->get()
+            ->sortBy(fn ($s) => ($s->grade->board->name ?? '') . '|' . ($s->grade->name ?? '') . '|' . $s->name)
+            ->groupBy(fn ($s) => ($s->grade->board->name ?? 'Other') . ' - ' . ($s->grade->name ?? ''));
     }
 }

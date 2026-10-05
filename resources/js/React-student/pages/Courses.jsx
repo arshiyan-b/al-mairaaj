@@ -1,67 +1,27 @@
-import React, { useState } from "react";
-import { Plus, CheckCircle, Clock, Search, Filter } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Search, Filter, PlayCircle, Clock, Wallet } from "lucide-react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-
-const coursesData = [
-  {
-    id: 1,
-    title: "Move from Graphic Designer to UX DESIGNER - Class 1",
-    board: "CAIE",
-    subject: "UI/UX Design",
-    teacher: "Herman Wong",
-    img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS6t1ekfp0JJWEqrpRtQyn22uqxCcTBhLfAMJi1baT1TVBx116Kvt_mqhk7gAkaBaL7tCo&usqp=CAU",
-  },
-  {
-    id: 2,
-    title: "Move from Graphic Designer to UX DESIGNER - Class 2",
-    board: "Edexcel",
-    subject: "UI/UX Design",
-    teacher: "Alice Smith",
-    img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS6t1ekfp0JJWEqrpRtQyn22uqxCcTBhLfAMJi1baT1TVBx116Kvt_mqhk7gAkaBaL7tCo&usqp=CAU",
-  },
-  {
-    id: 3,
-    title: "User Experience Design For Mobile Apps & Websites",
-    board: "AQA",
-    subject: "UI/UX Design",
-    teacher: "Bob Johnson",
-    img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS6t1ekfp0JJWEqrpRtQyn22uqxCcTBhLfAMJi1baT1TVBx116Kvt_mqhk7gAkaBaL7tCo&usqp=CAU",
-  },
-  {
-    id: 4,
-    title: "The Complete Android Material Design Course",
-    status: "draft",
-    board: "CAIE",
-    subject: "Computer Science",
-    teacher: "Dr. Alan Turing",
-    img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS6t1ekfp0JJWEqrpRtQyn22uqxCcTBhLfAMJi1baT1TVBx116Kvt_mqhk7gAkaBaL7tCo&usqp=CAU",
-  },
-  {
-    id: 5,
-    title: "How To Create a Simple Website With Bootstrap 4",
-    board: "Edexcel",
-    subject: "Web Development",
-    teacher: "Tim Berners-Lee",
-    img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS6t1ekfp0JJWEqrpRtQyn22uqxCcTBhLfAMJi1baT1TVBx116Kvt_mqhk7gAkaBaL7tCo&usqp=CAU",
-  },
-  {
-    id: 6,
-    title: "Become a UI/UX Designer - Everything You Need to Know",
-    board: "AQA",
-    subject: "UI/UX Design",
-    teacher: "Herman Wong",
-    img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS6t1ekfp0JJWEqrpRtQyn22uqxCcTBhLfAMJi1baT1TVBx116Kvt_mqhk7gAkaBaL7tCo&usqp=CAU",
-  },
-];
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatDuration, formatMoney, lectureApi } from "@/lib/lectures";
 
 export default function MyCourses() {
+  const [courses, setCourses] = useState(null);
+  const [error, setError] = useState(null);
   const [search, setSearch] = useState("");
   const [boardFilter, setBoardFilter] = useState("");
   const [subjectFilter, setSubjectFilter] = useState("");
 
-  // 🔎 Filter courses
-  const filteredCourses = coursesData.filter((course) => {
+  useEffect(() => {
+    lectureApi("/api/student/recorded-courses")
+      .then((data) => setCourses(data.courses))
+      .catch((err) => setError(err.message));
+  }, []);
+
+  const boards = useMemo(() => [...new Set((courses || []).map((c) => c.board).filter(Boolean))].sort(), [courses]);
+  const subjects = useMemo(() => [...new Set((courses || []).map((c) => c.subject).filter(Boolean))].sort(), [courses]);
+
+  const filteredCourses = (courses || []).filter((course) => {
     const matchesSearch = course.title.toLowerCase().includes(search.toLowerCase());
     const matchesBoard = boardFilter ? course.board === boardFilter : true;
     const matchesSubject = subjectFilter ? course.subject === subjectFilter : true;
@@ -77,15 +37,13 @@ export default function MyCourses() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <h1 className="text-3xl font-extrabold text-gray-800 tracking-tight">
-          Explore Our Courses
-        </h1>
+        <h1 className="text-3xl font-extrabold text-gray-800 tracking-tight">Recorded Courses</h1>
         <p className="text-gray-500 mt-2 text-base max-w-2xl mx-auto">
-          Find the perfect course across multiple subjects.
+          Pay only for what you watch - lectures are charged from your wallet every 30 seconds while playing.
         </p>
       </motion.div>
 
-      {/* Search Box */}
+      {/* Filters */}
       <motion.div
         className="bg-white/90 backdrop-blur border border-gray-200 shadow-sm rounded-xl p-4 mb-8 max-w-3xl mx-auto"
         initial={{ opacity: 0, y: 20 }}
@@ -116,9 +74,7 @@ export default function MyCourses() {
               className="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 focus:ring-2 focus:ring-teal-500 outline-none transition cursor-pointer bg-white text-gray-700"
             >
               <option value="">All Boards</option>
-              <option value="CAIE">CAIE</option>
-              <option value="Edexcel">Edexcel</option>
-              <option value="AQA">AQA</option>
+              {boards.map((b) => <option key={b} value={b}>{b}</option>)}
             </select>
           </div>
 
@@ -129,70 +85,85 @@ export default function MyCourses() {
               className="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 focus:ring-2 focus:ring-teal-500 outline-none transition cursor-pointer bg-white text-gray-700"
             >
               <option value="">All Subjects</option>
-              <option value="Mathematics">Mathematics</option>
-              <option value="Computer Science">Computer Science</option>
-              <option value="UI/UX Design">UI/UX Design</option>
-              <option value="Web Development">Web Development</option>
+              {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
         </div>
       </motion.div>
 
+      {error && (
+        <div className="bg-red-50 text-red-700 border border-red-200 rounded-lg px-4 py-3 mb-6 max-w-3xl mx-auto">{error}</div>
+      )}
+
       {/* Courses Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredCourses.length > 0 ? (
+        {!courses && !error &&
+          [1, 2, 3].map((i) => <Skeleton key={i} className="h-80 w-full rounded-xl" />)}
+
+        {courses && filteredCourses.length > 0 &&
           filteredCourses.map((course, idx) => (
             <motion.div
               key={course.id}
-              className="bg-white rounded-xl shadow hover:shadow-lg transition overflow-hidden relative border border-gray-100"
+              className="bg-white rounded-xl shadow hover:shadow-lg transition overflow-hidden relative border border-gray-100 flex flex-col"
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.3, delay: idx * 0.1 }}
-              whileHover={{ y: -5 }} /* Added small pop to mimic other cards' hover, preserving shadow transition */
+              transition={{ duration: 0.3, delay: Math.min(idx, 8) * 0.05 }}
+              whileHover={{ y: -5 }}
             >
-              {/* Status Icon */}
-              {course.status === "completed" && (
-                <div className="absolute top-3 right-3 bg-green-500 text-white p-1 rounded-full z-10 shadow">
-                  <CheckCircle size={20} />
-                </div>
-              )}
-              {course.status === "draft" && (
-                <div className="absolute top-3 right-3 bg-yellow-500 text-white p-1 rounded-full z-10 shadow">
-                  <Clock size={20} />
-                </div>
-              )}
+              <Link to={`/course/${course.id}`}>
+                {course.thumbnail_url ? (
+                  <img src={course.thumbnail_url} alt={course.title} className="w-full h-44 object-cover" />
+                ) : (
+                  <div className="w-full h-44 bg-gradient-to-br from-teal-600 to-indigo-600 flex items-center justify-center">
+                    <PlayCircle className="w-14 h-14 text-white/80" />
+                  </div>
+                )}
+              </Link>
 
-              <img
-                src={course.img}
-                alt={course.title}
-                className="w-full h-44 object-cover"
-              />
-              <div className="p-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="bg-teal-50 text-teal-700 font-semibold text-xs px-2.5 py-1 rounded-md border border-teal-100">{course.subject}</span>
-                  <span className="bg-indigo-50 text-indigo-700 font-semibold text-xs px-2.5 py-1 rounded-md border border-indigo-100">{course.board}</span>
+              <div className="p-5 flex flex-col flex-1">
+                <div className="flex flex-wrap items-center gap-2 mb-3">
+                  {course.subject && (
+                    <span className="bg-teal-50 text-teal-700 font-semibold text-xs px-2.5 py-1 rounded-md border border-teal-100">{course.subject}</span>
+                  )}
+                  {course.board && (
+                    <span className="bg-indigo-50 text-indigo-700 font-semibold text-xs px-2.5 py-1 rounded-md border border-indigo-100">
+                      {course.board} {course.grade}
+                    </span>
+                  )}
                 </div>
 
                 <Link to={`/course/${course.id}`}>
-                  <h3 className="font-bold text-lg text-gray-900 mb-4 line-clamp-2 hover:text-indigo-600 transition-colors">
+                  <h3 className="font-bold text-lg text-gray-900 mb-3 line-clamp-2 hover:text-indigo-600 transition-colors">
                     {course.title}
                   </h3>
                 </Link>
 
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 mb-4">
+                  <span className="flex items-center gap-1"><PlayCircle className="w-3.5 h-3.5" /> {course.videos_count} lectures</span>
+                  {course.total_seconds > 0 && (
+                    <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {formatDuration(course.total_seconds)}</span>
+                  )}
+                  <span className="flex items-center gap-1">
+                    <Wallet className="w-3.5 h-3.5" />
+                    {course.per_minute_cost > 0 ? `${formatMoney(course.per_minute_cost)} / min` : "Free"}
+                  </span>
+                </div>
+
                 <div className="flex items-center justify-between mt-auto pt-4 border-t border-gray-100/80 text-sm text-gray-500">
                   <div className="flex items-center gap-2">
                     <div className="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center text-[10px] text-gray-600 font-bold">
-                      {course.teacher.charAt(0)}
+                      {(course.teacher || "?").charAt(0)}
                     </div>
-                    <span className="font-medium text-gray-700">{course.teacher}</span>
+                    <span className="font-medium text-gray-700">{course.teacher || "Al Mairaaj"}</span>
                   </div>
                 </div>
               </div>
             </motion.div>
-          ))
-        ) : (
+          ))}
+
+        {courses && filteredCourses.length === 0 && (
           <p className="text-gray-500 text-center col-span-full">
-            No courses found matching your search.
+            {courses.length === 0 ? "No recorded courses are available yet." : "No courses found matching your search."}
           </p>
         )}
       </div>

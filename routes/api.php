@@ -2,6 +2,8 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ApiController;
+use App\Http\Controllers\StudentLectureController;
+use App\Http\Controllers\TeacherCourseController;
 
 Route::middleware(['web', 'auth'])->prefix('student')->group(function () {
 
@@ -24,6 +26,15 @@ Route::middleware(['web', 'auth'])->prefix('student')->group(function () {
     Route::get('/live-classes-data', [ApiController::class, 'student_live_classes_data'])->name('student.live_classes.data');
     Route::get('/browse-live-classes-data', [ApiController::class, 'browse_live_classes_data'])->name('student.browse_live_classes.data');
     Route::get('/live-class-batch/{id}', [ApiController::class, 'student_live_class_batch'])->name('student.live_class_batch');
+
+    // Recorded lectures - pay as you watch (charged per 30 seconds).
+    Route::get('/recorded-courses', [StudentLectureController::class, 'courses'])->name('student.recorded_courses.data');
+    Route::get('/recorded-courses/{course}', [StudentLectureController::class, 'course'])->name('student.recorded_course.data');
+    Route::get('/lectures/{video}', [StudentLectureController::class, 'lecture'])->name('student.lecture.data');
+    Route::post('/lectures/{video}/start', [StudentLectureController::class, 'start'])->name('student.lecture.start');
+    Route::post('/lecture-sessions/{session}/tick', [StudentLectureController::class, 'tick'])->name('student.lecture.tick');
+    Route::post('/lecture-sessions/{session}/end', [StudentLectureController::class, 'end'])->name('student.lecture.end');
+    Route::post('/lecture-questions/{question}/answer', [StudentLectureController::class, 'answer'])->name('student.lecture.answer');
 });
 
 Route::middleware(['web', 'auth'])->prefix('teacher')->group(function () {
@@ -40,6 +51,14 @@ Route::middleware(['web', 'auth'])->prefix('teacher')->group(function () {
 
     Route::post('/live-class-store', [ApiController::class, 'teacher_live_class_store'])->name('teacher.live_class.store');
     Route::put('/live-class-update/{live_class}', [ApiController::class, 'teacher_live_class_update'])->name('teacher.live_class.update');
+
+    Route::get('/recorded-courses', [TeacherCourseController::class, 'index'])->name('teacher.recorded_courses.data');
+    Route::post('/recorded-courses', [TeacherCourseController::class, 'store'])->name('teacher.recorded_courses.store');
+    Route::get('/recorded-courses/{course}', [TeacherCourseController::class, 'show'])->name('teacher.recorded_courses.show.data');
+    Route::post('/recorded-courses/{course}/videos', [TeacherCourseController::class, 'storeVideo'])->name('teacher.recorded_courses.videos.store');
+    Route::delete('/recorded-courses/videos/{video}', [TeacherCourseController::class, 'destroyVideo'])->name('teacher.recorded_courses.videos.destroy');
+    Route::post('/recorded-courses/videos/{video}/questions', [TeacherCourseController::class, 'storeQuestion'])->name('teacher.recorded_courses.questions.store');
+    Route::delete('/recorded-courses/questions/{question}', [TeacherCourseController::class, 'destroyQuestion'])->name('teacher.recorded_courses.questions.destroy');
 });
 
 // Shared between students and teachers - identical content either way,

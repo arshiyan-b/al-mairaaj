@@ -394,7 +394,7 @@
                 </li>
                 
                 <li class="sidebar-item">
-                    <a href="{{ route('admin.courses.index') }}" class="sidebar-link">
+                    <a href="{{ route('admin.courses.index') }}" class="sidebar-link {{ request()->routeIs('admin.courses.*') ? 'active' : '' }}">
                         <i class="bi bi-camera-video fs-4"></i>
                         <span class="fs-6">Recorded Courses</span>
                     </a>

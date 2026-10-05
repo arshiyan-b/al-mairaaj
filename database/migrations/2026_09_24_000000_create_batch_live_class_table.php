@@ -27,11 +27,13 @@ return new class extends Migration
             return;
         }
 
-        // Move every existing class's batch into the pivot.
+        // Move every existing class's batch into the pivot. Classes pointing
+        // at a batch that has since been deleted have nothing to link to.
         DB::table('batch_live_class')->insertUsing(
             ['batch_id', 'live_class_id', 'created_at', 'updated_at'],
             DB::table('live_classes')
                 ->whereNotNull('batch_id')
+                ->whereIn('batch_id', DB::table('batches')->select('id'))
                 ->select('batch_id', 'id', DB::raw('NOW()'), DB::raw('NOW()'))
         );
 

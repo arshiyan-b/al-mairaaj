@@ -14,6 +14,8 @@ const SimulatorsBySubject = lazy(() => import("./pages/SimulatorsBySubject"));
 const LiveClassBatches = lazy(() => import("./pages/LiveClassBatches"));
 const LiveClassesBatch = lazy(() => import("./pages/LiveClassesBatch"));
 const LiveClass = lazy(() => import("./pages/LiveClass"));
+const RecordedCourses = lazy(() => import("./pages/RecordedCourses"));
+const RecordedCourse = lazy(() => import("./pages/RecordedCourse"));
 
 const el = document.getElementById("app");
 
@@ -49,6 +51,8 @@ function App() {
             <Route path="/teacher/:board/:grade/batches" element={<LiveClassBatches />} />
             <Route path="/teacher/live-class-batch/:id" element={<LiveClassesBatch />} />
             <Route path="/teacher/live-class/:id" element={<LiveClass />} />
+            <Route path="/teacher/recorded-courses" element={<RecordedCourses />} />
+            <Route path="/teacher/recorded-courses/:id" element={<RecordedCourse />} />
           </Route>
         </Routes>
       </Suspense>
