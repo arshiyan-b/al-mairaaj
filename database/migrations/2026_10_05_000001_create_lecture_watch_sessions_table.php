@@ -17,13 +17,11 @@ return new class extends Migration
         Schema::create('lecture_watch_sessions', function (Blueprint $table) {
             $table->id();
             $table->uuid('token')->unique();
-            // students.id is a signed INT and teachers.id an INT UNSIGNED, so
-            // their keys are declared to match rather than with foreignId().
-            $table->integer('student_id');
+            $this->idColumnLike($table, 'student_id', 'students');
             $table->foreign('student_id')->references('id')->on('students')->cascadeOnDelete();
             $table->foreignId('course_video_id')->constrained('course_videos')->cascadeOnDelete();
             $table->foreignId('course_id')->constrained('courses')->cascadeOnDelete();
-            $table->unsignedInteger('teacher_id')->nullable();
+            $this->idColumnLike($table, 'teacher_id', 'teachers')->nullable();
             $table->foreign('teacher_id')->references('id')->on('teachers')->nullOnDelete();
 
             // Rates are frozen at session start so a mid-session price change
@@ -57,6 +55,21 @@ return new class extends Migration
                 });
             }
         }
+    }
+
+    /**
+     * Older tables were created by hand, and their id type differs between
+     * environments (INT locally, BIGINT UNSIGNED in production) - declare the
+     * foreign key column to match whatever the referenced id really is.
+     */
+    private function idColumnLike(Blueprint $table, string $column, string $referencedTable)
+    {
+        $id = collect(Schema::getColumns($referencedTable))->firstWhere('name', 'id');
+        $unsigned = str_contains($id['type'], 'unsigned');
+
+        return $id['type_name'] === 'bigint'
+            ? $table->bigInteger($column, false, $unsigned)
+            : $table->integer($column, false, $unsigned);
     }
 
     public function down(): void

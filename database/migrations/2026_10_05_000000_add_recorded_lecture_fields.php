@@ -26,8 +26,7 @@ return new class extends Migration
 
         Schema::table('courses', function (Blueprint $table) {
             if (! Schema::hasColumn('courses', 'curriculum_subject_id')) {
-                // curriculum_subjects.id is INT UNSIGNED, so no foreignId() here.
-                $table->unsignedInteger('curriculum_subject_id')->nullable()->after('subject_id');
+                $this->idColumnLike($table, 'curriculum_subject_id', 'curriculum_subjects')->nullable()->after('subject_id');
                 $table->foreign('curriculum_subject_id')->references('id')->on('curriculum_subjects')->nullOnDelete();
             }
             if (! Schema::hasColumn('courses', 'teacher_pay_per_minute')) {
@@ -61,6 +60,21 @@ return new class extends Migration
                 $table->unsignedBigInteger('file_size')->nullable()->after('original_filename');
             }
         });
+    }
+
+    /**
+     * Older tables were created by hand, and their id type differs between
+     * environments (INT locally, BIGINT UNSIGNED in production) - declare the
+     * foreign key column to match whatever the referenced id really is.
+     */
+    private function idColumnLike(Blueprint $table, string $column, string $referencedTable)
+    {
+        $id = collect(Schema::getColumns($referencedTable))->firstWhere('name', 'id');
+        $unsigned = str_contains($id['type'], 'unsigned');
+
+        return $id['type_name'] === 'bigint'
+            ? $table->bigInteger($column, false, $unsigned)
+            : $table->integer($column, false, $unsigned);
     }
 
     public function down(): void
