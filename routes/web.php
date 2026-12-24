@@ -1,5 +1,4 @@
 <?php
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\AdminController;
@@ -59,15 +58,6 @@ Route::post('/update-reset-password', [LoginController::class, 'update_reset_pas
     ->name('update.reset.password');
 
 Route::get('/chatbot', [ChatbotController::class, 'index'])->name('chatbot.index');
-
-Route::get('/optimize-clear', function () {
-    Artisan::call('optimize:clear');
-
-    return response()->json([
-        'success' => true,
-        'message' => 'Application cache cleared successfully.',
-    ]);
-});
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
 
