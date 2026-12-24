@@ -6,6 +6,7 @@ use App\Http\Controllers\BookController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CsvImportController;
+use App\Http\Controllers\ClassRecordingController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\JitsiController;
 use App\Http\Controllers\LiveClassBatchController;
@@ -151,6 +152,10 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 Route::middleware('auth')->get('/recorded-lectures/{video}/stream', [RecordedLectureController::class, 'stream'])
     ->name('recorded_lectures.stream');
 
+// Recordings of live classes, for the class's teacher, admins and enrolled students.
+Route::middleware('auth')->get('/class-recordings/{recording}/stream', [ClassRecordingController::class, 'stream'])
+    ->name('class_recordings.stream');
+
 // Teacher Routes
 Route::middleware(['auth', 'role:teacher'])->group(function () {
 
@@ -188,6 +193,8 @@ Route::middleware(['auth', 'role:student'])->group(function () {
     Route::get('/browse-live-classes', [StudentController::class, 'browse_live_classes'])->name('student.browse_live_classes');
     Route::get('/live-classes-batch/{id}', [StudentController::class, 'live_class_batch'])->name('student.live_class_batch');
     
+    Route::get('/live-class/{id}/recording', [StudentController::class, 'live_class_recording'])->name('student.live_class.recording');
+
     Route::post('/live-class-enroll/{id}', [StudentController::class, 'live_class_enroll'])->name('student.live_class.enroll');
     Route::post('/live-class-batch-enroll/{id}', [StudentController::class, 'live_classes_batch_enroll'])->name('student.live_class_batch.enroll');
 

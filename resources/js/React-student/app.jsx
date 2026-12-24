@@ -16,6 +16,7 @@ const Video = lazy(() => import("./pages/Video"));
 const LiveClasses = lazy(() => import("./pages/LiveClasses"));
 const BrowseLiveClasses = lazy(() => import("./pages/BrowseLiveClasses"));
 const LiveClassesBatch = lazy(() => import("./pages/LiveClassesBatch"));
+const ClassRecording = lazy(() => import("./pages/ClassRecording"));
 const Boards = lazy(() => import("./pages/Boards"));
 const Subjects = lazy(() => import("./pages/Subjects"));
 const Simulators = lazy(() => import("./pages/Simulators"));
@@ -82,6 +83,7 @@ function App() {
             <Route path="live-classes" element={<LiveClasses />} />
             <Route path="browse-live-classes" element={<BrowseLiveClasses />} />
             <Route path="live-classes-batch/:id" element={<LiveClassesBatch />} />
+            <Route path="live-class/:id/recording" element={<ClassRecording />} />
             <Route path="examination-boards" element={<Boards />} />
             <Route path="subjects" element={<Subjects />} />
             <Route path="simulators" element={<Simulators />} />

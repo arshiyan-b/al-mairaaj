@@ -25,6 +25,8 @@
     </div>
 
 
+    @include('admin.live_classes.recordings')
+
     {{-- Main Information --}}
     <div class="row">
 

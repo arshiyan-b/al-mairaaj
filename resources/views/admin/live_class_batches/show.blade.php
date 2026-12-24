@@ -106,6 +106,11 @@
                                     <span class="badge bg-{{ $liveClass->status === 'completed' ? 'success' : ($liveClass->status === 'live' ? 'danger' : 'secondary') }} text-capitalize">
                                         {{ $liveClass->status ?? 'scheduled' }}
                                     </span>
+                                    @if ($liveClass->recordings_count || $liveClass->hasEnded())
+                                        <a class="d-block small mt-1 text-nowrap" href="{{ route('admin.live_classes.index', $liveClass->id) }}#recordings">
+                                            {{ $liveClass->recordings_count ? 'Recording uploaded' : 'Add recording' }}
+                                        </a>
+                                    @endif
                                 </td>
                                 <td>
                                     <a href="{{ route('admin.live_classes.index', $liveClass->id) }}" class="btn btn-sm btn-outline-secondary">

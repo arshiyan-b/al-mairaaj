@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ApiController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\ClassRecordingController;
 use App\Http\Controllers\StudentLectureController;
 use App\Http\Controllers\TeacherCourseController;
 
@@ -73,6 +74,15 @@ Route::middleware(['web', 'auth'])->prefix('chat')->group(function () {
     Route::post('/conversations/{conversation}/messages', [ChatController::class, 'send'])->middleware('throttle:20,1,chat-send')->name('chat.send');
     Route::delete('/messages/{message}', [ChatController::class, 'destroy'])->name('chat.messages.destroy');
     Route::get('/unread', [ChatController::class, 'unread'])->name('chat.unread');
+});
+
+// Class recordings. One set of endpoints for the admin, the class's teacher
+// and its students; ClassRecordingService decides who may do what.
+Route::middleware(['web', 'auth'])->group(function () {
+    Route::get('/live-classes/{liveClass}/recordings', [ClassRecordingController::class, 'index'])->name('class_recordings.index');
+    Route::post('/live-classes/{liveClass}/recordings', [ClassRecordingController::class, 'start'])->name('class_recordings.start');
+    Route::post('/class-recordings/{recording}/chunk', [ClassRecordingController::class, 'chunk'])->name('class_recordings.chunk');
+    Route::delete('/class-recordings/{recording}', [ClassRecordingController::class, 'destroy'])->name('class_recordings.destroy');
 });
 
 // Shared between students and teachers - identical content either way,

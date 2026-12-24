@@ -74,6 +74,7 @@ class LiveClassBatchController extends Controller
         
         $live_classes = $batch->liveClasses()
             ->with('batches:id,title')
+            ->withRecordingsCount()
             ->orderBy('start_time')
             ->get();
 

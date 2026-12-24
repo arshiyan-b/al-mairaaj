@@ -5,6 +5,7 @@ import { ArrowLeft, Calendar, Clock, Edit, ExternalLink, X } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import ClassList from "@/components/ClassList";
+import ClassRecordings from "../components/ClassRecordings";
 import { Skeleton } from "@/components/ui/skeleton";
 import { withCsrfHeaders } from "@/lib/csrf";
 
@@ -239,6 +240,8 @@ export default function LiveClass() {
               </CardContent>
             </Card>
           </div>
+
+          <ClassRecordings classId={liveClass.id} classTitle={liveClass.title} classStatus={`${liveClass.status} ${liveClass.class_date} ${liveClass.end_time}`} />
         </>
       )}
 

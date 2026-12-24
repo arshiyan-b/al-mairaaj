@@ -63,6 +63,10 @@ class StudentController extends Controller
         $batchTitle = $this->batchService->getBatchTitle($id);
         return view('student.live_classes.batch', compact('batchTitle'));
     }
+    public function live_class_recording()
+    {
+        return view('student.live_classes.recording');
+    }
     public function live_class_enroll($id)
     {
         $liveClassTitle = $this->liveClassesService->getLiveClassTitle($id);

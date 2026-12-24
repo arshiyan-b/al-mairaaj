@@ -6,10 +6,8 @@ use App\Models\Batch;
 use App\Models\CurriculumSubject;
 use App\Models\LiveClass;
 use App\Models\Teacher;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class CsvImportTest extends TestCase
@@ -30,32 +28,7 @@ class CsvImportTest extends TestCase
         $this->setUpBatchSchema();
         (require database_path('migrations/2026_12_24_100000_create_batch_curriculum_subject_table.php'))->up();
 
-        Schema::create('live_classes', function (Blueprint $t) {
-            $t->id();
-            foreach (['title', 'description', 'meeting_provider', 'class_date', 'start_time', 'end_time', 'duration', 'status', 'price', 'meeting_detail_id'] as $c) {
-                $t->string($c)->nullable();
-            }
-            $t->timestamps();
-        });
-        Schema::create('batch_live_class', function (Blueprint $t) {
-            $t->id();
-            $t->unsignedBigInteger('batch_id');
-            $t->unsignedBigInteger('live_class_id');
-            $t->timestamps();
-        });
-        Schema::create('meeting_details', function (Blueprint $t) {
-            $t->id();
-            foreach (['live_class_id', 'meeting_id', 'link', 'password', 'deleted_at'] as $c) {
-                $t->string($c)->nullable();
-            }
-            $t->timestamps();
-        });
-
-        // The admin menu shows how many top-ups are waiting.
-        Schema::create('topup_requests', function (Blueprint $t) {
-            $t->id();
-            $t->string('status')->nullable();
-        });
+        $this->setUpClassSchema();
 
         $this->oLevel = $this->makeSubject('CAIE', 'O Level', '5054');
         $this->igcse = $this->makeSubject('Pearson', 'IGCSE', '4PH1');

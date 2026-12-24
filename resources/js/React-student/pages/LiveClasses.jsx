@@ -18,6 +18,7 @@ import {
   GraduationCap,
   Video,
   Loader2,
+  PlayCircle,
   X,
 } from "lucide-react";
 
@@ -324,6 +325,16 @@ const LiveClasses = () => {
                               {formatClassTime(liveClass.start_time)} – {formatClassTime(liveClass.end_time)}
                             </span>
                           </div>
+
+                          {liveClass.recordings_count > 0 && (
+                            <Button
+                              variant="outline"
+                              onClick={() => navigate(`/live-class/${liveClass.id}/recording`)}
+                              className="mt-4 flex w-full items-center justify-center gap-2"
+                            >
+                              <PlayCircle className="h-4 w-4" /> Watch recording
+                            </Button>
+                          )}
 
                           <Button
                             onClick={() => navigate(`/live-classes-batch/${liveClass.batches?.[0]?.id}`)}

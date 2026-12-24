@@ -296,3 +296,5 @@ summary { cursor: pointer; font-weight: 500; color: var(--teal); }
 .main .table .csv-why > td { padding-top: 0; color: #8f1f1f; }
 /* Keep the reasons readable while the wide table scrolls sideways */
 .csv-why ul { position: sticky; left: 16px; width: max-content; max-width: min(720px, calc(100vw - 115px)); padding-left: 18px; }
+
+.progress-bar { background: var(--teal); }

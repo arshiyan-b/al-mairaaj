@@ -119,6 +119,54 @@ trait UsesTestSchema
         }
     }
 
+    /** Live classes and everything their pages read; call after setUpBatchSchema(). */
+    protected function setUpClassSchema(): void
+    {
+        Schema::create('live_classes', function (Blueprint $t) {
+            $t->id();
+            foreach (['title', 'description', 'meeting_provider', 'class_date', 'start_time', 'end_time', 'duration', 'status', 'price', 'meeting_detail_id'] as $c) {
+                $t->string($c)->nullable();
+            }
+            $t->timestamps();
+        });
+        Schema::create('batch_live_class', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('batch_id');
+            $t->unsignedBigInteger('live_class_id');
+            $t->timestamps();
+        });
+        Schema::create('meeting_details', function (Blueprint $t) {
+            $t->id();
+            foreach (['live_class_id', 'meeting_id', 'link', 'password', 'deleted_at'] as $c) {
+                $t->string($c)->nullable();
+            }
+            $t->timestamps();
+        });
+
+        // The admin menu shows how many top-ups are waiting.
+        Schema::create('topup_requests', function (Blueprint $t) {
+            $t->id();
+            $t->string('status')->nullable();
+        });
+        Schema::create('live_class_enrollments', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('live_class_id');
+            $t->unsignedBigInteger('student_id');
+            $t->string('status')->nullable();
+            $t->string('remarks')->nullable();
+            $t->timestamps();
+        });
+        Schema::create('batch_enrollments', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('batch_id');
+            $t->unsignedBigInteger('student_id');
+            $t->string('payment_status')->nullable();
+            $t->string('status')->nullable();
+            $t->timestamps();
+        });
+        (require database_path('migrations/2026_12_25_000000_create_class_recordings_table.php'))->up();
+    }
+
     protected function makeSubject(string $board, string $grade, string $code): CurriculumSubject
     {
         $board = Board::create(['name' => $board, 'slug' => str($board)->slug()]);

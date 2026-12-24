@@ -31,6 +31,7 @@ class LiveClassesService
     {
         return LiveClass::forBatches($batchId)
             ->with('meetingDetail')
+            ->withRecordingsCount()
             ->withExists([
                 'enrollments as is_enrolled' => function ($query) {
                     $query->where('student_id', auth()->user()->student->id)
@@ -44,6 +45,7 @@ class LiveClassesService
     public function getLiveClassesByBatchId($batchId)
     {
         return LiveClass::forBatches($batchId)
+            ->withRecordingsCount()
             ->orderBy('class_date')
             ->orderBy('start_time')
             ->get();

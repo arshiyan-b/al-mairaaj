@@ -16,6 +16,7 @@ export default defineConfig({
                 // 'resources/js/app.jsx',
                 'resources/js/React-student/app.jsx',
                 'resources/js/React-teacher/app.jsx',
+                'resources/js/admin-recordings.js',
             ],
             refresh: true,
         }),

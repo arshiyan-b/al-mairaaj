@@ -18,6 +18,7 @@ import {
   Video,
   X,
   Loader2,
+  PlayCircle,
 } from "lucide-react";
 
 // Used for the "enrolled student can Join" cutoff (Join button becomes active
@@ -353,7 +354,11 @@ const LiveClassesBatch = () => {
 
                         {/* Enroll/Join buttons for individual classes are only shown once
                             the student is enrolled in the batch itself. */}
-                        {batch.is_enrolled && (
+                        {c.is_enrolled && c.recordings_count > 0 ? (
+                          <Button size="sm" onClick={() => navigate(`/live-class/${c.id}/recording`)}>
+                            <PlayCircle className="mr-2 h-3.5 w-3.5" /> Watch recording
+                          </Button>
+                        ) : batch.is_enrolled && (
                           c.is_enrolled ? (
                             ended ? (
                               // Enrolled but class has already ended
@@ -443,7 +448,7 @@ const LiveClassesBatch = () => {
                 {modalClass.reason === "ended" ? (
                   <>
                     This session took place on {modalClass.formatted_class_date ?? modalClass.class_date} and is
-                    no longer available to join.
+                    no longer available to join. If your teacher uploads the recording, you can watch it here.
                   </>
                 ) : (
                   <>

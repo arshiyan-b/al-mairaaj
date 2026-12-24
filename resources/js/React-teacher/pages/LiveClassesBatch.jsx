@@ -186,6 +186,11 @@ export default function LiveClassesBatch() {
                           <div className="text-sm text-gray-500">
                             {lc.formatted_class_date} {lc.start_time && `\u00b7 ${lc.start_time}`}
                           </div>
+                          {(lc.recordings_count > 0 || lc.has_ended) && (
+                            <div className={`mt-0.5 text-xs font-medium ${lc.recordings_count > 0 ? "text-teal-700" : "text-amber-700"}`}>
+                              {lc.recordings_count > 0 ? "Recording uploaded" : "Add the recording"}
+                            </div>
+                          )}
                         </div>
                       </div>
 

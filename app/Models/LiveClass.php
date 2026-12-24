@@ -78,6 +78,30 @@ class LiveClass extends Model
     {
         return $this->hasMany(LiveClassEnrollment::class);
     }
+    public function recordings()
+    {
+        return $this->hasMany(ClassRecording::class);
+    }
+    /** Over by the clock, or marked completed because it finished early. */
+    public function hasEnded(): bool
+    {
+        if ($this->status === 'canceled') {
+            return false;
+        }
+        if ($this->status === 'completed') {
+            return true;
+        }
+
+        return $this->class_date && $this->end_time && Carbon::parse(
+            $this->class_date->format('Y-m-d').' '.$this->end_time->format('H:i:s'),
+            config('recordings.timezone')
+        )->isPast();
+    }
+    /** Adds recordings_count: how many finished recordings the class has. */
+    public function scopeWithRecordingsCount($query)
+    {
+        return $query->withCount(['recordings' => fn ($q) => $q->ready()]);
+    }
     public function toArray()
     {
         $array = parent::toArray();

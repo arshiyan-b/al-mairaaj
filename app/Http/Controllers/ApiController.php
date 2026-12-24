@@ -361,7 +361,8 @@ class ApiController extends Controller
             403
         );
 
-        $batch->load('liveClasses');
+        $batch->load(['liveClasses' => fn ($q) => $q->withRecordingsCount()]);
+        $batch->liveClasses->each(fn ($class) => $class->setAttribute('has_ended', $class->hasEnded()));
 
         return response()->json([
             'batch' => $batch,
