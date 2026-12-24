@@ -1,6 +1,6 @@
 @extends('admin.layout.app')
 @section('title')
-    Teacher
+    Teacher applications
 @endsection
 @include('scripts.table')
 @include('scripts.disable_submit_button')
@@ -10,7 +10,7 @@
         @include('admin.layout.alerts')
         <div class="card">
             <div class="card-header">
-                <h2>Teachers Applications</h2>
+                <h2>Teacher applications</h2>
             </div>
             <div class="card-body">
                 <div class="table-responsive-wrapper" style="overflow-x: auto;">
@@ -22,7 +22,8 @@
                                 <th>Phone number</th>
                                 <th>Email</th>
                                 <th>CNIC number</th>
-                                <th>View Details</th>
+                                <th>Status</th>
+                                <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -33,6 +34,7 @@
                                     <td>{{ $application->phone_number }}</td>
                                     <td>{{ $application->email }}</td>
                                     <td>{{ $application->cnic }}</td>
+                                    <td>@include('admin.partials.status', ['status' => $application->status])</td>
                                     <td>
                                         <a href="{{ route('admin.teacher.application.show', ['application' => $application->id]) }}" class="btn btn-sm btn-dark">
                                             View Details

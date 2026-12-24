@@ -7,6 +7,7 @@
 @section('content')
 
 <div class="container">
+    @include('admin.layout.alerts')
     <div class="card shadow">
         <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
             <h4 class="mb-0">
@@ -18,7 +19,7 @@
                 class="btn btn-primary"
                 data-bs-toggle="modal"
                 data-bs-target="#createBatchModal">
-                <i class="fas fa-plus me-1"></i> Create Batch
+                <i class="bi bi-plus-lg me-1"></i> Create Batch
             </button>
         </div>
         <div class="card-body">
@@ -47,7 +48,7 @@
                                 <td>{{ $batch->title }}</td>
                                 <td>{{ $batch->formatted_start_date }}</td>
                                 <td>{{ $batch->formatted_end_date }}</td>
-                                <td>{{ ucfirst($batch->status) }}</td>
+                                <td>@include('admin.partials.status', ['status' => $batch->status])</td>
                                 <td>
                                     <a href="{{ route('admin.live_class_batches.show', ['board' => $board->slug, 'grade' => $grade->slug, 'batch' => $batch->id]) }}" class="btn btn-primary btn-sm">View</a>
                                     <a href="{{ route('admin.live_class_batches.edit', ['board' => $board->slug, 'grade' => $grade->slug, 'batch' => $batch->id]) }}" class="btn btn-warning btn-sm">Edit</a>

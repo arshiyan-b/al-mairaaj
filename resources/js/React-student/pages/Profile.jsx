@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { withCsrfHeaders } from "../lib/csrf";
 import SearchablePhoneInput from "../components/SearchablePhoneInput";
 import CountrySelect from "../components/CountrySelect";
+import ReferralCard from "../components/ReferralCard";
 import {
   Camera,
   Save,
@@ -389,6 +390,8 @@ const Profile = () => {
               </div>
             </div>
           </Card>
+
+          <ReferralCard />
         </motion.div>
       </div>
     </div>

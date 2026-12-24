@@ -1,6 +1,7 @@
 import { useLocation, useNavigate, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
+import { useUnreadMessages } from "@/lib/chat";
 
 const navigationItems = [
   { label: "Dashboard", href: "/dashboard" },
@@ -12,11 +13,13 @@ const navigationItems = [
   // { label: "Books", href: "/books" },
   // { label: "Past Papers", href: "/past-papers" },
   { label: "Teachers", href: "/teachers" },
+  { label: "Messages", href: "/messages" },
 ];
 
 export const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
   const location = useLocation();
   const navigate = useNavigate();
+  const unread = useUnreadMessages();
 
   const activeLabel = (() => {
     const match = navigationItems.find((i) => i.href === location.pathname);
@@ -44,6 +47,11 @@ export const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
                         }`}
                     >
                       {item.label}
+                      {item.href === "/messages" && unread > 0 && (
+                        <span className="ml-1.5 rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">
+                          {unread > 99 ? "99+" : unread}
+                        </span>
+                      )}
                     </Button>
                   </Link>
                 </li>
@@ -95,6 +103,11 @@ export const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
                   onClick={() => goto(item.href)}
                 >
                   {item.label}
+                  {item.href === "/messages" && unread > 0 && (
+                    <span className="ml-1.5 rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">
+                      {unread > 99 ? "99+" : unread}
+                    </span>
+                  )}
                 </Button>
               </li>
             ))}

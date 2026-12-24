@@ -32,7 +32,7 @@
                     </tr>
                     <tr>
                         <th>Status</th>
-                        <td>{{ ucfirst($topup_request->status) }}</td>
+                        <td>@include('admin.partials.status', ['status' => $topup_request->status])</td>
                     </tr>
                     <tr>
                         <th>Screenshot</th>
@@ -57,11 +57,11 @@
                     @if ($topup_request->status === 'approved' || $topup_request->status === 'rejected')
                         <tr>
                             <th>Approved/Rejected By</th>
-                            <td>{{ $topup_request->processedBy->name }}</td>
+                            <td>{{ $topup_request->processedBy->name ?? 'N/A' }}</td>
                         </tr>
                         <tr>
                             <th>Approved/Rejected At</th>
-                            <td>{{ $topup_request->processed_at->format('d M Y h:i A') }}</td>
+                            <td>{{ $topup_request->processed_at?->format('d M Y h:i A') }}</td>
                         </tr>
                     @endif
 
@@ -75,7 +75,7 @@
                     @csrf
                     @method('PATCH')
 
-                    <div class="row">
+                    <div class="row g-3 align-items-end">
                         <div class="col-md-6">
                             <label for="status" class="form-label">Change Status</label>
                             <select name="status" id="status" class="form-select" required>

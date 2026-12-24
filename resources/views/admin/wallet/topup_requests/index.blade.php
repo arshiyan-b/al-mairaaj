@@ -14,7 +14,7 @@
         <div class="card-body">
             <div class="row mb-3">
                 <div class="col-md-3">
-                    <select id="statusFilter" class="form-select">
+                    <select data-filter-column="3" class="form-select" aria-label="Filter by status">
                         <option value="">All Statuses</option>
                         <option value="Pending">Pending</option>
                         <option value="Approved">Approved</option>
@@ -38,12 +38,10 @@
                             <td>{{ $loop->iteration }}</td>
                             <td>{{ $topup_request->wallet->student->full_name }}</td>
                             <td>{{ $topup_request->amount }}</td>
-                            <td>{{ ucfirst($topup_request->status) }}</td>
+                            <td>@include('admin.partials.status', ['status' => $topup_request->status])</td>
                             <td>
                                 <a href="{{ route('admin.top-up.request.details', ['id' => $topup_request->id]) }}"
-                                    class="btn btn-primary"
-                                    target="_blank"
-                                    rel="noopener noreferrer">
+                                    class="btn btn-sm btn-primary">
                                     View Details
                                 </a>                                
                             </td>
@@ -55,9 +53,4 @@
     </div>
 </div>
 
-<script>
-    $('#statusFilter').on('change', function () {
-        table.column(3).search('^' + $(this).val() + '$', true, false).draw();
-    });
-</script>
 @endsection

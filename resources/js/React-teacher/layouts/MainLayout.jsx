@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Outlet, Link } from "react-router-dom";
-import { User, LogOut, Menu, Wallet as WalletIcon, FlaskConical, PlayCircle } from "lucide-react";
+import { User, LogOut, Menu, Wallet as WalletIcon, FlaskConical, PlayCircle, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,12 +10,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useUnreadMessages } from "@/lib/chat";
 import logo from "@/assets/logo.png";
 
 const MainLayout = ({ user }) => {
   const [logoutRoute, setLogoutRoute] = useState("");
   const [csrfToken, setCsrfToken] = useState("");
   const [loading, setLoading] = useState(false);
+  const unread = useUnreadMessages();
 
   useEffect(() => {
     if (window.logoutRoute && window.csrfToken) {
@@ -56,6 +58,18 @@ const MainLayout = ({ user }) => {
             </Link>
 
             <div className="flex items-center gap-3">
+              <Link
+                to="/teacher/messages"
+                className="relative rounded-full p-2 text-gray-700 hover:bg-gray-100"
+                aria-label={unread ? `Messages, ${unread} unread` : "Messages"}
+              >
+                <MessageCircle className="h-5 w-5" />
+                {unread > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">
+                    {unread > 99 ? "99+" : unread}
+                  </span>
+                )}
+              </Link>
               <p className="hidden md:block text-sm text-gray-700">
                 {user?.name || "Teacher"}
               </p>
@@ -80,6 +94,11 @@ const MainLayout = ({ user }) => {
                   <Link to="/teacher/profile" className="w-full">
                     <DropdownMenuItem className="cursor-pointer">
                       <User className="h-4 w-4 mr-2" /> Profile
+                    </DropdownMenuItem>
+                  </Link>
+                  <Link to="/teacher/messages" className="w-full">
+                    <DropdownMenuItem className="cursor-pointer">
+                      <MessageCircle className="h-4 w-4 mr-2" /> Messages
                     </DropdownMenuItem>
                   </Link>
                   <Link to="/teacher/wallet" className="w-full">

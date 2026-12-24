@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ApiController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\StudentLectureController;
 use App\Http\Controllers\TeacherCourseController;
 
@@ -10,6 +11,8 @@ Route::middleware(['web', 'auth'])->prefix('student')->group(function () {
     Route::get('/dashboard-data', [ApiController::class, 'student_dashboard_data'])->name('student.dashboard.data');
 
     Route::get('/profile-data', [ApiController::class, 'student_profile_data'])->name('student.profile.data');
+
+    Route::get('/referral-data', [ApiController::class, 'student_referral_data'])->name('student.referral.data');
 
     Route::get('/wallet-data', [ApiController::class, 'student_wallet_data'])->name('student.wallet.data');
     Route::post('/redeem-voucher', [ApiController::class, 'student_redeem_voucher'])->name('student.redeem.voucher');
@@ -59,6 +62,17 @@ Route::middleware(['web', 'auth'])->prefix('teacher')->group(function () {
     Route::delete('/recorded-courses/videos/{video}', [TeacherCourseController::class, 'destroyVideo'])->name('teacher.recorded_courses.videos.destroy');
     Route::post('/recorded-courses/videos/{video}/questions', [TeacherCourseController::class, 'storeQuestion'])->name('teacher.recorded_courses.questions.store');
     Route::delete('/recorded-courses/questions/{question}', [TeacherCourseController::class, 'destroyQuestion'])->name('teacher.recorded_courses.questions.destroy');
+});
+
+// Student/teacher chat. Both sides use the same endpoints; ChatController
+// works out what each person may see from their role.
+Route::middleware(['web', 'auth'])->prefix('chat')->group(function () {
+    Route::get('/conversations', [ChatController::class, 'index'])->name('chat.index');
+    Route::post('/conversations', [ChatController::class, 'open'])->middleware('throttle:30,1,chat-open')->name('chat.open');
+    Route::get('/conversations/{conversation}/messages', [ChatController::class, 'messages'])->name('chat.messages');
+    Route::post('/conversations/{conversation}/messages', [ChatController::class, 'send'])->middleware('throttle:20,1,chat-send')->name('chat.send');
+    Route::delete('/messages/{message}', [ChatController::class, 'destroy'])->name('chat.messages.destroy');
+    Route::get('/unread', [ChatController::class, 'unread'])->name('chat.unread');
 });
 
 // Shared between students and teachers - identical content either way,

@@ -19,6 +19,7 @@ use App\Models\Student;
 use App\Models\Grade;
 use App\Models\Subject;
 use App\Models\Course;
+use App\Models\TopupRequest;
 
 class AdminController extends Controller
 {
@@ -56,20 +57,25 @@ class AdminController extends Controller
 
     public function dashboard()
     {
-        $studentCount = Student::all()->count();
-        $teacherCount = Teacher::all()->count();
-        $courseCount = Course::count();
-
-        return view('admin.dashboard', compact(
-            'studentCount',
-            'teacherCount',
-            'courseCount'
-        ));
+        return view('admin.dashboard', [
+            'studentCount' => Student::count(),
+            'newStudentCount' => Student::where('created_at', '>=', now()->subDays(7))->count(),
+            'referredCount' => Student::whereNotNull('referred_by_id')->count(),
+            'recentStudents' => Student::latest('id')->take(6)->get(),
+            'teacherCount' => Teacher::count(),
+            'courseCount' => Course::count(),
+            'publishedCourseCount' => Course::where('status', 'published')->count(),
+            'pendingApplicationCount' => TeacherApplication::where('status', 'pending')->count(),
+            'pendingTopupCount' => TopupRequest::where('status', 'pending')->count(),
+        ]);
     }
 
     public function student()
     {
-        $studentList = Student::all();
+        $studentList = Student::with('referrer')
+            ->withCount(['referrals' => fn ($query) => $query->where('otp_verified', 1)])
+            ->latest('id')
+            ->get();
 
         return view('admin.student', compact('studentList'));
     }

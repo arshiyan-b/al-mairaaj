@@ -1,6 +1,6 @@
 @extends('admin.layout.app')
 @section('title')
-    Teacher
+    Teachers
 @endsection
 @include('scripts.table')
 @include('scripts.disable_submit_button')
@@ -10,7 +10,7 @@
         @include('admin.layout.alerts')
         <div class="card">
             <div class="card-header">
-                <h2>Teacher Page</h2>
+                <h2>All teachers</h2>
             </div>
             <div class="card-body">
                 <div class="table-responsive-wrapper">
@@ -19,9 +19,9 @@
                             <tr>
                                 <th>#</th>
                                 <th>Name</th>
-                                <th>User Created</th>
+                                <th>Login</th>
                                 <th>Status</th>
-                                <th>View Details</th>
+                                <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -29,20 +29,20 @@
                                 <tr>
                                     <td>{{ $loop->iteration }}</td>
                                     <td>{{ $teacher->name }}</td>
-                                    <td>{{ $teacher->user_created ? 'Yes' : 'No' }}</td>
-                                    <td>{{ ucfirst($teacher->status) }}</td>
+                                    <td><span class="badge bg-{{ $teacher->user_created ? 'success' : 'warning' }}">{{ $teacher->user_created ? 'Created' : 'Not created' }}</span></td>
+                                    <td>@include('admin.partials.status', ['status' => $teacher->status])</td>
                                     <td>
                                         <a href="{{ route('admin.teachers.show', $teacher->id) }}" class="btn btn-sm btn-dark">
                                             View Details
                                         </a>
 
                                         @if ($teacher->user_created == 0)
-                                            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal"
+                                            <button type="button" class="btn btn-sm btn-secondary" data-bs-toggle="modal"
                                                 data-bs-target="#createUserModal{{ $teacher->id }}">
                                                 Create User
                                             </button>
                                         @elseif ($teacher->user_created == 1)
-                                            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal"
+                                            <button type="button" class="btn btn-sm btn-secondary" data-bs-toggle="modal"
                                                 data-bs-target="#resetPasswordModal{{ $teacher->id }}">
                                                 Reset Password
                                             </button>
@@ -50,6 +50,15 @@
                                     </td>
                                 </tr>
 
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @foreach ($teachers as $teacher)
                                 <div class="modal fade" id="createUserModal{{ $teacher->id }}" tabindex="-1" aria-hidden="true">
                                     <div class="modal-dialog">
                                         <div class="modal-content">
@@ -171,13 +180,6 @@
                                         </div>
                                     </div>
                                 </div>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-
+    @endforeach
 
 @endsection

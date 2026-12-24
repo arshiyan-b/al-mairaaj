@@ -29,7 +29,7 @@
                 </thead>
 
                 <tbody>
-                    @forelse ($wallets as $wallet)
+                    @foreach ($wallets as $wallet)
                         <tr>
                             <td>{{ $loop->iteration }}</td>
 
@@ -57,11 +57,7 @@
                                 @endif
                             </td>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" class="text-center text-muted">No wallets found.</td>
-                        </tr>
-                    @endforelse
+                    @endforeach
                 </tbody>
             </table>
 

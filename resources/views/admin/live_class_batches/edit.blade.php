@@ -19,7 +19,7 @@
                     'grade' => $grade->slug,
                     'batch' => $batch->id,
                 ]) }}" class="btn btn-outline-light btn-sm">
-                <i class="fas fa-arrow-left me-1"></i> Back to Batch
+                <i class="bi bi-arrow-left me-1"></i> Back to Batch
             </a>
         </div>
 
@@ -130,7 +130,7 @@
                 </div>
 
                 <button type="submit" class="btn btn-warning">
-                    <i class="fas fa-save me-1"></i> Save Changes
+                    <i class="bi bi-check-lg me-1"></i> Save Changes
                 </button>
 
             </form>

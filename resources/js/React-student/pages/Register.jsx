@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import logo from "../assets/logo_text.png";
 import SearchablePhoneInput from "../components/SearchablePhoneInput";
@@ -29,6 +29,8 @@ const fieldVariants = {
 };
 
 export default function Register() {
+  // Shared links look like /register?ref=AMXXXXXX
+  const [searchParams] = useSearchParams();
   const [errors, setErrors] = useState({});
 
   const [formData, setFormData] = useState({
@@ -40,6 +42,7 @@ export default function Register() {
     whatsapp: "",
     password: "",
     password_confirmation: "",
+    referral_code: (searchParams.get("ref") || "").toUpperCase(),
   });
 
   const [errorMsg, setErrorMsg] = useState("");
@@ -59,6 +62,7 @@ export default function Register() {
     setLoading(true);
     setErrorMsg("");
     setSuccessMsg("");
+    setErrors({});
 
     try {
       const csrfToken = await fetchCsrfToken();
@@ -80,6 +84,7 @@ export default function Register() {
       if (!response.ok) {
         if (data.errors) {
           setErrors(data.errors);
+          setErrorMsg("Please check the highlighted fields and try again.");
         } else if (response.status === 419) {
           setErrorMsg("Your session had expired. Please try again.");
         } else {
@@ -292,7 +297,35 @@ export default function Register() {
                 {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
             </div>
-          </motion.div>          
+          </motion.div>
+
+          {/* Referral Code */}
+          <motion.div variants={fieldVariants} className="md:col-span-2">
+            <label htmlFor="referral_code" className="block text-gray-700 text-sm font-medium mb-1">
+              Referral Code <span className="text-red-500">*</span>
+            </label>
+            {errors.referral_code && (
+              <p className="text-red-500 text-xs mb-1">{errors.referral_code}</p>
+            )}
+            <input
+              id="referral_code"
+              name="referral_code"
+              type="text"
+              placeholder="e.g. AMK7P2XQ"
+              required
+              maxLength={30}
+              autoComplete="off"
+              autoCapitalize="characters"
+              value={formData.referral_code}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, referral_code: e.target.value.toUpperCase() }))
+              }
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 tracking-wider focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-shadow"
+            />
+            <p className="text-gray-500 text-xs mt-1">
+              Ask a friend who studies at Al Mairaaj for their code, or contact the academy to get one.
+            </p>
+          </motion.div>
 
           {/* Submit Button */}
           <motion.div variants={fieldVariants} className="md:col-span-2">

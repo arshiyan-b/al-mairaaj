@@ -20,7 +20,7 @@
         </div>
 
         <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#editLiveClassModal">
-            <i class="fas fa-edit me-1"></i> Edit
+            <i class="bi bi-pencil me-1"></i> Edit
         </button>
     </div>
 
@@ -35,7 +35,7 @@
 
                 <div class="card-header bg-white border-bottom">
                     <h5 class="mb-0">
-                        <i class="fas fa-chalkboard-teacher me-2"></i>
+                        <i class="bi bi-easel me-2"></i>
                         Class Information
                     </h5>
                 </div>
@@ -124,7 +124,7 @@
 
                 <div class="card-header bg-white border-bottom">
                     <h5 class="mb-0">
-                        <i class="fas fa-money-bill-wave me-2"></i>
+                        <i class="bi bi-cash-stack me-2"></i>
                         Pricing
                     </h5>
                 </div>
@@ -154,7 +154,7 @@
 
                 <div class="card-header bg-white border-bottom">
                     <h5 class="mb-0">
-                        <i class="fas fa-calendar-alt me-2"></i>
+                        <i class="bi bi-calendar3 me-2"></i>
                         Schedule
                     </h5>
                 </div>
@@ -234,7 +234,7 @@
 
                 <div class="card-header bg-white border-bottom">
                     <h5 class="mb-0">
-                        <i class="fas fa-users me-2"></i>
+                        <i class="bi bi-people me-2"></i>
                         Batch Information
                     </h5>
                 </div>
@@ -316,7 +316,7 @@
 
                 <div class="card-header bg-white border-bottom">
                     <h5 class="mb-0">
-                        <i class="fas fa-video me-2"></i>
+                        <i class="bi bi-camera-video me-2"></i>
                         Meeting Information
                     </h5>
                 </div>
@@ -373,7 +373,7 @@
                                 rel="noopener noreferrer"
                                 class="btn btn-sm btn-primary">
 
-                                    <i class="fas fa-external-link-alt me-1"></i>
+                                    <i class="bi bi-box-arrow-up-right me-1"></i>
                                     Open Meeting
                                 </a>
                             </div>
@@ -396,7 +396,7 @@
                 <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
 
                     <h5 class="mb-0">
-                        <i class="fas fa-user-graduate me-2"></i>
+                        <i class="bi bi-mortarboard me-2"></i>
                         Enrollments
                     </h5>
 
@@ -485,7 +485,7 @@
 
                         <div class="text-center py-5">
 
-                            <i class="fas fa-users fa-2x text-muted mb-3"></i>
+                            <i class="bi bi-people fs-2 text-muted mb-3"></i>
 
                             <p class="text-muted mb-0">
                                 No students are enrolled in this live class.

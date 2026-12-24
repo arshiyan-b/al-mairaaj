@@ -37,12 +37,14 @@ class BookService
     public function updateBook(Book $book, array $data)
     {
         if (isset($data['file'])) {
-            if ($book->file) {
-                Storage::disk('public')->delete($book->file);
+            if ($book->file_path) {
+                Storage::disk('private')->delete($book->file_path);
             }
 
-            $data['file'] = $data['file']->store('books', 'public');
+            $data['file_path'] = $data['file']->store('books', 'private');
         }
+
+        unset($data['file']);
 
         $book->update($data);
 
@@ -51,8 +53,8 @@ class BookService
 
     public function deleteBook(Book $book)
     {
-        if ($book->file) {
-            Storage::disk('public')->delete($book->file);
+        if ($book->file_path) {
+            Storage::disk('private')->delete($book->file_path);
         }
 
         return $book->delete();
@@ -61,13 +63,13 @@ class BookService
     public function downloadBook(Book $book)
     {
         abort_unless(
-            $book->file &&
-            Storage::disk('public')->exists($book->file),
+            $book->file_path &&
+            Storage::disk('private')->exists($book->file_path),
             404
         );
 
-        return Storage::disk('public')->download(
-            $book->file,
+        return Storage::disk('private')->download(
+            $book->file_path,
             $book->name . '.pdf'
         );
     }

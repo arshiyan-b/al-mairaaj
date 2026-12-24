@@ -15,6 +15,8 @@ use App\Services\CurriculumSubjectService;
 use App\Services\GradeService;
 use App\Services\LiveClassesService;
 use App\Services\LiveClassEnrollmentService;
+use App\Services\ChatService;
+use App\Services\ReferralService;
 use App\Services\StudentService;
 use App\Services\TeacherService;
 use App\Services\TopupRequestService;
@@ -106,6 +108,24 @@ class ApiController extends Controller
 
         return response()->json([
             'profile' => $profile,
+        ]);
+    }
+    public function student_referral_data(ReferralService $referrals)
+    {
+        $student = $this->studentService->getAuthenticatedStudent();
+        $code = $referrals->codeFor($student);
+
+        // Only friends who finished registering (verified their email) count.
+        $joined = $student->referrals()->where('otp_verified', 1);
+
+        return response()->json([
+            'code' => $code,
+            'link' => route('register', ['ref' => $code]),
+            'count' => (clone $joined)->count(),
+            'friends' => $joined->latest('id')->take(10)->get()->map(fn ($friend) => [
+                'name' => ChatService::shortName($friend->first_name, $friend->last_name),
+                'joined' => $friend->created_at?->format('d M Y'),
+            ]),
         ]);
     }
     public function student_wallet_data()

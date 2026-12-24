@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { BookOpen, Mail, Phone, MapPin, ArrowLeft, Briefcase, GraduationCap } from "lucide-react";
+import { BookOpen, Mail, Phone, MapPin, ArrowLeft, Briefcase, GraduationCap, Globe, Lock } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // Flattens allowed_classes into a de-duplicated list of "Board - Grade - Subject" labels
@@ -147,6 +147,23 @@ export default function Teacher() {
               <p className="text-xs text-gray-400">{boardGrades.join(", ")}</p>
             )}
           </div>
+
+          {teacher.user_id && (
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link
+                to={`/messages?type=private&teacher=${teacher.id}`}
+                className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
+              >
+                <Lock className="h-4 w-4" /> Message privately
+              </Link>
+              <Link
+                to={`/messages?type=public&teacher=${teacher.id}`}
+                className="inline-flex items-center gap-2 rounded-xl border border-teal-700 px-5 py-2.5 text-sm font-semibold text-teal-800 hover:bg-teal-50"
+              >
+                <Globe className="h-4 w-4" /> Public discussion
+              </Link>
+            </div>
+          )}
 
           {/* Stats */}
           <div className="flex justify-center gap-10 mt-8">

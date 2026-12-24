@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\ChatbotController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\JitsiController;
 use App\Http\Controllers\LiveClassBatchController;
@@ -144,6 +145,7 @@ Route::middleware(['auth', 'role:teacher'])->group(function () {
 
     Route::get('/teacher/dashboard', [TeacherController::class, 'dashboard'])->name('teacher.dashboard');
     Route::get('/teacher/profile', [TeacherController::class, 'profile'])->name('teacher.profile');
+    Route::get('/teacher/messages', [ChatController::class, 'teacherPage'])->name('teacher.messages');
     Route::get('/teacher/wallet', [TeacherController::class, 'wallet'])->name('teacher.wallet');
     Route::get('/teacher/simulators', [TeacherController::class, 'simulators'])->name('teacher.simulators');
     Route::get('/teacher/simulators/{any}', [TeacherController::class, 'simulators'])->where('any', '.*')->name('teacher.simulators.any');
@@ -201,6 +203,9 @@ Route::middleware(['auth', 'role:student'])->group(function () {
     // profile
     Route::get('/profile', [StudentController::class, 'profile'])->name('student.profile');
     Route::post('/profile-update', [StudentController::class, 'profile_update'])->name('student.profile.update');
+
+    // chat with teachers
+    Route::get('/messages', [ChatController::class, 'studentPage'])->name('student.messages');
 
     // Wallet
     Route::get('/wallet', [StudentController::class, 'wallet'])->name('student.wallet');

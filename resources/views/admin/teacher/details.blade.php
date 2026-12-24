@@ -1,6 +1,6 @@
 @extends('admin.layout.app')
 @section('title')
-    Teacher Details {{ $teacher->teacher_name }}
+    {{ $teacher->name }}
 @endsection
 @include('scripts.disable_submit_button')
 @section('content')
@@ -11,7 +11,7 @@
             <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
                 <h4 class="mb-0">Teacher Details</h4>
                 <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#editTeacherModal">
-                    <i class="fas fa-edit me-1"></i> Edit
+                    <i class="bi bi-pencil me-1"></i> Edit
                 </button>
             </div>
             <div class="card-body">

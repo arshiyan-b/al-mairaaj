@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ReferralService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -25,14 +26,36 @@ class Student extends Model
         'otp_verified',
         'user_created',
         'user_id',
+        'referral_code_used',
+        'referred_by_id',
     ];
 
     protected $hidden = [
         'created_at',
         'updated_at',
+        'referral_code',
+        'referral_code_used',
+        'referred_by_id',
     ];
 
     protected $appends = ['full_name'];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Student $student) {
+            $student->referral_code ??= ReferralService::generateCode();
+        });
+    }
+
+    public function referrer()
+    {
+        return $this->belongsTo(Student::class, 'referred_by_id');
+    }
+
+    public function referrals()
+    {
+        return $this->hasMany(Student::class, 'referred_by_id');
+    }
 
     public function user()
     {

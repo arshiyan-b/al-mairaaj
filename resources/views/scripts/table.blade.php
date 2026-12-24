@@ -4,87 +4,30 @@
     <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap5.min.css">
 
     <style>
-        table.dataTable thead th {
-            border-bottom-width: 1px;
+        /* Controls sit at either end of their row, and wrap on small screens. */
+        div.dataTables_wrapper > .row:not(.dt-row) {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin: 0;
         }
 
-        /* Force the info/paginate row to space-between, no wrapping */
-        div.dataTables_wrapper .row:has(div.dataTables_paginate) {
-            display: flex !important;
-            flex-wrap: nowrap !important;
-            justify-content: space-between !important;
-            align-items: center !important;
-            width: 100% !important;
-            margin: 0 !important;
+        div.dataTables_wrapper > .row:not(.dt-row) > div {
+            width: auto;
+            flex: 0 1 auto;
+            padding: 8px 0;
         }
 
-        /* Neutralize Bootstrap's col-md-5 / col-md-7 width/flex-basis entirely */
-        div.dataTables_wrapper .row > div.col-sm-12.col-md-5,
-        div.dataTables_wrapper .row > div.col-sm-12.col-md-7 {
-            width: auto !important;
-            max-width: none !important;
-            flex: 0 0 auto !important;
-            padding: 0.5rem 1rem !important;
-        }
+        div.dataTables_wrapper > .dt-row { margin: 0; }
+        div.dataTables_wrapper > .dt-row > div { padding: 0; }
 
-        div.dataTables_wrapper div.dataTables_info {
-            text-align: left !important;
-        }
-
-        div.dataTables_wrapper div.dataTables_paginate {
-            text-align: right !important;
-        }
-
-        /* Double up the class + add a body-level ancestor for max specificity,
-           to beat dataTables.bootstrap5.min.css's own centering rule */
-        body div.dataTables_wrapper div.dataTables_paginate ul.pagination.pagination {
-            display: flex !important;
-            justify-content: flex-end !important;
-            margin: 0 !important;
-            margin-left: auto !important;
-            width: auto !important;
-        }
-
-        /* Same treatment for the top row: length + filter */
-        div.dataTables_wrapper .row:has(div.dataTables_filter) {
-            display: flex !important;
-            flex-wrap: nowrap !important;
-            justify-content: space-between !important;
-            align-items: center !important;
-            width: 100% !important;
-            margin: 0 !important;
-        }
-
-        div.dataTables_wrapper .row > div:has(> div.dataTables_length),
-        div.dataTables_wrapper .row > div:has(> div.dataTables_filter) {
-            width: auto !important;
-            max-width: none !important;
-            flex: 0 0 auto !important;
-            padding: 0.5rem 1rem !important;
-        }
-
-        div.dataTables_wrapper div.dataTables_filter {
-            text-align: right !important;
-        }
-
-        div.dataTables_wrapper div.dataTables_filter input {
-            margin-left: 0.5rem;
-        }
-
-        /* Small screens: stack and center everything so nothing overflows */
-        @media (max-width: 576px) {
-            div.dataTables_wrapper .row {
-                flex-wrap: wrap !important;
-            }
-
-            div.dataTables_wrapper .row > div {
-                width: 100% !important;
-                text-align: center !important;
-            }
-
-            body div.dataTables_wrapper div.dataTables_paginate ul.pagination.pagination {
-                justify-content: center !important;
-                margin-left: 0 !important;
+        @media (max-width: 575.98px) {
+            div.dataTables_wrapper > .row > div:has(> .dataTables_filter),
+            div.dataTables_filter label,
+            div.dataTables_wrapper div.dataTables_filter input {
+                width: 100%;
             }
         }
     </style>
@@ -109,7 +52,11 @@
                     lengthMenu: [5, 10, 25, 50],
                     order: [],
                     columnDefs: [
-                        { orderable: false, targets: -1 }
+                        { orderable: false, targets: -1 },
+                        // On narrow screens keep the name and the action buttons
+                        // in view; other columns fold into the row's details.
+                        { responsivePriority: 1, targets: 1 },
+                        { responsivePriority: 2, targets: -1 }
                     ],
                     language: {
                         search: "",
@@ -122,8 +69,13 @@
                     }
                 });
 
-                $('#statusFilter').on('change', function () {
-                    table.column(3).search($(this).val()).draw();
+                // <select data-filter-column="3"> filters that column. Matching is
+                // exact, so "Active" doesn't also find "Inactive".
+                $('select[data-filter-column]').on('change', function () {
+                    const value = $.fn.dataTable.util.escapeRegex($(this).val());
+                    table.column($(this).data('filter-column'))
+                        .search(value ? '^\\s*' + value + '\\s*$' : '', true, false)
+                        .draw();
                 });
 
             });

@@ -76,7 +76,7 @@
                 </thead>
 
                 <tbody>
-                    @forelse ($voucher->redemptions as $redemption)
+                    @foreach ($voucher->redemptions as $redemption)
                         <tr>
                             <td>{{ $loop->iteration }}</td>
 
@@ -92,13 +92,7 @@
                                 {{ $redemption->redeemed_at ? $redemption->redeemed_at->format('d M Y, h:i A') : '-' }}
                             </td>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="text-center text-muted">
-                                No one has redeemed this voucher yet.
-                            </td>
-                        </tr>
-                    @endforelse
+                    @endforeach
                 </tbody>
             </table>
         </div>

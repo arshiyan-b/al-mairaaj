@@ -169,7 +169,7 @@
                         Grade
                     </label>
 
-                    <select id="gradeFilter" class="form-select">
+                    <select id="gradeFilter" data-filter-column="2" class="form-select">
                         <option value="">All Grades</option>
 
                         @foreach ($grades as $grade)
@@ -185,11 +185,11 @@
                         Subject
                     </label>
 
-                    <select id="subjectFilter" class="form-select">
+                    <select id="subjectFilter" data-filter-column="3" class="form-select">
                         <option value="">All Subjects</option>
 
                         @foreach ($curriculum_subjects as $subject)
-                            <option value="{{ $subject->name }}">
+                            <option value="{{ $subject->code }} - {{ $subject->name }}">
                                 {{ $subject->code }} - {{ $subject->name }}
                             </option>
                         @endforeach
@@ -236,14 +236,14 @@
                                 </td>
 
                                 <td>
-                                    @if ($book->file)
+                                    @if ($book->file_path)
                                         <a
-                                            href="{{ Storage::url($book->file) }}"
+                                            href="{{ route('admin.books.download', ['book' => $book->id]) }}"
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             class="btn btn-sm btn-primary"
                                         >
-                                            View Book
+                                            Download
                                         </a>
                                     @else
                                         <span class="text-muted">
@@ -298,19 +298,6 @@
 
 
 <script>
-    $('#gradeFilter').on('change', function () {
-        table.column(2)
-            .search('^' + $(this).val() + '$', true, false)
-            .draw();
-    });
-
-    $('#subjectFilter').on('change', function () {
-        table.column(3)
-            .search('^' + $(this).val() + '$', true, false)
-            .draw();
-    });
-
-
     // Filter curriculum subjects according to selected grade
     $('#grade_id').on('change', function () {
 

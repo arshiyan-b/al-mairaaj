@@ -77,7 +77,7 @@
                 </thead>
 
                 <tbody>
-                    @forelse ($course->videos as $video)
+                    @foreach ($course->videos as $video)
                         <tr>
                             <td>{{ $video->sort_order }}</td>
                             <td><strong>{{ $video->title }}</strong></td>
@@ -118,11 +118,7 @@
                                 </form>
                             </td>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" class="text-center text-muted">No videos have been added to this course yet.</td>
-                        </tr>
-                    @endforelse
+                    @endforeach
                 </tbody>
             </table>
         </div>

@@ -1,6 +1,6 @@
 @extends('admin.layout.app')
 @section('title')
-    Teacher
+    Teacher application
 @endsection
 @include('scripts.disable_submit_button')
 @section('content')
@@ -11,7 +11,7 @@
 
         <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
             <h4 class="mb-0">Teacher Application Details</h4>
-            <button type="button" class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#changeStatusModal">
+            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#changeStatusModal">
                 Change Status
             </button>
         </div>
@@ -89,7 +89,7 @@
                 <dd class="col-sm-9">{{ ucfirst($application->agree) }}</dd>
 
                 <dt class="col-sm-3">Status</dt>
-                <dd class="col-sm-9">{{ $application->status }}</dd>
+                <dd class="col-sm-9">@include('admin.partials.status', ['status' => $application->status])</dd>
             </dl>
         </div>
     </div>

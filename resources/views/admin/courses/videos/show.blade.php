@@ -76,7 +76,7 @@
                 </thead>
 
                 <tbody>
-                    @forelse ($video->questions as $question)
+                    @foreach ($video->questions as $question)
                         <tr>
                             <td>{{ gmdate('i:s', $question->trigger_at_seconds) }}</td>
                             <td>
@@ -101,11 +101,7 @@
                                 </form>
                             </td>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="text-center text-muted">No pause questions have been added to this video yet.</td>
-                        </tr>
-                    @endforelse
+                    @endforeach
                 </tbody>
             </table>
         </div>

@@ -2,6 +2,7 @@
 @section('title')
     Wallets
 @endsection
+@include('scripts.table')
 @section('content')
 
 <div class="container">
@@ -20,7 +21,7 @@
         <div class="card-body">
             <div class="row mb-3">
                 <div class="col-md-3">
-                    <select id="discountTypeFilter" class="form-select">
+                    <select data-filter-column="2" aria-label="Filter by discount type" class="form-select">
                         <option value="">All Types</option>
                         <option value="Percentage">Percentage</option>
                         <option value="Fixed">Fixed</option>
@@ -187,10 +188,5 @@
     </div>
 </div>
 
-<script>
-    $('#discountTypeFilter').on('change', function () {
-        table.column(3).search('^' + $(this).val() + '$', true, false).draw();
-    });
-</script>
 
 @endsection
