@@ -3,12 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Batch;
-use App\Models\Board;
 use App\Models\CurriculumSubject;
-use App\Models\Grade;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class MultiClassBatchTest extends TestCase
@@ -24,23 +20,10 @@ class MultiClassBatchTest extends TestCase
         parent::setUp();
         $this->setUpSchema();
 
-        foreach (['boards', 'grades', 'curriculum_subjects', 'batches'] as $name) {
-            Schema::create($name, function (Blueprint $t) use ($name) {
-                $t->id();
-                foreach (['name', 'slug', 'code', 'title', 'description', 'status', 'start_date', 'end_date'] as $c) {
-                    $t->string($c)->nullable();
-                }
-                foreach (['board_id', 'grade_id', 'teacher_id', 'curriculum_subject_id', 'total_classes', 'price'] as $c) {
-                    if ("{$c}s" !== $name) {
-                        $t->unsignedBigInteger($c)->nullable();
-                    }
-                }
-                $t->timestamps();
-            });
-        }
+        $this->setUpBatchSchema();
 
-        $this->oLevel = $this->subject('CAIE', 'O Level', '5054');
-        $this->igcse = $this->subject('Pearson', 'IGCSE', '4PH1');
+        $this->oLevel = $this->makeSubject('CAIE', 'O Level', '5054');
+        $this->igcse = $this->makeSubject('Pearson', 'IGCSE', '4PH1');
         $this->teacher = $this->makeTeacher();
         $this->allow([$this->oLevel->id, $this->igcse->id]);
 
@@ -49,14 +32,6 @@ class MultiClassBatchTest extends TestCase
         (require database_path('migrations/2026_12_24_100000_create_batch_curriculum_subject_table.php'))->up();
 
         $this->actingAs($this->makeUser('admin', 'Admin'));
-    }
-
-    private function subject(string $board, string $grade, string $code): CurriculumSubject
-    {
-        $board = Board::create(['name' => $board, 'slug' => str($board)->slug()]);
-        $grade = Grade::create(['board_id' => $board->id, 'name' => $grade, 'slug' => str($grade)->slug()]);
-
-        return CurriculumSubject::create(['grade_id' => $grade->id, 'code' => $code, 'name' => 'Physics']);
     }
 
     private function allow(array $ids): void

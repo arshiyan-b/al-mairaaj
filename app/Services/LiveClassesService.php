@@ -112,7 +112,7 @@ class LiveClassesService
             $meetingDetail = match ($data['meeting_provider']) {
 
                 'jitsi' => $this->jitsiMeetingService->create($liveClass),
-                'zoom' => $this->zoomMeetingService->create($liveClass),
+                'zoom' => $this->zoomMeetingService->create($liveClass, $data),
                 'google_meet' => $this->googleMeetService->create($liveClass),
                 default => null,
             };

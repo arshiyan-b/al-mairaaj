@@ -287,3 +287,12 @@ table.dataTable > thead .sorting::before, table.dataTable > thead .sorting::afte
 .select2-container--default .select2-selection--multiple .select2-selection__choice { margin: 6px 6px 0 0; padding: 3px 8px 3px 22px; border: 0; border-radius: 6px; background: var(--teal-soft); color: var(--teal-dark); font-size: 0.85rem; }
 .select2-container--default .select2-selection--multiple .select2-selection__choice__remove { padding: 3px 6px; border: 0; color: var(--teal-dark); }
 .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable { background: var(--teal); }
+
+/* ---------- CSV upload and preview ---------- */
+summary { cursor: pointer; font-weight: 500; color: var(--teal); }
+.csv-names { max-height: 220px; overflow-y: auto; margin: 8px 0 0; padding: 10px 14px 10px 30px; border: 1px solid var(--line); border-radius: 8px; user-select: text; }
+.main .table .csv-bad > td { background: #fdf3f3; }
+.main .table tr.csv-bad:has(+ .csv-why) > td { border-bottom: 0; }
+.main .table .csv-why > td { padding-top: 0; color: #8f1f1f; }
+/* Keep the reasons readable while the wide table scrolls sideways */
+.csv-why ul { position: sticky; left: 16px; width: max-content; max-width: min(720px, calc(100vw - 115px)); padding-left: 18px; }

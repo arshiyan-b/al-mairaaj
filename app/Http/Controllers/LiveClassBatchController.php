@@ -40,22 +40,17 @@ class LiveClassBatchController extends Controller
             })->firstOrFail();
 
         $data = $request->validated();
-        $main = CurriculumSubject::whereIn('id', $data['curriculum_subject_ids'])->where('grade_id', $grade->id)->first();
+        $batch = Batch::createForClasses(
+            collect($data)->except('curriculum_subject_ids')->all(),
+            $data['curriculum_subject_ids'],
+            $grade->id
+        );
 
-        if (! $main) {
+        if (! $batch) {
             throw ValidationException::withMessages([
                 'curriculum_subject_ids' => "Select at least one {$grade->name} class, or create this batch from another grade's page.",
             ]);
         }
-
-        DB::transaction(function () use ($data, $main) {
-            $batch = Batch::create([
-                ...collect($data)->except('curriculum_subject_ids')->all(),
-                'grade_id' => $main->grade_id,
-                'curriculum_subject_id' => $main->id,
-            ]);
-            $batch->setClasses($data['curriculum_subject_ids']);
-        });
 
         return redirect()->route('admin.live_class_batches.index', [
                 'board' => $board,

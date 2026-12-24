@@ -14,13 +14,18 @@
                 Live Classes for {{ $board->name }} - {{ $grade->name }}
             </h4>
 
-            <button
-                type="button"
-                class="btn btn-primary"
-                data-bs-toggle="modal"
-                data-bs-target="#createBatchModal">
-                <i class="bi bi-plus-lg me-1"></i> Create Batch
-            </button>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#csvUploadModal">
+                    <i class="bi bi-upload me-1"></i> Upload CSV
+                </button>
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    data-bs-toggle="modal"
+                    data-bs-target="#createBatchModal">
+                    <i class="bi bi-plus-lg me-1"></i> Create Batch
+                </button>
+            </div>
         </div>
         <div class="card-body">
 
@@ -72,6 +77,26 @@
         </div>
     </div>
 </div>
+
+@include('admin.partials.csv_upload', [
+    'title' => 'Create batches from a CSV file',
+    'previewUrl' => route('admin.csv.batches.preview', [$board->slug, $grade->slug]),
+    'demoUrl' => route('admin.csv.batches.demo', [$board->slug, $grade->slug]),
+    'columns' => [
+        'title' => [true, 'Name of the batch.'],
+        'classes' => [true, "Which classes it is for. Separate several with a semicolon (;). At least one must be {$board->name} - {$grade->name}."],
+        'teacher' => [true, "The teacher's name, or email address."],
+        'price' => [false, 'Price of the batch, numbers only.'],
+        'total_classes' => [true, 'How many live classes the batch has.'],
+        'start_date' => [true, 'Like 2027-01-31. Dates like 31/01/2027 are read day first.'],
+        'end_date' => [true, 'On or after the start date.'],
+        'description' => [false, 'What the batch covers.'],
+    ],
+    'names' => [
+        'Class names you can copy' => $subjectGroups->flatten()->map->class_name,
+        'Teacher names you can copy' => $teachers->pluck('name'),
+    ],
+])
 
 <div class="modal fade" id="createBatchModal" tabindex="-1" aria-labelledby="createBatchModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg">

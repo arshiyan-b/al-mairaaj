@@ -14,6 +14,12 @@ class StoreLiveClassRequest extends FormRequest
 
     public function rules(): array
     {
+        return self::rulesFor($this->all());
+    }
+
+    /** Also used for each row of a CSV upload. */
+    public static function rulesFor(array $data): array
+    {
         return [
             'batch_id' => ['required', 'exists:batches,id'],
 
@@ -22,8 +28,8 @@ class StoreLiveClassRequest extends FormRequest
                 'nullable',
                 'exists:batches,id',
                 'different:batch_id',
-                function ($attribute, $value, $fail) {
-                    $primary = Batch::find($this->input('batch_id'));
+                function ($attribute, $value, $fail) use ($data) {
+                    $primary = Batch::find($data['batch_id'] ?? null);
                     $shared = Batch::find($value);
 
                     if ($primary && $shared && $primary->teacher_id !== $shared->teacher_id) {
@@ -45,6 +51,11 @@ class StoreLiveClassRequest extends FormRequest
                 'in:jitsi,zoom',
             ],
 
+            // Jitsi rooms are created for us; a Zoom meeting is made in Zoom first.
+            'meeting_link' => ['nullable', 'required_if:meeting_provider,zoom', 'url:http,https', 'max:255'],
+            'meeting_id' => ['nullable', 'string', 'max:100'],
+            'meeting_password' => ['nullable', 'string', 'max:50'],
+
             'class_date' => [
                 'required',
                 'date',
@@ -63,6 +74,18 @@ class StoreLiveClassRequest extends FormRequest
 
             'duration' => ['nullable', 'integer', 'min:1'],
             'status' => ['required', 'in:scheduled,completed,canceled'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return self::messageTexts();
+    }
+
+    public static function messageTexts(): array
+    {
+        return [
+            'meeting_link.required_if' => 'Zoom classes need their meeting link.',
         ];
     }
 }

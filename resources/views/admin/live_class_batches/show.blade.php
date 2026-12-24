@@ -68,9 +68,14 @@
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h5 class="mb-0">Live Classes</h5>
-            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addLiveClassModal">
-                Add Live Class
-            </button>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-toggle="modal" data-bs-target="#csvUploadModal">
+                    <i class="bi bi-upload me-1"></i> Upload CSV
+                </button>
+                <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addLiveClassModal">
+                    Add Live Class
+                </button>
+            </div>
         </div>
         <div class="card-body mx-4">
             <div class="table-responsive">
@@ -131,6 +136,25 @@
     </div>
 
 </div>
+
+@include('admin.partials.csv_upload', [
+    'title' => 'Add live classes from a CSV file',
+    'previewUrl' => route('admin.csv.classes.preview', [$board->slug, $grade->slug, $batch->id]),
+    'demoUrl' => route('admin.csv.classes.demo', [$board->slug, $grade->slug, $batch->id]),
+    'columns' => [
+        'title' => [true, 'Name of the class, for example its topic.'],
+        'class_date' => [true, 'Like 2027-01-31. Dates like 31/01/2027 are read day first.'],
+        'start_time' => [true, 'Like 17:00 or 5:00 PM.'],
+        'end_time' => [true, 'After the start time, on the same day.'],
+        'price' => [true, 'Price of the class in whole rupees.'],
+        'meeting_provider' => [false, 'jitsi or zoom. Empty means jitsi.'],
+        'meeting_link' => [false, 'Only for Zoom, where it is needed. Jitsi links are created for you.'],
+        'meeting_id' => [false, 'Only for Zoom.'],
+        'meeting_password' => [false, 'Only for Zoom.'],
+        'status' => [false, 'scheduled, completed or canceled. Empty means scheduled.'],
+        'description' => [false, 'What the class covers.'],
+    ],
+])
 
 {{-- Connect a live class to another batch --}}
 @foreach ($live_classes as $liveClass)
@@ -320,6 +344,7 @@
             
             [meetingLink, meetingId, meetingPassword].forEach(field => {
                 field.disabled = isJitsi;
+                field.required = field === meetingLink && meetingProvider.value === 'zoom';
                 if (isJitsi) {
                     field.value = ''; // Clears input value when disabled
                 }   

@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\CsvImportController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\JitsiController;
 use App\Http\Controllers\LiveClassBatchController;
@@ -113,6 +114,16 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/admin/live_class_batches/{board}/{grade}/{batch}/edit', [LiveClassBatchController::class, 'edit'])->name('admin.live_class_batches.edit');
     Route::put('/admin/live_class_batches/{board}/{grade}/{batch}', [LiveClassBatchController::class, 'update'])->name('admin.live_class_batches.update');
     Route::delete('/admin/live_class_batches/{board}/{grade}/{batch}', [LiveClassBatchController::class, 'destroy'])->name('admin.live_class_batches.destroy');
+
+    // CSV uploads: demo file, preview of the uploaded rows, then the actual import
+    Route::prefix('/admin/live_class_batches/{board}/{grade}')->name('admin.csv.')->group(function () {
+        Route::get('/csv/demo', [CsvImportController::class, 'batchDemo'])->name('batches.demo');
+        Route::post('/csv/preview', [CsvImportController::class, 'batchPreview'])->name('batches.preview');
+        Route::post('/csv/import', [CsvImportController::class, 'batchImport'])->name('batches.import');
+        Route::get('/{batch}/csv/demo', [CsvImportController::class, 'classDemo'])->name('classes.demo');
+        Route::post('/{batch}/csv/preview', [CsvImportController::class, 'classPreview'])->name('classes.preview');
+        Route::post('/{batch}/csv/import', [CsvImportController::class, 'classImport'])->name('classes.import');
+    });
 
     Route::get('/admin/live_class/{live_class}', [LiveClassController::class, 'show'])->name('admin.live_classes.index');
     Route::post('/admin/live_class/store', [LiveClassController::class, 'store'])->name('admin.live_classes.store');

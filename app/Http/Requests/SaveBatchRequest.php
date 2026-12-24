@@ -14,16 +14,22 @@ class SaveBatchRequest extends FormRequest
 
     public function rules(): array
     {
+        return self::rulesFor($this->all());
+    }
+
+    /** Also used for each row of a CSV upload. */
+    public static function rulesFor(array $data): array
+    {
         return [
             'curriculum_subject_ids' => ['required', 'array', 'min:1'],
             'curriculum_subject_ids.*' => ['integer', 'distinct', 'exists:curriculum_subjects,id'],
             'teacher_id' => [
                 'required',
                 'exists:teachers,id',
-                function ($attribute, $value, $fail) {
+                function ($attribute, $value, $fail) use ($data) {
                     $allowed = Teacher::find($value)?->allowedCurriculumSubjectIds() ?? [];
 
-                    if (array_diff(array_map('intval', (array) $this->input('curriculum_subject_ids')), $allowed)) {
+                    if (array_diff(array_map('intval', (array) ($data['curriculum_subject_ids'] ?? [])), $allowed)) {
                         $fail('This teacher is not assigned to every class you selected. Assign the class on the teacher\'s page first.');
                     }
                 },
@@ -38,6 +44,11 @@ class SaveBatchRequest extends FormRequest
     }
 
     public function messages(): array
+    {
+        return self::messageTexts();
+    }
+
+    public static function messageTexts(): array
     {
         return [
             'curriculum_subject_ids.required' => 'Please select at least one class.',

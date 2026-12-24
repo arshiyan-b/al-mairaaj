@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Board;
+use App\Models\CurriculumSubject;
+use App\Models\Grade;
 use App\Models\Role;
 use App\Models\Student;
 use App\Models\Teacher;
@@ -95,6 +98,33 @@ trait UsesTestSchema
         foreach (['admin', 'teacher', 'student'] as $slug) {
             Role::create(['name' => ucfirst($slug), 'slug' => $slug]);
         }
+    }
+
+    /** Boards, grades, classes and batches; call after setUpSchema(). */
+    protected function setUpBatchSchema(): void
+    {
+        foreach (['boards', 'grades', 'curriculum_subjects', 'batches'] as $name) {
+            Schema::create($name, function (Blueprint $t) use ($name) {
+                $t->id();
+                foreach (['name', 'slug', 'code', 'title', 'description', 'status', 'start_date', 'end_date'] as $c) {
+                    $t->string($c)->nullable();
+                }
+                foreach (['board_id', 'grade_id', 'teacher_id', 'curriculum_subject_id', 'total_classes', 'price'] as $c) {
+                    if ("{$c}s" !== $name) {
+                        $t->unsignedBigInteger($c)->nullable();
+                    }
+                }
+                $t->timestamps();
+            });
+        }
+    }
+
+    protected function makeSubject(string $board, string $grade, string $code): CurriculumSubject
+    {
+        $board = Board::create(['name' => $board, 'slug' => str($board)->slug()]);
+        $grade = Grade::create(['board_id' => $board->id, 'name' => $grade, 'slug' => str($grade)->slug()]);
+
+        return CurriculumSubject::create(['grade_id' => $grade->id, 'code' => $code, 'name' => 'Physics']);
     }
 
     protected function makeUser(string $role, string $name): User

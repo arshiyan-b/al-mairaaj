@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class Batch extends Model
 {
@@ -60,6 +61,29 @@ class Batch extends Model
     public function scopeForGrade($query, $gradeId)
     {
         return $query->whereHas('curriculumSubjects', fn ($q) => $q->where('curriculum_subjects.grade_id', $gradeId));
+    }
+    /**
+     * Create a batch for the given classes. $gradeId decides which of them is
+     * the main one; it returns null if none belongs to that grade.
+     */
+    public static function createForClasses(array $data, array $subjectIds, $gradeId): ?self
+    {
+        $main = CurriculumSubject::whereIn('id', $subjectIds)->where('grade_id', $gradeId)->first();
+
+        if (! $main) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($data, $subjectIds, $main) {
+            $batch = self::create([
+                ...$data,
+                'grade_id' => $main->grade_id,
+                'curriculum_subject_id' => $main->id,
+            ]);
+            $batch->setClasses($subjectIds);
+
+            return $batch;
+        });
     }
     /**
      * Save which classes the batch is for. The main class (grade_id and
