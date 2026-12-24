@@ -1,0 +1,41 @@
+/* Landing page palette: the teals of the logo, plus one marigold accent that
+   always marks progress (the climber, the path, "available now"). */
+.landing {
+  --ink: #12302f;
+  --muted: #4d6664;
+  --mist: #eaf3f1;
+  --line: #cfe0dd;
+  --teal: #0f766e;
+  --deep: #0b3b3a;
+  --marigold: #f2b441;
+
+  color-scheme: light;
+  background: #fff;
+  color: var(--ink);
+  font-family: "Lexend Variable", system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+.landing :is(h1, h2, h3) {
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.landing section[id] {
+  scroll-margin-top: 4rem;
+}
+
+.landing :focus-visible {
+  outline: 3px solid var(--marigold);
+  outline-offset: 3px;
+}
+
+/* Swipeable row of teachers on phones and tablets. */
+.landing .reel {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.landing .reel::-webkit-scrollbar {
+  display: none;
+}

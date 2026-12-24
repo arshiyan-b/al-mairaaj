@@ -1,340 +1,264 @@
-import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
-import {
-    ArrowRight,
-    Sparkles,
-    BookOpen,
-    Users,
-    Camera,
-    House,
-    Settings2,
-    Compass,
-    FlaskConical,
-    GraduationCap,
-} from "lucide-react";
-import logoImg from "../assets/logo.png";
+import React from "react";
+import { MotionConfig, motion } from "framer-motion";
+import { BookOpen, Camera, Compass, FlaskConical, House, Settings2, Users } from "lucide-react";
+import "@fontsource-variable/lexend";
+import "../components/landing/landing.css";
+import HeroStairs from "../components/landing/HeroStairs";
+import LandingHeader from "../components/landing/LandingHeader";
+import LearningSteps from "../components/landing/LearningSteps";
+import LessonBoard from "../components/landing/LessonBoard";
+import TeacherReel from "../components/landing/TeacherReel";
 import logoTextImg from "../assets/logo_text.svg";
 
-// Teacher gifs
-import kanwarGif from "../assets/kanwer_noomani.gif";
-import ammarGif from "../assets/ammar_sami.gif";
-import umerGif from "../assets/umer_hanif.gif";
-import munatahaGif from "../assets/muntaha_tariq.gif";
+import kanwerClip from "../assets/teachers/kanwer-noomani.mp4";
+import kanwerPoster from "../assets/teachers/kanwer-noomani.webp";
+import ammarClip from "../assets/teachers/ammar-sami.mp4";
+import ammarPoster from "../assets/teachers/ammar-sami.webp";
+import umerClip from "../assets/teachers/umer-hanif.mp4";
+import umerPoster from "../assets/teachers/umer-hanif.webp";
+import muntahaClip from "../assets/teachers/muntaha-tariq.mp4";
+import muntahaPoster from "../assets/teachers/muntaha-tariq.webp";
 
-const navLinks = [
-    { label: "Why Al-Mairaaj", href: "#why-al-mairaaj" },
-    { label: "Learning Model", href: "#learning-model" },
-    { label: "Teachers", href: "#teachers" },
-    { label: "About", href: "#about" },
-];
-
-const features = [
-    { icon: BookOpen, title: "Live Lectures", desc: "60-70 structured live sessions covering your whole syllabi. Pay only for the lessons you need." },
-    { icon: Users, title: "1:1 Guidance (Coming soon)", desc: "Live 1 on 1 classes with subject experts to focus on your areas of improvement." },
-    { icon: Camera, title: "Recorded Lectures (Coming soon)", desc: "Concise recorded lessons for each subtopic in the syllabus. Pay per minute only for the videos you watch." },
-    { icon: House, title: "Home Schooling (Coming soon)", desc: "Supercharge your homeschooling journey through our portal, with level based learning for tailored education." },
-    { icon: Settings2, title: "EdTech Tools (Coming soon)", desc: "Use our state of the art simulations to get a (virtual) hands on experience." },
-    { icon: FlaskConical, title: "Virtual Practicals (Coming soon)", desc: "Learn how to conduct practicals step by step through virtual classes, with expert demonstrations, guidance, and practical homework." },
+const comingSoon = [
+  { icon: Users, title: "1:1 guidance", desc: "Live one-on-one classes with subject experts, focused on your areas of improvement." },
+  { icon: Camera, title: "Recorded lectures", desc: "Concise lessons for each subtopic in the syllabus. Pay per minute, only for the videos you watch." },
+  { icon: House, title: "Home schooling", desc: "Level-based learning through our portal, tailored to your homeschooling journey." },
+  { icon: Settings2, title: "EdTech tools", desc: "State-of-the-art simulations for a virtual hands-on experience." },
+  { icon: FlaskConical, title: "Virtual practicals", desc: "Learn practicals step by step, with expert demonstrations, guidance and practical homework." },
 ];
 
 const steps = [
-    { icon: Compass, step: "01", title: "Find Your Weakness", desc: "Start with a diagnostic that pinpoints exactly where you're falling behind, so you spend time on what matters instead of guessing." },
-    { icon: Camera, step: "02", title: "Watch & Learn", desc: "Jump straight into a recorded lesson matched to that exact gap — bite-sized, on-demand, and ready whenever you are." },
-    { icon: BookOpen, step: "03", title: "Join a Live Class", desc: "Still stuck? Sit in on a live session covering that topic, with real-time explanations and the chance to ask questions as they come up." },
-    { icon: Users, step: "04", title: "Book a 1-on-1 Session", desc: "Need more? Request a one-on-one with your preferred tutor for focused, personalized help until it finally clicks." },
+  { icon: Compass, title: "Find your weakness", desc: "Start with a diagnostic that pinpoints exactly where you're falling behind, so you spend time on what matters instead of guessing." },
+  { icon: Camera, title: "Watch and learn", desc: "Jump straight into a recorded lesson matched to that exact gap. Bite-sized, on demand, and ready whenever you are." },
+  { icon: BookOpen, title: "Join a live class", desc: "Still stuck? Sit in on a live session covering that topic, with real-time explanations and the chance to ask questions." },
+  { icon: Users, title: "Book a 1-on-1", desc: "Need more? Request a one-on-one with your preferred tutor for focused, personalised help until it finally clicks." },
 ];
 
 const teachers = [
-    { name: "Kanwar Noomani", gif: kanwarGif },
-    { name: "Ammar Sami", gif: ammarGif },
-    { name: "Umer Hanif", gif: umerGif },
-    { name: "Munataha Tariq", gif: munatahaGif },
+  { name: "Kanwer Noomani", subject: "Physics Lead", clip: kanwerClip, poster: kanwerPoster },
+  { name: "Ammar Sami", subject: "Chemistry, O Levels", clip: ammarClip, poster: ammarPoster },
+  { name: "Umer Hanif", subject: "Mathematics, O Levels", clip: umerClip, poster: umerPoster },
+  { name: "Muntaha Tariq", subject: "Mathematics, A Levels", clip: muntahaClip, poster: muntahaPoster },
 ];
 
-const footerCols = [
-    {
-        title: "Contact Us",
-        links: [
-            {
-                name: "Email",
-                url: "mailto:info@almairaaj.com",
-            },
-            {
-                name: "WhatsApp",
-                url: "https://wa.me/message/6ZTX4BXOGXVZK1",
-            },
-            {
-                name: "Instagram",
-                url: "https://www.instagram.com/almairaaj.oes/",
-            },
-            {
-                name: "Facebook",
-                url: "https://web.facebook.com/almairaaj.oes/",
-            },
-            {
-                name: "YouTube",
-                url: "https://www.youtube.com/@AlMairaaj-oes",
-            },
-        ],
-    },
+const contacts = [
+  { name: "Email", url: "mailto:info@almairaaj.com" },
+  { name: "WhatsApp", url: "https://wa.me/message/6ZTX4BXOGXVZK1" },
+  { name: "Instagram", url: "https://www.instagram.com/almairaaj.oes/" },
+  { name: "Facebook", url: "https://web.facebook.com/almairaaj.oes/" },
+  { name: "YouTube", url: "https://www.youtube.com/@AlMairaaj-oes" },
 ];
 
-const Index = () => {
-    return (
-        <main className="min-h-screen bg-gray-50 dark:bg-gray-950 font-sans text-gray-900 dark:text-gray-50">
-            {/* Navbar */}
-            <header className="fixed top-0 inset-x-0 z-50 bg-white/80 dark:bg-gray-950/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-800">
-                <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex min-h-[5rem] py-2 items-center justify-between">
-                    <a href="#" className="flex items-center gap-3 group">
-                        <img
-                            src={logoTextImg}
-                            alt="Al Mairaaj Logo"
-                            className="w-40 md:w-48 h-auto object-contain transition-transform duration-300 group-hover:scale-105 drop-shadow-sm"
-                            onError={(e) => { e.target.style.display = 'none'; }}
-                        />
-                    </a>
+const wrap = "mx-auto max-w-7xl px-5 sm:px-8";
+const h2 = "text-[clamp(1.75rem,1.2rem+2.4vw,3rem)] font-semibold";
 
-                    <ul className="hidden md:flex items-center gap-8">
-                        {navLinks.map((l) => (
-                            <li key={l.href}>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        const el = document.querySelector(l.href);
-                                        if (el) el.scrollIntoView({ behavior: "smooth" });
-                                    }}
-                                    className="text-sm font-medium text-gray-600 hover:text-teal-600 dark:text-gray-300 dark:hover:text-teal-400 transition-colors bg-transparent border-none p-0 cursor-pointer"
-                                >
-                                    {l.label}
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
+// Headline words climb into place one after another.
+function RisingWords({ text, delay = 0 }) {
+  return text.split(" ").map((word, i) => (
+    <React.Fragment key={i}>
+      <span className="inline-block overflow-hidden pb-[0.14em] align-bottom">
+        <motion.span
+          className="inline-block"
+          initial={{ y: "115%" }}
+          animate={{ y: 0 }}
+          transition={{ duration: 0.7, delay: delay + i * 0.12, ease: [0.2, 0.8, 0.2, 1] }}
+        >
+          {word}
+        </motion.span>
+      </span>{" "}
+    </React.Fragment>
+  ));
+}
 
-                    <div className="flex items-center gap-3">
-                        <a href="/login">
-                            <Button className="bg-teal-600 hover:bg-teal-700 text-white shadow-md shadow-teal-500/20">
-                                Log in / Sign up
-                            </Button>
-                        </a>
-                    </div>
-                </nav>
-            </header>
-
-            {/* Hero */}
-            <section className="relative overflow-hidden bg-white dark:bg-gray-950 pt-24 pb-16 md:pt-32 md:pb-24">
-                <div className="absolute top-0 right-0 -mr-20 -mt-20 w-96 h-96 rounded-full bg-teal-100/50 dark:bg-teal-900/20 blur-3xl pointer-events-none" />
-                <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 rounded-full bg-emerald-100/50 dark:bg-emerald-900/20 blur-3xl pointer-events-none" />
-
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative grid lg:grid-cols-2 gap-12 items-center">
-                    <div className="animate-in fade-in slide-in-from-bottom-6 duration-700">
-                        <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-800 dark:bg-teal-900/30 dark:text-teal-300 text-xs font-semibold uppercase tracking-wider">
-                            <Sparkles className="h-3.5 w-3.5" />
-                            New cohorts opening
-                        </span>
-
-                        <h1 className="mt-6 text-5xl md:text-6xl font-extrabold text-gray-900 dark:text-white leading-[1.1] tracking-tight">
-                            Elevate learning.
-                            <span className="block text-transparent bg-clip-text bg-gradient-to-r from-teal-600 to-emerald-500 mt-2">
-                                Empower futures.
-                            </span>
-                        </h1>
-
-                        <p className="mt-6 text-lg text-gray-600 dark:text-gray-400 max-w-xl">
-                            Al Mairaaj is an online education system that puts you in the driving seat, 
-                            empowering you to learn what you need, when you need it, at an affordable price.
-                        </p>
-
-                        <div className="mt-10 flex flex-col sm:flex-row gap-4">
-                            <a href="/register">
-                                <Button
-                                    size="lg"
-                                    className="w-full sm:w-auto text-base h-12 px-8 bg-teal-600 hover:bg-teal-700 text-white shadow-lg shadow-teal-500/25"
-                                >
-                                    Start learning
-                                    <ArrowRight className="ml-2 h-5 w-5" />
-                                </Button>
-                            </a>
-                        </div>
-                    </div>
-
-                    <div className="relative mx-auto w-full max-w-lg lg:max-w-none animate-in fade-in slide-in-from-right-8 duration-1000 delay-200 fill-mode-both">
-                        <div className="absolute inset-0 bg-gradient-to-tr from-teal-400 to-emerald-300 blur-3xl opacity-20 dark:opacity-10 rounded-full" />
-                        <img
-                            src={logoImg}
-                            alt="Learning platform"
-                            className="relative w-full rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-800 object-contain p-8 bg-white dark:bg-gray-900"
-                            style={{ aspectRatio: "4/3" }}
-                        />
-                    </div>
-                </div>
-            </section>
-
-            {/* Features */}
-            <section id="why-al-mairaaj" className="py-24 md:py-32 bg-gray-50 dark:bg-gray-950/50">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="max-w-2xl">
-                        <span className="text-lg font-bold uppercase tracking-widest text-teal-600 dark:text-teal-400">Why Al Mairaaj</span>
-                        <h2 className="mt-4 text-3xl md:text-4xl font-extrabold text-gray-900 dark:text-white">
-                            A platform built around how you actually learn.
-                        </h2>
-                        <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">
-                            Six pillars that make Al Mairaaj different from the recorded-video crowd.
-                        </p>
-                    </div>
-
-                    <div className="mt-16 grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                        {features.map((f, i) => (
-                            <article
-                                key={f.title}
-                                className="group relative p-8 rounded-2xl bg-white dark:bg-gray-900 shadow-sm border border-gray-100 dark:border-gray-800 hover:shadow-xl hover:border-teal-200 dark:hover:border-teal-800 transition-all duration-300 hover:-translate-y-1"
-                            >
-                                <div className="h-12 w-12 rounded-xl bg-teal-50 dark:bg-gray-800 text-teal-600 dark:text-teal-400 grid place-items-center mb-6 group-hover:bg-teal-600 group-hover:text-white transition-colors duration-300">
-                                    <f.icon className="h-6 w-6" />
-                                </div>
-                                <h3 className="text-xl font-bold text-gray-900 dark:text-white">{f.title}</h3>
-                                <p className="mt-3 text-gray-600 dark:text-gray-400 leading-relaxed">{f.desc}</p>
-                            </article>
-                        ))}
-                    </div>
-                </div>
-            </section>
-
-            {/* Learning Model */}
-            <section id="learning-model" className="py-24 md:py-32 bg-gray-900 text-white">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="max-w-2xl mb-16">
-                        <span className="text-lg font-bold uppercase tracking-widest text-teal-600 dark:text-teal-400">Our learning model</span>
-                        <h2 className="mt-4 text-3xl md:text-4xl font-extrabold text-white">
-                            A four-step loop built around how you actually learn.
-                        </h2>
-                        <p className="mt-4 text-lg text-gray-400">
-                            We replaced the "one-size-fits-all" model with an adaptive, mentor-backed system that meets you where you're stuck.
-                        </p>
-                    </div>
-
-                    <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {steps.map((s) => (
-                            <article
-                                key={s.step}
-                                className="relative p-8 rounded-2xl bg-gray-800/50 border border-gray-700/50 hover:border-teal-500/50 hover:bg-gray-800 transition-all duration-300"
-                            >
-                                <span className="text-5xl font-extrabold text-gray-700/50 select-none block mb-4">{s.step}</span>
-                                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white grid place-items-center shadow-lg shadow-teal-500/20">
-                                    <s.icon className="h-6 w-6" />
-                                </div>
-                                <h3 className="mt-6 text-xl font-bold text-white">{s.title}</h3>
-                                <p className="mt-3 text-sm leading-relaxed text-gray-400">{s.desc}</p>
-                            </article>
-                        ))}
-                    </div>
-                </div>
-            </section>
-
-            {/* Teachers */}
-            <section id="teachers" className="py-24 md:py-32 bg-white dark:bg-gray-950">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="max-w-2xl mb-16 text-center mx-auto">
-                        <span className="text-lg font-bold uppercase tracking-widest text-teal-600 dark:text-teal-400">Meet the team</span>
-                        <h2 className="mt-4 text-3xl md:text-4xl font-extrabold text-gray-900 dark:text-white">
-                            Learn from active practitioners.
-                        </h2>
-                        <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">
-                            Every Al Mairaaj instructor is an active professional — bringing real-world experience to you.
-                        </p>
-                    </div>
-
-                    <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
-                        {teachers.map((t) => (
-                            <article
-                                key={t.name}
-                                className="group rounded-2xl bg-gray-50 dark:bg-gray-900 border border-gray-100 dark:border-gray-800 hover:border-teal-200 dark:hover:border-teal-800 transition-colors overflow-hidden"
-                            >
-                                <div className="w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
-                                    <img
-                                        src={t.gif}
-                                        alt={t.name}
-                                        className="w-full h-full object-cover"
-                                    />
-                                </div>
-                            </article>
-                        ))}
-                    </div>
-                </div>
-            </section>
-
-            {/* CTA */}
-            <section id="about" className="py-20 bg-white dark:bg-gray-950">
-                <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="relative overflow-hidden rounded-3xl bg-teal-900 p-12 md:p-20 text-center shadow-2xl">
-                        <div className="absolute top-0 right-0 -m-32 h-64 w-64 rounded-full bg-teal-500 blur-3xl opacity-30" />
-                        <div className="absolute bottom-0 left-0 -m-32 h-64 w-64 rounded-full bg-emerald-500 blur-3xl opacity-30" />
-                        <div className="relative z-10">
-                            <h2 className="text-3xl md:text-5xl font-extrabold text-white max-w-2xl mx-auto leading-tight">
-                                Your future starts with a single class.
-                            </h2>
-                            <p className="mt-6 text-lg text-teal-100 max-w-xl mx-auto">
-                                Pay only for the classes you take with no monthly commitment or upfront package required. Start learning today, one class at a time.
-                            </p>
-                            <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
-                                <Link to="/register">
-                                    <Button size="lg" className="w-full sm:w-auto h-12 bg-white text-teal-900 hover:bg-teal-50 font-semibold px-8 shadow-lg">
-                                        Start Now <ArrowRight className="ml-2 h-5 w-5" />
-                                    </Button>
-                                </Link>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* Footer */}
-            <footer className="bg-gray-50 dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 pb-8 pt-16">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
-                    <div className="md:col-span-2">
-                        <div className="flex items-center gap-2">
-                            <span className="grid place-items-center h-8 w-8 rounded-lg bg-teal-600 text-white">
-                                <GraduationCap className="h-4 w-4" />
-                            </span>
-                            <span className="text-xl font-bold text-gray-900 dark:text-white">Al Mairaaj</span>
-                        </div>
-                        <p className="mt-4 text-gray-600 dark:text-gray-400 max-w-sm leading-relaxed">
-                            A modern EdTech platform helping learners climb to the next level — one project, one mentor, one breakthrough at a time.
-                        </p>
-                    </div>
-
-                    {footerCols.map((col) => (
-                        <div key={col.title}>
-                            <h4 className="font-bold text-sm uppercase tracking-wider text-gray-900 dark:text-white">
-                                {col.title}
-                            </h4>
-
-                            <ul className="mt-6 flex flex-nowrap items-center gap-x-6">
-                                {col.links.map((link) => (
-                                    <li key={link.name} className="whitespace-nowrap">
-                                        <a
-                                            href={link.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="text-gray-600 dark:text-gray-400 hover:text-teal-600 dark:hover:text-teal-400 transition-colors"
-                                        >
-                                            {link.name}
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    ))}
-                </div>
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-gray-200 dark:border-gray-800 pt-8">
-                    <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-gray-500 dark:text-gray-400">
-                        <span>© {new Date().getFullYear()} Noomanis Education Hub. All rights reserved.</span>
-                        <span>Crafted with care for curious minds.</span>
-                    </div>
-                </div>
-            </footer>
-        </main>
-    );
+const drawLine = { hidden: { scaleX: 0 }, show: { scaleX: 1, transition: { duration: 0.7 } } };
+const popIcon = {
+  hidden: { scale: 0.4, rotate: -25 },
+  show: { scale: 1, rotate: 0, transition: { type: "spring", stiffness: 260, damping: 14 } },
 };
+
+const Index = () => (
+  <MotionConfig reducedMotion="user">
+    <div className="landing min-h-screen">
+      <LandingHeader />
+
+      <main className="overflow-x-clip pt-16">
+        {/* Hero */}
+        <section className="bg-(--mist)">
+          <div className={`${wrap} grid items-center gap-8 py-10 sm:py-14 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:py-20`}>
+            <div>
+              <h1 className="text-[clamp(2.2rem,1.4rem+3.3vw,4rem)] font-semibold">
+                <span className="block"><RisingWords text="Elevate learning." /></span>
+                <span className="block"><RisingWords text="Empower futures." delay={0.25} /></span>
+              </h1>
+              <p className="mt-5 max-w-xl text-base text-(--muted) sm:text-lg">
+                Al Mairaaj is an online education system that puts you in the driving seat, empowering you to learn what
+                you need, when you need it, at an affordable price.
+              </p>
+              <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+                <motion.a
+                  href="/register"
+                  whileTap={{ scale: 0.97 }}
+                  className="rounded-xl bg-(--teal) px-8 py-3.5 text-center text-lg font-medium text-white hover:bg-(--deep)"
+                >
+                  Start learning
+                </motion.a>
+                <span className="flex items-center justify-center gap-2.5 text-[0.95rem]">
+                  <span className="relative flex h-2.5 w-2.5">
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-(--marigold) opacity-75 motion-safe:animate-ping" />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-(--marigold)" />
+                  </span>
+                  New cohorts opening
+                </span>
+              </div>
+            </div>
+            <div className="mx-auto w-full max-w-md sm:max-w-lg lg:max-w-none">
+              <HeroStairs />
+            </div>
+          </div>
+        </section>
+
+        {/* What we offer */}
+        <section id="why-al-mairaaj" className="py-16 lg:py-24">
+          <div className={wrap}>
+            <h2 className={`${h2} max-w-2xl`}>A platform built around how you actually learn.</h2>
+
+            <div className="mt-10 grid gap-10 lg:mt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+              <article className="self-start rounded-3xl bg-(--deep) p-5 text-white sm:p-8 lg:sticky lg:top-24">
+                <LessonBoard />
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="text-2xl font-semibold">Live lectures</h3>
+                  <span className="rounded-full bg-(--marigold) px-3 py-1 text-sm font-medium text-(--deep)">Available now</span>
+                </div>
+                <p className="mt-3 text-[#c5dedb]">
+                  60-70 structured live sessions covering your whole syllabus. Pay only for the lessons you need.
+                </p>
+              </article>
+
+              <div>
+                <h3 className="text-2xl font-semibold">Coming soon</h3>
+                <ul className="mt-4">
+                  {comingSoon.map((item) => (
+                    <motion.li
+                      key={item.title}
+                      className="relative flex gap-4 py-5"
+                      initial="hidden"
+                      whileInView="show"
+                      viewport={{ once: true, amount: 0.6 }}
+                    >
+                      <motion.span className="absolute inset-x-0 top-0 h-px origin-left bg-(--line)" variants={drawLine} />
+                      <motion.span
+                        className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-(--mist) text-(--teal)"
+                        variants={popIcon}
+                      >
+                        <item.icon className="h-5 w-5" aria-hidden="true" />
+                      </motion.span>
+                      <div>
+                        <h4 className="font-semibold">{item.title}</h4>
+                        <p className="mt-1 text-[0.95rem] text-(--muted)">{item.desc}</p>
+                      </div>
+                    </motion.li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Learning model */}
+        <section id="learning-model" className="bg-(--deep) py-16 text-white lg:py-24">
+          <div className={wrap}>
+            <div className="max-w-2xl lg:max-w-xl">
+              <h2 className={h2}>Four steps, each one higher than the last.</h2>
+              <p className="mt-4 text-[#b9d6d2] sm:text-lg">
+                We replaced the one-size-fits-all model with an adaptive, mentor-backed system that meets you where
+                you&apos;re stuck.
+              </p>
+            </div>
+            <LearningSteps steps={steps} />
+          </div>
+        </section>
+
+        {/* Teachers */}
+        <section id="teachers" className="py-16 lg:py-24">
+          <div className={wrap}>
+            <h2 className={h2}>Learn from active practitioners.</h2>
+            <p className="mt-4 max-w-2xl text-(--muted) sm:text-lg">
+              Every Al Mairaaj instructor is an active professional, bringing real-world experience to you.
+            </p>
+            <TeacherReel teachers={teachers} />
+          </div>
+        </section>
+
+        {/* Pay per class */}
+        <section id="about" className="relative overflow-hidden bg-(--teal) text-white">
+          <motion.div
+            className="absolute inset-y-0 right-0 hidden w-2/5 items-end gap-2 pr-8 md:flex"
+            aria-hidden="true"
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, amount: 0.4 }}
+          >
+            {[24, 42, 60, 78].map((height, i) => (
+              <motion.span
+                key={height}
+                className="w-1/4 origin-bottom rounded-t-lg bg-(--deep)"
+                style={{ height: `${height}%` }}
+                variants={{ hidden: { scaleY: 0 }, show: { scaleY: 1 } }}
+                transition={{ type: "spring", stiffness: 90, damping: 14, delay: i * 0.12 }}
+              />
+            ))}
+          </motion.div>
+          <div className={`${wrap} relative py-16 lg:py-24`}>
+            <div className="md:max-w-[55%]">
+              <h2 className={h2}>Your future starts with a single class.</h2>
+              <p className="mt-4 max-w-lg text-[#dcf1ee] sm:text-lg">
+                Pay only for the classes you take, with no monthly commitment or upfront package. Start today, one class
+                at a time.
+              </p>
+              <motion.a
+                href="/register"
+                whileTap={{ scale: 0.97 }}
+                className="mt-8 block rounded-xl bg-(--marigold) px-8 py-3.5 text-center text-lg font-medium text-(--deep) hover:bg-white sm:inline-block"
+              >
+                Start learning
+              </motion.a>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className={`${wrap} py-12`}>
+        <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
+          <div className="max-w-sm">
+            <img src={logoTextImg} alt="Al Mairaaj" className="h-auto w-36" loading="lazy" />
+            <p className="mt-4 text-[0.95rem] text-(--muted)">
+              A modern EdTech platform helping learners climb to the next level, one breakthrough at a time.
+            </p>
+          </div>
+          <div>
+            <h2 className="font-semibold">Contact us</h2>
+            <ul className="mt-2 flex flex-wrap gap-x-6">
+              {contacts.map((contact) => (
+                <li key={contact.name}>
+                  <a
+                    href={contact.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block py-2.5 text-(--teal) underline-offset-4 hover:underline"
+                  >
+                    {contact.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <p className="mt-10 border-t border-(--line) pt-6 text-sm text-(--muted)">
+          © {new Date().getFullYear()} Noomanis Education Hub. All rights reserved.
+        </p>
+      </footer>
+    </div>
+  </MotionConfig>
+);
 
 export default Index;
