@@ -8,7 +8,11 @@ import {
 } from "react-international-phone";
 import "react-international-phone/style.css";
 
+// `large` matches the taller fields of the register page.
 export default function SearchablePhoneInput({
+  id,
+  large = false,
+  invalid = false,
   name,
   value,
   onChange,
@@ -75,11 +79,19 @@ export default function SearchablePhoneInput({
 
   return (
     <div className="relative w-full" ref={wrapperRef}>
-      <div className="flex w-full border border-gray-300 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-indigo-500">
+      <div className={`flex w-full overflow-hidden border ${
+          large
+            ? `rounded-xl bg-white focus-within:border-[#0f766e] focus-within:ring-4 focus-within:ring-[#0f766e]/15 ${
+                invalid ? "border-[#b3261e]" : "border-[#b4cbc7]"
+              }`
+            : "border-gray-300 rounded-lg focus-within:ring-2 focus-within:ring-indigo-500"
+        }`}>
         {/* Country selector button */}
         <button
           type="button"
           onClick={() => setOpen((prev) => !prev)}
+          aria-label={`Country code: +${country.dialCode}`}
+          aria-expanded={open}
           className="flex items-center gap-1.5 px-3 bg-gray-50 hover:bg-gray-100 border-r border-gray-300 transition-colors"
         >
           <FlagImage iso2={country.iso2} style={{ width: "20px", height: "14px" }} />
@@ -99,13 +111,17 @@ export default function SearchablePhoneInput({
         {/* Phone number input */}
         <input
           ref={inputRef}
+          id={id}
           name={name}
           type="tel"
+          autoComplete="tel"
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid && id ? `${id}-error` : undefined}
           value={inputValue}
           onChange={handlePhoneValueChange}
           required={required}
           placeholder={placeholder}
-          className="flex-1 min-w-0 px-3 py-2 outline-none text-sm h-[42px]"
+          className={`flex-1 min-w-0 px-3 py-2 outline-none ${large ? "h-[46px] text-base" : "h-[42px] text-sm"}`}
         />
       </div>
 
