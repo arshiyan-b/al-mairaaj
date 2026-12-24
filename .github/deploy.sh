@@ -6,6 +6,11 @@ set -euo pipefail
 main() {
 cd "$1"
 commit="$2"
+export COMPOSER_ALLOW_SUPERUSER=1
+
+# When run as root, hand Laravel's writable folders back to the web server user.
+owner="$(stat -c %U:%G storage)"
+restore_owner() { if [ "$(id -u)" = 0 ]; then chown -R "$owner" storage bootstrap/cache; fi; }
 
 [ "$(git branch --show-current)" = main ] || { echo "Server is not on main. Stopping."; exit 1; }
 
@@ -26,7 +31,7 @@ mkdir public/build.new
 tar xzf storage/app/build.tgz -C public/build.new --strip-components=1
 
 php artisan down --retry=15
-trap 'php artisan up' EXIT
+trap 'php artisan up; restore_owner' EXIT
 
 git merge --ff-only "$commit"
 composer install --no-interaction --prefer-dist --optimize-autoloader
