@@ -302,7 +302,7 @@ export default function Register() {
           {/* Referral Code */}
           <motion.div variants={fieldVariants} className="md:col-span-2">
             <label htmlFor="referral_code" className="block text-gray-700 text-sm font-medium mb-1">
-              Referral Code <span className="text-red-500">*</span>
+              Referral Code <span className="font-normal text-gray-500">(optional)</span>
             </label>
             {errors.referral_code && (
               <p className="text-red-500 text-xs mb-1">{errors.referral_code}</p>
@@ -312,7 +312,6 @@ export default function Register() {
               name="referral_code"
               type="text"
               placeholder="e.g. AMK7P2XQ"
-              required
               maxLength={30}
               autoComplete="off"
               autoCapitalize="characters"
@@ -323,7 +322,7 @@ export default function Register() {
               className="w-full border border-gray-300 rounded-lg px-3 py-2 tracking-wider focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-shadow"
             />
             <p className="text-gray-500 text-xs mt-1">
-              Ask a friend who studies at Al Mairaaj for their code, or contact the academy to get one.
+              If a friend at Al Mairaaj invited you, enter their code here.
             </p>
           </motion.div>
 

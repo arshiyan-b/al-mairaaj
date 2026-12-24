@@ -3,9 +3,9 @@
 return [
 
     /*
-    | Students must enter a referral code to register: either another
+    | Students can enter a referral code when they register: either another
     | student's personal code or one of the academy's own codes below, which
-    | staff can hand to people who don't know a current student.
+    | staff can hand out to see where sign-ups come from.
     |
     | Comma separated, e.g. ACADEMY_REFERRAL_CODES=ALMAIRAAJ,EXPO2027
     */

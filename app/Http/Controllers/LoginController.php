@@ -156,13 +156,12 @@ class LoginController extends Controller
             'phone' => ['required', 'regex:/^\+[1-9]\d{7,14}$/'],
             'whatsapp' => ['required', 'regex:/^\+[1-9]\d{7,14}$/'],
             'password' => ['required', 'confirmed', 'regex:/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/'],
-            'referral_code' => ['required', 'string', 'max:30', function ($attribute, $value, $fail) use ($referrals) {
+            'referral_code' => ['nullable', 'string', 'max:30', function ($attribute, $value, $fail) use ($referrals) {
                 if (! $referrals->isValid($value)) {
-                    $fail('We could not find that referral code. Please check it and try again.');
+                    $fail('We could not find that referral code. Please check it, or leave the field empty.');
                 }
             }],
         ], [
-            'referral_code.required' => 'Please enter a referral code.',
             'email.unique' => 'This email is already registered.',
             'phone.regex' => 'Please enter a valid phone number including the country code.',
             'whatsapp.regex' => 'Please enter a valid phone number including the country code.',
@@ -179,7 +178,7 @@ class LoginController extends Controller
             'email' => $request->email,
             'phone_number' => $request->phone,
             'whatsapp_number' => $request->whatsapp,
-            'referral_code_used' => ReferralService::normalize($request->referral_code),
+            'referral_code_used' => ReferralService::normalize($request->referral_code) ?: null,
             'referred_by_id' => $referrals->findReferrer($request->referral_code)?->id,
         ]);
 

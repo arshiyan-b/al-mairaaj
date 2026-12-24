@@ -37,11 +37,22 @@ class ReferralTest extends TestCase
         $this->assertNotSame($codes[0], $codes[1]);
     }
 
-    public function test_registration_requires_a_known_code(): void
+    public function test_the_code_is_optional(): void
     {
-        $this->register()->assertStatus(422)->assertJsonValidationErrors('referral_code');
+        $this->register()->assertOk()->assertJson(['status' => 'success']);
+        $this->register(['referral_code' => '', 'email' => 'blank@example.test'])->assertOk();
+
+        foreach (['new@example.test', 'blank@example.test'] as $email) {
+            $student = Student::where('email', $email)->first();
+            $this->assertNull($student->referral_code_used);
+            $this->assertNull($student->referred_by_id);
+            $this->assertNotNull($student->referral_code);
+        }
+    }
+
+    public function test_an_unknown_code_is_rejected(): void
+    {
         $this->register(['referral_code' => 'NOPE1234'])->assertStatus(422)->assertJsonValidationErrors('referral_code');
-        $this->register(['referral_code' => ' - '])->assertStatus(422)->assertJsonValidationErrors('referral_code');
         $this->assertDatabaseMissing('students', ['email' => 'new@example.test']);
     }
 

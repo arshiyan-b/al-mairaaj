@@ -65,7 +65,7 @@ export default function ReferralCard() {
         <Gift className="h-5 w-5 text-teal-700" /> Your referral code
       </h3>
       <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-        New students need a code to register. Share yours with friends.
+        Share it with friends to use when they register.
       </p>
 
       {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
