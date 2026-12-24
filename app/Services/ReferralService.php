@@ -34,7 +34,7 @@ class ReferralService
         return in_array(self::normalize($code), config('referral.academy_codes'), true);
     }
 
-    public function findReferrer(string $code): ?Student
+    public function findReferrer(?string $code): ?Student
     {
         $code = self::normalize($code);
 
