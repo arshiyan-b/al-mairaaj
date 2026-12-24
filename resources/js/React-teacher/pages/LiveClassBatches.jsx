@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, BookOpen, ChevronRight } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import ClassList from "@/components/ClassList";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function LiveClassBatches() {
@@ -86,6 +87,7 @@ export default function LiveClassBatches() {
                         {batch.date_range && <span>{batch.date_range}</span>}
                         {batch.total_classes && <span>{batch.total_classes} classes</span>}
                       </div>
+                      <ClassList item={batch} className="mt-1 text-xs text-gray-500" />
                     </div>
                   </div>
 

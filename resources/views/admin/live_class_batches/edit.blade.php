@@ -18,7 +18,7 @@
                     'board' => $board->slug,
                     'grade' => $grade->slug,
                     'batch' => $batch->id,
-                ]) }}" class="btn btn-outline-light btn-sm">
+                ]) }}" class="btn btn-secondary btn-sm">
                 <i class="bi bi-arrow-left me-1"></i> Back to Batch
             </a>
         </div>
@@ -33,38 +33,10 @@
                 @csrf
                 @method('PUT')
 
-                <input type="hidden" name="curriculum_subject_id" value="{{ $batch->curriculum_subject_id }}">
-
-                <div class="row mb-3">
-
-                    <div class="col-md-6">
-                        <label class="form-label">Subject</label>
-                        <div class="form-control-plaintext fw-semibold">
-                            {{ $batch->curriculumSubject->name }}
-                        </div>
-                        <div class="form-text">
-                            The subject can't be changed after a batch has been created.
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">Select Teacher</label>
-                        <select name="teacher_id" class="form-control @error('teacher_id') is-invalid @enderror" required>
-                            <option value="">Select Teacher</option>
-                            @foreach ($teachers as $teacher)
-                                <option
-                                    value="{{ $teacher->id }}"
-                                    {{ old('teacher_id', $batch->teacher_id) == $teacher->id ? 'selected' : '' }}>
-                                    {{ $teacher->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('teacher_id')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                </div>
+                @include('admin.live_class_batches.partials.classes', [
+                    'selectedSubjects' => array_map('intval', old('curriculum_subject_ids', $batch->curriculumSubjects->modelKeys())),
+                    'selectedTeacher' => old('teacher_id', $batch->teacher_id),
+                ])
 
                 <div class="mb-3">
                     <label class="form-label">Batch Title</label>
@@ -129,7 +101,7 @@
                     </div>
                 </div>
 
-                <button type="submit" class="btn btn-warning">
+                <button type="submit" class="btn btn-primary">
                     <i class="bi bi-check-lg me-1"></i> Save Changes
                 </button>
 

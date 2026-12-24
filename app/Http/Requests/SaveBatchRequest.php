@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\Teacher;
+use Illuminate\Foundation\Http\FormRequest;
+
+class SaveBatchRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'curriculum_subject_ids' => ['required', 'array', 'min:1'],
+            'curriculum_subject_ids.*' => ['integer', 'distinct', 'exists:curriculum_subjects,id'],
+            'teacher_id' => [
+                'required',
+                'exists:teachers,id',
+                function ($attribute, $value, $fail) {
+                    $allowed = Teacher::find($value)?->allowedCurriculumSubjectIds() ?? [];
+
+                    if (array_diff(array_map('intval', (array) $this->input('curriculum_subject_ids')), $allowed)) {
+                        $fail('This teacher is not assigned to every class you selected. Assign the class on the teacher\'s page first.');
+                    }
+                },
+            ],
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'price' => ['nullable', 'numeric', 'min:0'],
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'total_classes' => ['required', 'integer', 'min:1'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'curriculum_subject_ids.required' => 'Please select at least one class.',
+        ];
+    }
+}

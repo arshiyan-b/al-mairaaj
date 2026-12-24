@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import ClassList from "../components/ClassList";
+import { getClassLabel, getClasses } from "../lib/subjectLabel";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -57,19 +59,23 @@ const BrowseLiveClasses = () => {
     : grades;
 
   const filteredBatches = (batches || []).filter((batch) => {
-    const subject = batch.curriculum_subject;
-    const batchBoardId = subject?.grade?.board_id;
-    const batchGradeId = subject?.grade_id;
-    const batchSubjectId = subject?.id;
+    const classes = getClasses(batch);
+    const term = search.trim().toLowerCase();
 
     const matchesSearch =
-      batch.title?.toLowerCase().includes(search.toLowerCase()) ||
-      subject?.name?.toLowerCase().includes(search.toLowerCase());
-    const matchesBoard = !boardId || String(batchBoardId) === String(boardId);
-    const matchesGrade = !gradeId || String(batchGradeId) === String(gradeId);
-    const matchesSubject = !subjectId || String(batchSubjectId) === String(subjectId);
+      batch.title?.toLowerCase().includes(term) ||
+      classes.some((c) => getClassLabel(c).toLowerCase().includes(term));
+    // All three filters have to match the same class, not one class each.
+    const matchesClass =
+      (!boardId && !gradeId && !subjectId) ||
+      classes.some(
+        (c) =>
+          (!boardId || String(c.grade?.board_id) === String(boardId)) &&
+          (!gradeId || String(c.grade_id) === String(gradeId)) &&
+          (!subjectId || String(c.id) === String(subjectId))
+      );
 
-    return matchesSearch && matchesBoard && matchesGrade && matchesSubject;
+    return matchesSearch && matchesClass;
   });
 
   const visibleBatches = filteredBatches.slice(0, visibleCount);
@@ -194,7 +200,6 @@ const BrowseLiveClasses = () => {
           >
             <AnimatePresence>
               {visibleBatches.map((batch) => {
-                const subject = batch.curriculum_subject;
                 const isEnrolled = enrolledIds.includes(batch.id);
 
                 return (
@@ -214,11 +219,7 @@ const BrowseLiveClasses = () => {
 
                         <h3 className="mt-3 text-sm font-semibold text-gray-800">{batch.title}</h3>
                         <p className="text-xs text-gray-500">{batch.teacher?.name}</p>
-                        {subject && (
-                          <p className="text-xs text-gray-400">
-                            {subject.name} · {subject.grade?.name} · {subject.grade?.board?.name}
-                          </p>
-                        )}
+                        <ClassList item={batch} className="mt-1 text-xs text-gray-500" />
 
                         <div className="mt-3 text-xs text-gray-500">
                           <div className="flex items-center gap-1">

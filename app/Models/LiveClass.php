@@ -51,6 +51,7 @@ class LiveClass extends Model
         'board',
         'grade',
         'curriculum_subject',
+        'curriculum_subjects',
     ];
 
     // A live class has no batch_id of its own - the batch_live_class pivot
@@ -115,6 +116,11 @@ class LiveClass extends Model
     public function getGradeAttribute()
     {
         return $this->batch?->curriculumSubject?->grade;
+    }
+    // A class is for everyone in its batches, so it covers all their classes.
+    public function getCurriculumSubjectsAttribute()
+    {
+        return $this->batches->flatMap->curriculumSubjects->unique('id')->values();
     }
     public function getCurriculumSubjectAttribute()
     {

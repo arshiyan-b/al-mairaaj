@@ -50,7 +50,7 @@ class LiveClassesService
     }
     public function getUpcomingLiveClassesByBatchIds($batchIds)
     {
-        return LiveClass::with(['batches', 'meetingDetail'])
+        return LiveClass::with(['batches.curriculumSubjects', 'meetingDetail'])
             ->forBatches($batchIds)
             ->whereDate('class_date', '>=', now()->toDateString())
             ->orderBy('class_date')

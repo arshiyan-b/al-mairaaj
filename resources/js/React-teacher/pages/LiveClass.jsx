@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, Calendar, Clock, Edit, ExternalLink, X } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import ClassList from "@/components/ClassList";
 import { Skeleton } from "@/components/ui/skeleton";
 import { withCsrfHeaders } from "@/lib/csrf";
 
@@ -190,21 +191,9 @@ export default function LiveClass() {
                     </div>
                   </div>
 
-                  <div>
-                    <div className="text-gray-500">Board</div>
-                    <div className="font-medium text-gray-800 mt-0.5">{liveClass.board?.name || "-"}</div>
-                  </div>
-
-                  <div>
-                    <div className="text-gray-500">Grade</div>
-                    <div className="font-medium text-gray-800 mt-0.5">{liveClass.grade?.name || "-"}</div>
-                  </div>
-
-                  <div>
-                    <div className="text-gray-500">Subject</div>
-                    <div className="font-medium text-gray-800 mt-0.5">
-                      {liveClass.curriculum_subject?.complete_name || liveClass.curriculum_subject?.name || "-"}
-                    </div>
+                  <div className="col-span-2">
+                    <div className="text-gray-500">Classes</div>
+                    <ClassList item={liveClass} className="mt-0.5 font-medium text-gray-800" />
                   </div>
 
                   <div>

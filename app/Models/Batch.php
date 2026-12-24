@@ -49,6 +49,30 @@ class Batch extends Model
     {
         return $this->belongsTo(CurriculumSubject::class, 'curriculum_subject_id');
     }
+    // Every class this batch is taught to, the main one included.
+    public function curriculumSubjects()
+    {
+        return $this->belongsToMany(CurriculumSubject::class, 'batch_curriculum_subject')
+            ->withTimestamps()
+            ->with('grade.board')
+            ->orderBy('batch_curriculum_subject.id');
+    }
+    public function scopeForGrade($query, $gradeId)
+    {
+        return $query->whereHas('curriculumSubjects', fn ($q) => $q->where('curriculum_subjects.grade_id', $gradeId));
+    }
+    /**
+     * Save which classes the batch is for. The main class (grade_id and
+     * curriculum_subject_id) is kept if it is still one of them.
+     */
+    public function setClasses(array $subjectIds): void
+    {
+        $this->curriculumSubjects()->sync($subjectIds);
+        $subjects = $this->load('curriculumSubjects')->curriculumSubjects;
+        $main = $subjects->firstWhere('id', $this->curriculum_subject_id) ?? $subjects->first();
+
+        $this->update(['curriculum_subject_id' => $main->id, 'grade_id' => $main->grade_id]);
+    }
     public function liveClasses()
     {
         return $this->belongsToMany(LiveClass::class, 'batch_live_class')->withTimestamps();

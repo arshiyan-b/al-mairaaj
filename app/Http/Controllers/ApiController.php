@@ -280,6 +280,7 @@ class ApiController extends Controller
             'curriculumSubject:id,name,code,grade_id',
             'curriculumSubject.grade:id,name,board_id',
             'curriculumSubject.grade.board:id,name',
+            'curriculumSubjects',
         ])
             ->whereIn('status', ['active', 'pending'])
             ->get();
@@ -370,7 +371,7 @@ class ApiController extends Controller
     public function teacher_live_class_data($id)
     {
         $liveClass = $this->liveClassesService->getLiveClass($id);
-        $liveClass->load(['batches.teacher', 'batches.grade.board', 'batches.curriculumSubject', 'meetingDetail']);
+        $liveClass->load(['batches.teacher', 'batches.grade.board', 'batches.curriculumSubject', 'batches.curriculumSubjects', 'meetingDetail']);
 
         $teacher = auth()->user()->teacher;
 

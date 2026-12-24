@@ -8,7 +8,9 @@ use App\Models\Teacher;
 use App\Models\Board;
 use App\Models\Grade;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\SaveBatchRequest;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 
 class LiveClassBatchController extends Controller
@@ -19,43 +21,41 @@ class LiveClassBatchController extends Controller
             $query->where('slug', $board);
         })->firstOrFail();
         $board = Board::where('slug', $board)->firstOrFail();
-        $curriculum_subjects = CurriculumSubject::where('grade_id', $grade->id)->get();
 
-        $teachers = Teacher::whereHas('allowed_classes', function ($query) use ($grade) {
-            $query->where('grade_id', $grade->id);
-        })->with(['allowed_classes' => function ($query) use ($grade) {
-            $query->where('grade_id', $grade->id);
-        }])->get();
+        $teachers = Teacher::with('allowed_classes')->whereHas('allowed_classes')->orderBy('name')->get();
+        $subjectGroups = $this->subjectGroups($grade);
 
-        $batches = Batch::where('grade_id', $grade->id)
-            ->with(['teacher', 'grade', 'curriculumSubject'])
+        $batches = Batch::forGrade($grade->id)
+            ->with(['teacher', 'curriculumSubjects'])
             ->get();
 
-        return view('admin.live_class_batches.index', compact('board', 'grade', 'curriculum_subjects', 'teachers', 'batches'));
+        return view('admin.live_class_batches.index', compact('board', 'grade', 'subjectGroups', 'teachers', 'batches'));
     }
 
-    public function store(Request $request, $board, $grade)
+    public function store(SaveBatchRequest $request, $board, $grade)
     {
         $grade = Grade::where('slug', $grade)
             ->whereHas('board', function ($query) use ($board) {
                 $query->where('slug', $board);
             })->firstOrFail();
 
-        $request->merge(['grade_id' => $grade->id]);
+        $data = $request->validated();
+        $main = CurriculumSubject::whereIn('id', $data['curriculum_subject_ids'])->where('grade_id', $grade->id)->first();
 
-        $validated = $request->validate([
-            'teacher_id' => 'required|exists:teachers,id',
-            'grade_id' => 'required|exists:grades,id',
-            'curriculum_subject_id' => 'required|exists:curriculum_subjects,id',
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'price' => 'nullable|numeric|min:0',
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
-            'total_classes' => 'required|integer|min:1',
-        ]);
+        if (! $main) {
+            throw ValidationException::withMessages([
+                'curriculum_subject_ids' => "Select at least one {$grade->name} class, or create this batch from another grade's page.",
+            ]);
+        }
 
-        $batch = Batch::create($validated);
+        DB::transaction(function () use ($data, $main) {
+            $batch = Batch::create([
+                ...collect($data)->except('curriculum_subject_ids')->all(),
+                'grade_id' => $main->grade_id,
+                'curriculum_subject_id' => $main->id,
+            ]);
+            $batch->setClasses($data['curriculum_subject_ids']);
+        });
 
         return redirect()->route('admin.live_class_batches.index', [
                 'board' => $board,
@@ -73,8 +73,8 @@ class LiveClassBatchController extends Controller
         $board = Board::where('slug', $board)->firstOrFail();
 
         $batch = Batch::where('id', $batch)
-            ->where('grade_id', $grade->id)
-            ->with(['teacher', 'grade', 'curriculumSubject', 'liveClasses'])
+            ->forGrade($grade->id)
+            ->with(['teacher', 'grade', 'curriculumSubjects', 'liveClasses'])
             ->firstOrFail();
         
         $live_classes = $batch->liveClasses()
@@ -100,20 +100,17 @@ class LiveClassBatchController extends Controller
         $board = Board::where('slug', $board)->firstOrFail();
 
         $batch = Batch::where('id', $batch)
-            ->where('grade_id', $grade->id)
-            ->with(['teacher', 'grade', 'curriculumSubject'])
+            ->forGrade($grade->id)
+            ->with(['teacher', 'grade', 'curriculumSubjects'])
             ->firstOrFail();
 
-        $teachers = Teacher::whereHas('allowed_classes', function ($query) use ($grade) {
-            $query->where('grade_id', $grade->id);
-        })->with(['allowed_classes' => function ($query) use ($grade) {
-            $query->where('grade_id', $grade->id);
-        }])->get();
+        $teachers = Teacher::with('allowed_classes')->whereHas('allowed_classes')->orderBy('name')->get();
+        $subjectGroups = $this->subjectGroups($grade);
 
-        return view('admin.live_class_batches.edit', compact('board', 'grade', 'batch', 'teachers'));
+        return view('admin.live_class_batches.edit', compact('board', 'grade', 'batch', 'subjectGroups', 'teachers'));
     }
 
-    public function update(Request $request, $board, $grade, $batch)
+    public function update(SaveBatchRequest $request, $board, $grade, $batch)
     {
         $grade = Grade::where('slug', $grade)
             ->whereHas('board', function ($query) use ($board) {
@@ -121,25 +118,22 @@ class LiveClassBatchController extends Controller
             })->firstOrFail();
 
         $batch = Batch::where('id', $batch)
-            ->where('grade_id', $grade->id)
+            ->forGrade($grade->id)
             ->firstOrFail();
 
-        $validated = $request->validate([
-            'teacher_id' => 'required|exists:teachers,id',
-            'curriculum_subject_id' => 'required|exists:curriculum_subjects,id',
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'price' => 'nullable|numeric|min:0',
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
-            'total_classes' => 'required|integer|min:1',
-        ]);
+        $data = $request->validated();
 
-        $batch->update($validated);
+        DB::transaction(function () use ($batch, $data) {
+            $batch->update(collect($data)->except('curriculum_subject_ids')->all());
+            $batch->setClasses($data['curriculum_subject_ids']);
+        });
+
+        // The batch may no longer be for the grade it was opened from.
+        $page = $batch->curriculumSubjects->firstWhere('grade_id', $grade->id)?->grade ?? $batch->load('grade.board')->grade;
 
         return redirect()->route('admin.live_class_batches.index', [
-                'board' => $board,
-                'grade' => $grade->slug,
+                'board' => $page->board->slug,
+                'grade' => $page->slug,
             ])
             ->with('success', 'Batch updated successfully.');
     }
@@ -152,7 +146,7 @@ class LiveClassBatchController extends Controller
             })->firstOrFail();
 
         $batch = Batch::where('id', $batch)
-            ->where('grade_id', $grade->id)
+            ->forGrade($grade->id)
             ->firstOrFail();
 
         $batch->delete();
@@ -164,4 +158,12 @@ class LiveClassBatchController extends Controller
             ->with('success', 'Batch deleted successfully.');
     }
 
+    /** All subjects grouped as "CAIE - O Level", the grade being viewed first. */
+    private function subjectGroups(Grade $current)
+    {
+        return CurriculumSubject::with('grade.board')->orderBy('name')->get()
+            ->filter(fn ($subject) => $subject->grade?->board)
+            ->sortBy(fn ($subject) => [$subject->grade_id !== $current->id, $subject->grade->board_id, $subject->grade_id])
+            ->groupBy(fn ($subject) => "{$subject->grade->board->name} - {$subject->grade->name}");
+    }
 }

@@ -16,9 +16,16 @@ class CurriculumSubject extends Model
 
     protected $appends = [ 'complete_name', ];
 
+    protected $hidden = [ 'pivot', ];
+
     public function grade()
     {
         return $this->belongsTo(Grade::class);
+    }
+    /** e.g. "CAIE - O Level: 5054 - Physics" */
+    public function getClassNameAttribute()
+    {
+        return "{$this->grade?->board?->name} - {$this->grade?->name}: {$this->complete_name}";
     }
     public function getCompleteNameAttribute()
     {

@@ -1,7 +1,7 @@
 @extends('admin.layout.app')
 
 @section('title')
-    {{ $liveClass->batches->pluck('title')->join(', ') }} - {{ $liveClass->name }}
+    {{ $liveClass->title }}
 @endsection
 @include('scripts.disable_submit_button')
 
@@ -267,37 +267,18 @@
                         </div>
 
 
-                        {{-- Board --}}
-                        <div class="col-md-6 mb-3">
+                        {{-- Classes --}}
+                        <div class="col-12 mb-3">
                             <label class="text-muted small">
-                                Board
+                                Classes
                             </label>
 
-                            <div class="fw-semibold">
-                                {{ $liveClass->board?->name ?? 'N/A' }}
-                            </div>
-                        </div>
-
-                        {{-- Grade --}}
-                        <div class="col-md-6 mb-3">
-                            <label class="text-muted small">
-                                Grade
-                            </label>
-
-                            <div class="fw-semibold">
-                                {{ $liveClass->grade?->name ?? 'N/A' }}
-                            </div>
-                        </div>
-
-
-                        {{-- Subject --}}
-                        <div class="col-md-6 mb-3">
-                            <label class="text-muted small">
-                                Subject
-                            </label>
-
-                            <div class="fw-semibold">
-                                {{ $liveClass->curriculum_subject?->name ?? 'N/A' }}
+                            <div>
+                                @forelse ($liveClass->curriculum_subjects as $subject)
+                                    <span class="badge bg-info mb-1">{{ $subject->class_name }}</span>
+                                @empty
+                                    N/A
+                                @endforelse
                             </div>
                         </div>
 

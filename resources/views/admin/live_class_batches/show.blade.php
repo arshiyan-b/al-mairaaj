@@ -29,8 +29,12 @@
                         </td>
                     </tr>
                     <tr>
-                        <th class="text-muted">Subject</th>
-                        <td>{{ $batch->curriculumSubject->name }}</td>
+                        <th class="text-muted">Classes</th>
+                        <td>
+                            @foreach ($batch->curriculumSubjects as $subject)
+                                <span class="badge bg-info mb-1">{{ $subject->class_name }}</span>
+                            @endforeach
+                        </td>
                     </tr>
                     <tr>
                         <th class="text-muted">Teacher</th>

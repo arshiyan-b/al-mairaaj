@@ -11,6 +11,7 @@ class BatchService
         return Batch::with([
             'teacher',
             'curriculumSubject.grade.board',
+            'curriculumSubjects',
         ])->findOrFail($id);
     }
     public function getBatchTitle($id)
@@ -29,7 +30,8 @@ class BatchService
     public function getBatchFromAuthenticatedTeacherID($gradeId = null)
     {
         return Batch::where('teacher_id', auth()->user()->teacher->id)
-            ->when($gradeId, fn ($query) => $query->where('grade_id', $gradeId))
+            ->when($gradeId, fn ($query) => $query->forGrade($gradeId))
+            ->with('curriculumSubjects')
             ->get();
     }
 }

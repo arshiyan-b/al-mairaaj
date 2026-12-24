@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import ClassList from "../components/ClassList";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -210,9 +211,7 @@ const LiveClasses = () => {
                   >
                     <CardContent className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-amber-50/60 to-transparent p-5">
                       <div>
-                        <p className="text-xs font-medium text-gray-400">
-                          {c.board?.name} · {c.grade?.name} · {c.curriculum_subject?.code} - {c.curriculum_subject?.name}
-                        </p>
+                        <ClassList item={c} className="text-xs font-medium text-gray-500" />
                         <h4 className="text-sm font-semibold text-gray-800">{c.title}</h4>
                         <p className="text-xs text-gray-500">
                           {c.teacher?.name}
@@ -298,7 +297,6 @@ const LiveClasses = () => {
                 {enrollments.map((enrollment) => {
                   const liveClass = enrollment.live_class;
                   if (!liveClass) return null;
-                  const subject = liveClass.curriculum_subject;
 
                   return (
                     <motion.div key={enrollment.id} variants={fadeUp} transition={{ duration: 0.3 }} layout>
@@ -318,12 +316,7 @@ const LiveClasses = () => {
 
                           <h3 className="mt-3 text-sm font-semibold text-gray-800">{liveClass.title}</h3>
                           <p className="text-xs text-gray-500">{liveClass.teacher?.name}</p>
-                          {subject && (
-                            <p className="text-xs text-gray-400">
-                              {subject.name}
-                              {liveClass.grade?.name && <> · {liveClass.grade.name}</>}
-                            </p>
-                          )}
+                          <ClassList item={liveClass} className="text-xs text-gray-500" />
 
                           <div className="mt-3 flex items-center gap-1 text-xs text-gray-500">
                             <Clock className="h-3.5 w-3.5" />
@@ -374,8 +367,8 @@ const LiveClasses = () => {
                       <p className="text-xs text-gray-500 flex items-center gap-1">
                         <GraduationCap className="h-3.5 w-3.5" />
                         {c.teacher?.name}
-                        {c.curriculum_subject?.name && <> · {c.curriculum_subject.name}</>}
                       </p>
+                      <ClassList item={c} className="text-xs text-gray-500" />
                       <div className="mt-2 flex items-center gap-3 text-xs text-gray-500">
                         <span className="flex items-center gap-1">
                           <CalendarDays className="h-3.5 w-3.5" /> {formatClassDate(c.class_date)}

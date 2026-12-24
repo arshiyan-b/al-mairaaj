@@ -12,3 +12,16 @@ export function getSubjectDropdownLabel(subject, boardId, gradeId) {
 
     return parts.filter(Boolean).join(" • ");
 }
+
+// A batch (or live class) can be for several classes at once, e.g. CAIE
+// O Level and Pearson IGCSE.
+export function getClasses(item) {
+    if (item?.curriculum_subjects?.length) return item.curriculum_subjects;
+    return item?.curriculum_subject ? [item.curriculum_subject] : [];
+}
+
+// "CAIE O Level · 5054 - Physics"
+export function getClassLabel(subject) {
+    const className = [subject.grade?.board?.name, subject.grade?.name].filter(Boolean).join(" ");
+    return [className, subject.complete_name || subject.name].filter(Boolean).join(" · ");
+}

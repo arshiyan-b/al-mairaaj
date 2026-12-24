@@ -31,7 +31,7 @@
                         <tr>
                             <th>#</th>
                             <th>Teacher</th>
-                            <th>Subject</th>
+                            <th>Classes</th>
                             <th>Title</th>
                             <th>Start Date</th>
                             <th>End Date</th>
@@ -44,7 +44,11 @@
                             <tr>
                                 <td>{{ $index + 1 }}</td>
                                 <td>{{ $batch->teacher->name }}</td>
-                                <td>{{ $batch->curriculumSubject->name }}</td>
+                                <td>
+                                    @foreach ($batch->curriculumSubjects as $subject)
+                                        <span class="badge bg-info mb-1">{{ $subject->class_name }}</span>
+                                    @endforeach
+                                </td>
                                 <td>{{ $batch->title }}</td>
                                 <td>{{ $batch->formatted_start_date }}</td>
                                 <td>{{ $batch->formatted_end_date }}</td>
@@ -88,65 +92,42 @@
 
                 <div class="modal-body">
 
-                    <div class="row mb-3">
-
-                        <div class="col-md-6">
-                            <label class="form-label">Subject</label>
-                            <select name="curriculum_subject_id" class="form-control" id="curriculumSubject" required>
-                                <option value="">Select Subject</option>
-                                @foreach ($curriculum_subjects as $subject)
-                                    <option value="{{ $subject->id }}">{{ $subject->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label">Select Teacher</label>
-                            <select name="teacher_id" class="form-control" id="teacherSelect" required disabled>
-                                <option value="">Select Teacher</option>
-                                @foreach ($teachers as $teacher)
-                                    <option 
-                                        value="{{ $teacher->id }}" 
-                                        data-subject-ids="{{ $teacher->allowed_classes->pluck('curriculum_subject_ids')->flatten()->unique()->implode(',') }}"
-                                    >
-                                        {{ $teacher->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
+                    @include('admin.live_class_batches.partials.classes', [
+                        'selectedSubjects' => array_map('intval', old('curriculum_subject_ids', [])),
+                        'selectedTeacher' => old('teacher_id'),
+                    ])
 
                     <div class="mb-3">
                         <label class="form-label">Batch Title</label>
-                        <input type="text" name="title" class="form-control" required>
+                        <input type="text" name="title" class="form-control" value="{{ old('title') }}" required>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label">Description</label>
-                        <textarea name="description" class="form-control" rows="3"></textarea>
+                        <textarea name="description" class="form-control" rows="3">{{ old('description') }}</textarea>
                     </div>
 
                     <div class="row">
                         <div class="col-md-6">
                             <label class="form-label">Price</label>
-                            <input type="number" step="0.01" name="price" class="form-control">
+                            <input type="number" step="0.01" name="price" class="form-control" value="{{ old('price') }}">
                         </div>
 
                         <div class="col-md-6">
                             <label class="form-label">Total Classes</label>
-                            <input type="number" name="total_classes" class="form-control">
+                            <input type="number" name="total_classes" class="form-control" value="{{ old('total_classes') }}" required>
                         </div>
                     </div>
 
                     <div class="row mt-3">
                         <div class="col-md-6">
                             <label class="form-label">Start Date</label>
-                            <input type="date" name="start_date" class="form-control">
+                            <input type="date" name="start_date" class="form-control" value="{{ old('start_date') }}" required>
                         </div>
 
                         <div class="col-md-6">
                             <label class="form-label">End Date</label>
-                            <input type="date" name="end_date" class="form-control">
+                            <input type="date" name="end_date" class="form-control" value="{{ old('end_date') }}" required>
                         </div>
                     </div>
 
@@ -157,7 +138,7 @@
                         Close
                     </button>
 
-                    <button type="submit" class="btn btn-success">
+                    <button type="submit" class="btn btn-primary">
                         Create Batch
                     </button>
                 </div>
@@ -169,39 +150,13 @@
 </div>
 
 
-<script>
-    $(document).ready(function () {
-
-    // Cache the full, unfiltered list of teacher options once
-    var $allTeacherOptions = $('#teacherSelect option[value!=""]').clone();
-
-    function filterTeachersBySubject(subjectId) {
-        var $teacherSelect = $('#teacherSelect');
-
-        $teacherSelect.empty().append('<option value="">Select Teacher</option>');
-
-        if (!subjectId) {
-            $teacherSelect.prop('disabled', true).trigger('change');
-            return;
-        }
-
-        var $matching = $allTeacherOptions.filter(function () {
-            var idsStr = $(this).data('subject-ids');
-            var ids = idsStr ? idsStr.toString().split(',').map(function (id) { return id.trim(); }) : [];
-            return ids.indexOf(subjectId.toString()) !== -1;
-        });
-
-        $teacherSelect
-            .append($matching.clone())
-            .prop('disabled', false)
-            .trigger('change');
-    }
-
-    $('#curriculumSubject').on('change', function () {
-        filterTeachersBySubject($(this).val());
-    });
-
-});
-</script>
+@if ($errors->any())
+    @push('scripts')
+        <script>
+            // Bring the form back with the entered values after a mistake.
+            bootstrap.Modal.getOrCreateInstance('#createBatchModal').show();
+        </script>
+    @endpush
+@endif
 
 @endsection

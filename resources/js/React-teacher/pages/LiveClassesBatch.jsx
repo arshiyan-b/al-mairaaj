@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, Calendar, Plus, Video, X, ChevronRight } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import ClassList from "@/components/ClassList";
 import { Skeleton } from "@/components/ui/skeleton";
 import { withCsrfHeaders } from "@/lib/csrf";
 
@@ -131,6 +132,7 @@ export default function LiveClassesBatch() {
                   {batch.description && (
                     <p className="text-gray-500 mt-1 text-sm">{batch.description}</p>
                   )}
+                  <ClassList item={batch} className="mt-2 text-sm font-medium text-teal-800" />
                 </div>
                 <Badge variant={batch.status === "active" ? "default" : "secondary"}>
                   {batch.status}
