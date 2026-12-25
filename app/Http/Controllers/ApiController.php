@@ -238,46 +238,32 @@ class ApiController extends Controller
             'boards' => $boards,
         ]);
     }
-    public function student_live_classes_data()
+    public function student_live_classes_data(ChatService $chat)
     {
-        $liveClassEnrollments = $this->liveClassEnrollmentService->getAuthenticatedStudentEnrollments();
-        $batchEnrollments = $this->batchEnrollmentService->getAuthenticatedStudentEnrollments();
-
-        $liveClasses = $liveClassEnrollments
-            ->map(fn ($enrollment) => $enrollment->liveClass)
-            ->filter()
-            ->sortBy([
-                ['class_date', 'asc'],
-                ['start_time', 'asc'],
-            ])
-            ->values();
-
-        $today = now()->toDateString();
-
-        $liveToday = $liveClasses
-            ->filter(fn ($class) =>
-                $class->class_date->toDateString() === $today
-            )
-            ->values();
-
-        $upcomingLiveClasses = $liveClasses
-            ->filter(fn ($class) =>
-                $class->class_date->toDateString() > $today
-            )
-            ->take(10)
-            ->values();
+        $student = auth()->user()->student;
+        $batches = $this->liveClassesService->studentBatches($student);
+        $classes = $this->liveClassesService->studentClasses($student);
+        $unread = $chat->unreadByBatch(auth()->user());
 
         return response()->json([
-            'enrollments' => $liveClassEnrollments,
-            'batch_enrollments' => $batchEnrollments,
-            'live_today' => $liveToday,
-            'upcoming_live_classes' => $upcomingLiveClasses,
-            'stats' => [
-                'enrolled_classes' => $liveClassEnrollments->count(),
-                'enrolled_batches' => $batchEnrollments->count(),
-                'live_today_count' => $liveToday->count(),
-                'upcoming_count' => $upcomingLiveClasses->count(),
-            ],
+            'batches' => $batches->map(fn ($batch) => [
+                'id' => $batch->id,
+                'title' => $batch->title,
+                'teacher' => $batch->teacher?->name,
+                'for_classes' => $batch->curriculumSubjects->map->student_label,
+                'classes_count' => $batch->live_classes_count,
+                'unread' => $unread[$batch->id] ?? 0,
+            ]),
+            'classes' => $classes->map(function ($class) use ($batches) {
+                // A class can be in two batches; show the one this student is in.
+                $batch = $class->batches->first(fn ($b) => $batches->contains('id', $b->id)) ?? $class->batches->first();
+
+                return $this->liveClassesService->forStudent($class) + [
+                    'batch_id' => $batch?->id,
+                    'batch' => $batch?->title,
+                    'teacher' => $batch?->teacher?->name,
+                ];
+            }),
         ]);
     }
 
@@ -297,29 +283,48 @@ class ApiController extends Controller
         $grades = $this->gradeService->getGrades();
         $boards = $this->boardService->getBoards();
         $curriculum_subjects = $this->curriculumSubjectService->getCurriculumSubjects();
-        $enrollments = $this->batchEnrollmentService->getAuthenticatedStudentEnrollments();
 
         return response()->json([
             'batches' => $batches,
             'boards' => $boards,
             'grades' => $grades,
             'curriculum_subjects' => $curriculum_subjects,
-            'enrollments' => $enrollments,
+            'enrolled_batch_ids' => $this->batchEnrollmentService->batchIds(auth()->user()->student->id),
         ]);
     }
 
-    public function student_live_class_batch($id)
+    public function student_live_class_batch(ChatService $chat, $id)
     {
+        $student = auth()->user()->student;
         $batch = $this->batchService->getBatch($id);
-        $liveClasses = $this->liveClassesService->getAuthenticatedStudentLiveClassesByBatchId($batch->id);
-        $batch->is_enrolled = $this->batchEnrollmentService->isStudentEnrolled(auth()->user()->student->id, $batch->id);
+        $isEnrolled = $this->batchEnrollmentService->isStudentEnrolled($student->id, $batch->id);
 
         // Students already in the batch keep access to what they enrolled in.
-        abort_unless($batch->is_enrolled || $batch->teacher?->isActive(), 404);
+        abort_unless($isEnrolled || $batch->teacher?->isActive(), 404);
 
         return response()->json([
-            'batch' => $batch,
-            'live_classes' => $liveClasses,
+            'batch' => [
+                'id' => $batch->id,
+                'title' => $batch->title,
+                'description' => $batch->description,
+                'status' => $batch->status,
+                'teacher' => $batch->teacher ? [
+                    'id' => $batch->teacher->id,
+                    'name' => $batch->teacher->name,
+                    'is_active' => $batch->teacher->isActive(),
+                ] : null,
+                'for_classes' => $batch->curriculumSubjects->map->student_label,
+                'date_range' => $batch->date_range,
+                'total_classes' => $batch->total_classes,
+                'is_enrolled' => $isEnrolled,
+                'unread' => $isEnrolled ? ($chat->unreadByBatch(auth()->user())[$batch->id] ?? 0) : 0,
+            ],
+            'live_classes' => $this->liveClassesService->getAuthenticatedStudentLiveClassesByBatchId($batch->id)
+                ->map(fn ($class) => $this->liveClassesService->forStudent($class) + [
+                    'price' => (float) $class->price,
+                    'is_enrolled' => (bool) $class->is_enrolled,
+                ]),
+            'wallet_balance' => (float) ($student->wallet?->balance ?? 0),
         ]);
     }
 

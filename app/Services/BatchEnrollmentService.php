@@ -18,6 +18,10 @@ class BatchEnrollmentService
             ->where('student_id', $studentId)
             ->get();
     }
+    public function batchIds($studentId)
+    {
+        return BatchEnrollment::where('student_id', $studentId)->pluck('batch_id');
+    }
     public function isStudentEnrolled($studentId, $batchId)
     {
         return BatchEnrollment::where('student_id', $studentId)

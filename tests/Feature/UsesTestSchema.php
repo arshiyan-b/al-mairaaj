@@ -182,6 +182,12 @@ trait UsesTestSchema
             $t->string('status')->nullable();
             $t->timestamps();
         });
+        Schema::create('student_wallets', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('student_id');
+            $t->decimal('balance', 10, 2)->default(0);
+            $t->timestamps();
+        });
         (require database_path('migrations/2026_12_25_000000_create_class_recordings_table.php'))->up();
         (require database_path('migrations/2026_12_25_100001_move_chat_into_batches.php'))->up();
     }

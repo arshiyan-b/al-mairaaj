@@ -34,7 +34,7 @@ export default function ClassRecording() {
   const back = data?.live_class.batch_id ? `/live-classes-batch/${data.live_class.batch_id}` : "/live-classes";
 
   return (
-    <div className="min-h-screen bg-[#F7F6F2] px-4 py-6 dark:bg-[#0F1120] md:px-8 md:py-10">
+    <div>
       <div className="mx-auto max-w-4xl">
         <Link to={back} className="mb-5 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
           <ArrowLeft className="h-4 w-4" /> Back to class schedule
@@ -101,7 +101,7 @@ export default function ClassRecording() {
                         onClick={() => watch(index)}
                         aria-current={index === current ? "true" : undefined}
                         className={`flex w-full items-center gap-3 rounded-lg border bg-white px-4 py-3 text-left text-sm transition-colors ${
-                          index === current ? "border-indigo-500 font-semibold text-indigo-700" : "border-gray-200 text-gray-700 hover:border-indigo-300"
+                          index === current ? "border-teal-500 font-semibold text-teal-700" : "border-gray-200 text-gray-700 hover:border-teal-300"
                         }`}
                       >
                         <Play className="h-4 w-4 flex-shrink-0" />

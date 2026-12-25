@@ -92,10 +92,22 @@ class LiveClass extends Model
             return true;
         }
 
-        return $this->class_date && $this->end_time && Carbon::parse(
-            $this->class_date->format('Y-m-d').' '.$this->end_time->format('H:i:s'),
-            config('recordings.timezone')
-        )->isPast();
+        return (bool) $this->endsAt()?->isPast();
+    }
+    public function startsAt(): ?Carbon
+    {
+        return $this->momentAt($this->start_time);
+    }
+    public function endsAt(): ?Carbon
+    {
+        return $this->momentAt($this->end_time);
+    }
+    /** Dates and times are stored as typed, in the academy's time zone. */
+    private function momentAt($time): ?Carbon
+    {
+        return $this->class_date && $time
+            ? Carbon::parse($this->class_date->format('Y-m-d').' '.$time->format('H:i:s'), config('recordings.timezone'))
+            : null;
     }
     /** Adds recordings_count: how many finished recordings the class has. */
     public function scopeWithRecordingsCount($query)

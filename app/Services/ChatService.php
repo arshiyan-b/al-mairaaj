@@ -187,6 +187,15 @@ class ChatService
         }
     }
 
+    /** Unread messages per batch, keyed by batch id. */
+    public function unreadByBatch(User $user): Collection
+    {
+        $conversations = $this->conversationsFor($user)->whereNotNull('batch_id')->get(['id', 'batch_id']);
+        $unread = $this->unreadCounts($user, $conversations);
+
+        return $conversations->groupBy('batch_id')->map(fn ($chats) => $chats->sum(fn ($c) => $unread[$c->id] ?? 0));
+    }
+
     public function unreadTotal(User $user): int
     {
         return $this->unreadCounts($user, $this->conversationsFor($user)->get())->sum();

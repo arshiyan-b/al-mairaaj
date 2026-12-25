@@ -27,6 +27,11 @@ class CurriculumSubject extends Model
     {
         return "{$this->grade?->board?->name} - {$this->grade?->name}: {$this->complete_name}";
     }
+    /** The same for students: "CAIE O Level · 5054 - Physics" */
+    public function getStudentLabelAttribute()
+    {
+        return trim("{$this->grade?->board?->name} {$this->grade?->name}")." · {$this->complete_name}";
+    }
     public function getCompleteNameAttribute()
     {
         return $this->code ? $this->code . ' - ' . $this->name : $this->name;

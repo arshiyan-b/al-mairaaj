@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\Batch;
 use App\Models\LiveClass;
 use App\Models\MeetingDetail;
+use App\Models\Student;
 
 use App\Services\Meetings\JitsiMeetingService;
 use App\Services\Meetings\ZoomMeetingService;
@@ -31,10 +33,44 @@ class LiveClassesService
     {
         return LiveClass::findOrFail($id)->batches()->whereHas('teacher', fn ($q) => $q->active())->exists();
     }
+    /** The batches a student is in, newest first. */
+    public function studentBatches(Student $student)
+    {
+        return Batch::whereHas('enrollments', fn ($q) => $q->where('student_id', $student->id))
+            ->with(['teacher:id,name,is_active', 'curriculumSubjects'])
+            ->withCount('liveClasses')
+            ->orderByDesc('start_date')
+            ->get();
+    }
+    /** The classes a student has enrolled in, in date order. */
+    public function studentClasses(Student $student)
+    {
+        return LiveClass::whereHas('enrollments', fn ($q) => $q->where('student_id', $student->id)->where('status', 'enrolled'))
+            ->with(['batches:batches.id,title,teacher_id', 'batches.teacher:id,name,is_active'])
+            ->withRecordingsCount()
+            ->orderBy('class_date')
+            ->orderBy('start_time')
+            ->get();
+    }
+    /**
+     * What a student's screen shows for a class. Built by hand because
+     * LiveClass::toArray() runs several queries for every class.
+     */
+    public function forStudent(LiveClass $class): array
+    {
+        return [
+            'id' => $class->id,
+            'title' => $class->title,
+            'description' => $class->description,
+            'status' => $class->status,
+            'starts_at' => $class->startsAt()?->toIso8601String(),
+            'ends_at' => $class->endsAt()?->toIso8601String(),
+            'recordings_count' => (int) $class->recordings_count,
+        ];
+    }
     public function getAuthenticatedStudentLiveClassesByBatchId($batchId)
     {
         return LiveClass::forBatches($batchId)
-            ->with('meetingDetail')
             ->withRecordingsCount()
             ->withExists([
                 'enrollments as is_enrolled' => function ($query) {

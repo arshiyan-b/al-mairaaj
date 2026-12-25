@@ -1,288 +1,145 @@
-import React, { useEffect, useState } from "react";
-import ClassList from "../components/ClassList";
-import { getClassLabel, getClasses } from "../lib/subjectLabel";
-import { useNavigate } from "react-router-dom";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, CalendarDays, CheckCircle2, Layers, Search } from "lucide-react";
+import { Button } from "../components/live/Button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { motion, AnimatePresence } from "framer-motion";
-import { Search, Filter, BookOpen, Users, CheckCircle2 } from "lucide-react";
+import ClassList from "../components/ClassList";
+import Notice from "../components/live/Notice";
+import { getClassLabel, getClasses } from "@/lib/subjectLabel";
+import { BROWSE_URL, batchUrl, prefetchOn, useLiveData } from "@/lib/liveData";
 
 const PAGE_SIZE = 9;
+const NO_FILTERS = { search: "", board: "", grade: "", subject: "" };
+const field =
+  "w-full rounded-lg border border-gray-300 bg-white py-2.5 px-3 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-200";
 
-const fadeUp = { hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0 } };
-const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } };
+export default function BrowseLiveClasses() {
+  const { data, error, retry } = useLiveData(BROWSE_URL);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [shown, setShown] = useState(PAGE_SIZE);
 
-const BrowseLiveClasses = () => {
-  const navigate = useNavigate();
-  const [batches, setBatches] = useState(null);
-  const [boards, setBoards] = useState([]);
-  const [grades, setGrades] = useState([]);
-  const [subjects, setSubjects] = useState([]);
+  // Choosing a board clears the grade and subject, which belong to it.
+  const change = (values) => {
+    setFilters((f) => ({ ...f, ...values }));
+    setShown(PAGE_SIZE);
+  };
 
-  const [error, setError] = useState(null);
-  const [enrolledIds, setEnrolledIds] = useState([]);
+  const { search, board, grade, subject } = filters;
+  const same = (chosen, id) => !chosen || String(id) === chosen;
+  const matches = (c) => same(board, c.grade?.board_id) && same(grade, c.grade_id) && same(subject, c.id);
 
-  const [search, setSearch] = useState("");
-  const [boardId, setBoardId] = useState("");
-  const [gradeId, setGradeId] = useState("");
-  const [subjectId, setSubjectId] = useState("");
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const grades = (data?.grades ?? []).filter((g) => same(board, g.board_id));
+  const subjects = (data?.curriculum_subjects ?? []).filter((s) => same(board, s.grade?.board_id) && same(grade, s.grade_id));
 
-  useEffect(() => {
-    fetch("/api/student/browse-live-classes-data", { headers: { Accept: "application/json" } })
-      .then((res) => {
-        if (!res.ok) throw new Error(`Failed to load available batches (${res.status})`);
-        return res.json();
-      })
-      .then((data) => {
-        setBatches(data.batches || []);
-        setBoards(data.boards || []);
-        setGrades(data.grades || []);
-        setSubjects(data.curriculum_subjects || []);
-        setEnrolledIds((data.enrollments || []).map((e) => e.batch_id));
-      })
-      .catch((err) => setError(err.message));
-  }, []);
-
-  const availableSubjectsForDropdown = subjects.filter((subject) => {
-    const subjectBoardId = subject.grade?.board_id;
-    const matchesBoard = !boardId || String(subjectBoardId) === String(boardId);
-    const matchesGrade = !gradeId || String(subject.grade_id) === String(gradeId);
-    return matchesBoard && matchesGrade;
-  });
-
-  const filteredGrades = boardId
-    ? grades.filter((g) => String(g.board_id) === String(boardId))
-    : grades;
-
-  const filteredBatches = (batches || []).filter((batch) => {
+  const term = search.trim().toLowerCase();
+  const batches = (data?.batches ?? []).filter((batch) => {
     const classes = getClasses(batch);
-    const term = search.trim().toLowerCase();
-
-    const matchesSearch =
-      batch.title?.toLowerCase().includes(term) ||
-      classes.some((c) => getClassLabel(c).toLowerCase().includes(term));
-    // All three filters have to match the same class, not one class each.
-    const matchesClass =
-      (!boardId && !gradeId && !subjectId) ||
-      classes.some(
-        (c) =>
-          (!boardId || String(c.grade?.board_id) === String(boardId)) &&
-          (!gradeId || String(c.grade_id) === String(gradeId)) &&
-          (!subjectId || String(c.id) === String(subjectId))
-      );
-
-    return matchesSearch && matchesClass;
+    const text = [batch.title, batch.teacher?.name, ...classes.map(getClassLabel)].join(" ").toLowerCase();
+    // All the filters have to match the same class, not one class each.
+    return text.includes(term) && ((!board && !grade && !subject) || classes.some(matches));
   });
 
-  const visibleBatches = filteredBatches.slice(0, visibleCount);
-  const hasMore = visibleCount < filteredBatches.length;
-
-  if (error) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F7F6F2] dark:bg-[#0F1120]">
-        <p className="text-sm text-red-500">{error}</p>
-      </div>
-    );
-  }
-
-  if (!batches) return <BrowseSkeleton />;
-
   return (
-    <div className="min-h-screen bg-[#F7F6F2] px-4 py-6 dark:bg-[#0F1120] md:px-8 md:py-10">
-      <div className="mx-auto max-w-6xl">
-        <motion.div
-          className="mb-8 text-center"
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <h1 className="text-3xl font-semibold text-gray-800">Browse Live Class Batches</h1>
-          <p className="mx-auto mt-2 max-w-2xl text-sm text-gray-500">
-            Find open batches across boards and grades, and enroll to start attending live sessions.
-          </p>
-        </motion.div>
+    <div className="mx-auto max-w-5xl">
+      <Link to="/live-classes" className="mb-5 inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900">
+        <ArrowLeft className="h-4 w-4" /> Live classes
+      </Link>
+      <h1 className="text-2xl font-semibold text-gray-900 md:text-3xl">Browse batches</h1>
+      <p className="mt-1 text-gray-600">Find a batch for your class and subject, then enroll to attend its live classes.</p>
 
-        {/* Filters */}
-        <motion.div
-          className="mx-auto mb-8 max-w-4xl rounded-xl border border-gray-200 bg-white/90 p-4 shadow-sm backdrop-blur"
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-        >
-          <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-gray-700">
-            <Filter className="h-4 w-4 text-indigo-600" />
-            Filters
-          </h2>
-
-          {/* Row 1: Search */}
-          <div className="relative w-full mb-4">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search batches or subjects..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setVisibleCount(PAGE_SIZE);
-              }}
-              className="w-full rounded-lg border border-gray-200 py-2 pl-9 pr-3 text-sm outline-none transition focus:ring-2 focus:ring-indigo-500"
-            />
-          </div>
-
-          {/* Row 2: Dropdowns */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <select
-              value={boardId}
-              onChange={(e) => {
-                setBoardId(e.target.value);
-                setGradeId("");
-                setSubjectId("");
-                setVisibleCount(PAGE_SIZE);
-              }}
-              className="w-full rounded-lg border border-gray-200 py-2 pl-3 pr-8 text-sm outline-none transition focus:ring-2 focus:ring-indigo-500"
-            >
-              <option value="">All Boards</option>
-              {boards.map((b) => (
-                <option key={b.id} value={String(b.id)}>{b.name}</option>
-              ))}
-            </select>
-
-            <select
-              value={gradeId}
-              onChange={(e) => {
-                setGradeId(e.target.value);
-                setSubjectId("");
-                setVisibleCount(PAGE_SIZE);
-              }}
-              className="w-full rounded-lg border border-gray-200 py-2 pl-3 pr-8 text-sm outline-none transition focus:ring-2 focus:ring-indigo-500"
-            >
-              <option value="">All Grades</option>
-              {filteredGrades.map((g) => (
-                <option key={g.id} value={String(g.id)}>
-                  {boardId ? g.name : `${g.board?.name} - ${g.name}`}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={subjectId}
-              onChange={(e) => {
-                setSubjectId(e.target.value);
-                setVisibleCount(PAGE_SIZE);
-              }}
-              className="w-full rounded-lg border border-gray-200 py-2 pl-3 pr-8 text-sm outline-none transition focus:ring-2 focus:ring-indigo-500"
-            >
-              <option value="">All Subjects</option>
-              {availableSubjectsForDropdown.map((s) => (
-                <option key={s.id} value={String(s.id)}>{s.code} - {s.name}</option>
-              ))}
-            </select>
-          </div>
-        </motion.div>
-
-        {/* Batches grid */}
-        {filteredBatches.length === 0 ? (
-          <div className="mx-auto max-w-md rounded-xl border border-dashed border-gray-200 bg-white/60 px-6 py-12 text-center">
-            <BookOpen className="mx-auto h-8 w-8 text-gray-300" />
-            <p className="mt-3 text-sm font-medium text-gray-600">No batches match your filters</p>
-            <p className="mt-1 text-xs text-gray-400">Try clearing a filter to see more options.</p>
-          </div>
-        ) : (
-          <motion.div
-            className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-            variants={stagger}
-            initial="hidden"
-            animate="show"
-          >
-            <AnimatePresence>
-              {visibleBatches.map((batch) => {
-                const isEnrolled = enrolledIds.includes(batch.id);
-
-                return (
-                  <motion.div key={batch.id} variants={fadeUp} transition={{ duration: 0.3 }} layout>
-                    <Card className="h-full rounded-xl shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-                      <CardContent className="flex h-full flex-col p-5">
-                        <div className="flex items-start justify-between">
-                          <Avatar className="h-9 w-9">
-                            <AvatarFallback className="bg-indigo-100 text-indigo-600">
-                              {batch.title?.charAt(0) ?? "B"}
-                            </AvatarFallback>
-                          </Avatar>
-                          <Badge className="bg-emerald-50 text-emerald-600 hover:bg-emerald-50 capitalize">
-                            {batch.status}
-                          </Badge>
-                        </div>
-
-                        <h3 className="mt-3 text-sm font-semibold text-gray-800">{batch.title}</h3>
-                        <p className="text-xs text-gray-500">{batch.teacher?.name}</p>
-                        <ClassList item={batch} className="mt-1 text-xs text-gray-500" />
-
-                        <div className="mt-3 text-xs text-gray-500">
-                          <div className="flex items-center gap-1">
-                            <Users className="h-3.5 w-3.5" />
-                            <span>{batch.total_classes} classes</span>
-                          </div>
-                          <div className="mt-2">
-                            <span className="font-mono">
-                              {batch.formatted_start_date} - {batch.formatted_end_date}
-                            </span>
-                          </div>
-                        </div>
-
-                        <Button
-                          onClick={() => navigate(`/live-classes-batch/${batch.id}`)}
-                          className="mt-4 w-full bg-indigo-600 text-white hover:bg-indigo-700"
-                        >
-                          {isEnrolled ? (
-                            <span className="flex items-center gap-2">
-                              <CheckCircle2 className="h-4 w-4" /> View Batch
-                            </span>
-                          ) : (
-                            "Explore"
-                          )}
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  </motion.div>
-                );
-              })}
-            </AnimatePresence>
-          </motion.div>
-        )}
-
-        {hasMore && (
-          <div className="mt-8 text-center">
-            <button
-              onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-              className="text-sm font-medium text-indigo-600 hover:underline"
-            >
-              Show more batches
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
-
-function BrowseSkeleton() {
-  return (
-    <div className="min-h-screen bg-[#F7F6F2] px-4 py-6 dark:bg-[#0F1120] md:px-8 md:py-10">
-      <div className="mx-auto max-w-6xl space-y-8">
-        <Skeleton className="mx-auto h-10 w-72 rounded-lg" />
-        <Skeleton className="mx-auto h-20 max-w-4xl rounded-xl" />
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-48 rounded-xl" />
-          ))}
+      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        <div className="relative sm:col-span-3">
+          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-gray-500" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => change({ search: e.target.value })}
+            placeholder="Search by batch, subject or teacher"
+            aria-label="Search batches"
+            className={`${field} pl-9`}
+          />
         </div>
+        <select aria-label="Board" value={board} onChange={(e) => change({ board: e.target.value, grade: "", subject: "" })} className={field}>
+          <option value="">All boards</option>
+          {(data?.boards ?? []).map((b) => (
+            <option key={b.id} value={b.id}>{b.name}</option>
+          ))}
+        </select>
+        <select aria-label="Grade" value={grade} onChange={(e) => change({ grade: e.target.value, subject: "" })} className={field}>
+          <option value="">All grades</option>
+          {grades.map((g) => (
+            <option key={g.id} value={g.id}>{board ? g.name : `${g.board?.name} - ${g.name}`}</option>
+          ))}
+        </select>
+        <select aria-label="Subject" value={subject} onChange={(e) => change({ subject: e.target.value })} className={field}>
+          <option value="">All subjects</option>
+          {subjects.map((s) => (
+            <option key={s.id} value={s.id}>{s.complete_name || s.name}</option>
+          ))}
+        </select>
+      </div>
+
+      <div className="mt-8">
+        {error ? (
+          <Notice title={error} onRetry={retry} />
+        ) : !data ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Loading batches">
+            {Array.from({ length: 6 }, (_, i) => (
+              <Skeleton key={i} className="h-56 rounded-xl" />
+            ))}
+          </div>
+        ) : data.batches.length === 0 ? (
+          <Notice title="No batches are open right now" text="New batches appear here as soon as the academy adds them." />
+        ) : batches.length === 0 ? (
+          <Notice
+            title="No batches match your search"
+            action={<Button size="sm" variant="outline" onClick={() => change(NO_FILTERS)}>Clear filters</Button>}
+          />
+        ) : (
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {batches.slice(0, shown).map((batch) => (
+              <BatchCard key={batch.id} batch={batch} enrolled={data.enrolled_batch_ids.includes(batch.id)} />
+            ))}
+          </ul>
+        )}
+        {batches.length > shown && (
+          <button
+            type="button"
+            onClick={() => setShown(shown + PAGE_SIZE)}
+            className="mt-4 w-full rounded-lg py-2.5 text-sm font-medium text-teal-800 hover:bg-teal-50"
+          >
+            Show more ({batches.length - shown} left)
+          </button>
+        )}
       </div>
     </div>
   );
 }
 
-export default BrowseLiveClasses;
+function BatchCard({ batch, enrolled }) {
+  return (
+    <li className="flex flex-col rounded-xl border border-gray-200 bg-white p-5" {...prefetchOn(batchUrl(batch.id))}>
+      <h2 className="break-words font-semibold text-gray-900">{batch.title}</h2>
+      <p className="mt-0.5 text-sm text-gray-600">{batch.teacher?.name}</p>
+      <ClassList item={batch} className="mt-2 text-sm text-gray-500" />
+      <div className="mt-3 flex-1 space-y-1.5 text-sm text-gray-700">
+        {batch.total_classes && (
+          <p className="flex items-center gap-2">
+            <Layers className="h-4 w-4 flex-shrink-0 text-teal-700" /> {batch.total_classes} classes
+          </p>
+        )}
+        {batch.date_range && (
+          <p className="flex items-center gap-2">
+            <CalendarDays className="h-4 w-4 flex-shrink-0 text-teal-700" /> {batch.date_range.replace(" - ", " to ")}
+          </p>
+        )}
+      </div>
+      <Button asChild variant={enrolled ? "outline" : "default"} className="mt-5 w-full">
+        <Link to={`/live-classes-batch/${batch.id}`}>
+          {enrolled && <CheckCircle2 className="h-4 w-4 text-teal-700" />}
+          {enrolled ? "Enrolled, open batch" : "View batch"}
+        </Link>
+      </Button>
+    </li>
+  );
+}

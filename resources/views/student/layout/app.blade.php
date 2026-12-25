@@ -7,6 +7,7 @@
     <title>@yield('title') | Al Mairaaj</title>
     <link rel="icon" type="image/png" href="{{ asset('favicon.ico') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @stack('head')
     @viteReactRefresh
     @vite(['resources/css/app.css', 'resources/js/React-student/app.jsx'])
     <script>

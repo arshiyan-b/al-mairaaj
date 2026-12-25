@@ -101,7 +101,7 @@ class ClassRecordingTest extends TestCase
 
         $row = $this->getJson('/api/student/live-class-batch/'.$this->class->batches->first()->id)->assertOk()->json('live_classes.0');
         $this->assertSame(1, $row['recordings_count']);
-        $this->assertSame(1, $this->getJson('/api/student/live-classes-data')->assertOk()->json('enrollments.0.live_class.recordings_count'));
+        $this->assertSame(1, $this->getJson('/api/student/live-classes-data')->assertOk()->json('classes.0.recordings_count'));
     }
 
     public function test_nobody_else_can_watch(): void

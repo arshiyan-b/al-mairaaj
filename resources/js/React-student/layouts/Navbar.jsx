@@ -6,13 +6,13 @@ import { useUnreadMessages } from "@/lib/chat";
 const navigationItems = [
   { label: "Dashboard", href: "/dashboard" },
   // { label: "Courses", href: "/courses" },
-  { label: "Live Classes", href: "/live-classes" },
+  { label: "Live Classes", href: "/live-classes", also: ["/live-class", "/browse-live-classes"] },
   // { label: "Examination Boards", href: "/examination-boards" },
   // { label: "Subjects", href: "/subjects" },
   // { label: "Simulators", href: "/simulators" },
   // { label: "Books", href: "/books" },
   // { label: "Past Papers", href: "/past-papers" },
-  { label: "Teachers", href: "/teachers" },
+  { label: "Teachers", href: "/teachers", also: ["/teacher/"] },
 ];
 
 export const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
@@ -21,7 +21,7 @@ export const Navbar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
   const unread = useUnreadMessages();
 
   const activeLabel = (() => {
-    const match = navigationItems.find((i) => i.href === location.pathname);
+    const match = navigationItems.find((i) => [i.href, ...(i.also ?? [])].some((path) => location.pathname.startsWith(path)));
     return match ? match.label : "Home";
   })();
 

@@ -14,6 +14,13 @@ class LiveClassEnrollmentService
             ->latest()
             ->get();
     }
+    public function isEnrolled($liveClassId, $studentId): bool
+    {
+        return LiveClassEnrollment::where('live_class_id', $liveClassId)
+            ->where('student_id', $studentId)
+            ->where('status', 'enrolled')
+            ->exists();
+    }
     public function create($liveClassId, $studentId)
     {
         return LiveClassEnrollment::create([

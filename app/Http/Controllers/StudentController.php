@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 use App\Services\BatchService;
 use App\Services\BatchEnrollmentService;
@@ -75,6 +76,11 @@ class StudentController extends Controller
             return redirect()->back()->with('error', '"' . $liveClassTitle . '" is not open for enrollment right now.');
         }
 
+        // Never charge twice, e.g. from a second tab.
+        if ($this->liveClassEnrollmentService->isEnrolled($id, auth()->user()->student->id)) {
+            return redirect()->back()->with('success', 'You are already enrolled in "' . $liveClassTitle . '".');
+        }
+
         $canEnroll = $this->liveClassesService->checkAuthenticatedStudentWalletBalanceForLiveClass($id);
 
         if (!$canEnroll) {
@@ -83,16 +89,19 @@ class StudentController extends Controller
                 ->with('error', 'Insufficient wallet balance to enroll in "' . $liveClassTitle . '". Please top up your wallet.');
         }
 
-        $liveClassEnrollment = $this->liveClassEnrollmentService->create($id, auth()->user()->student->id);
-        $this->walletTransactionService->debitForAuthenticatedStudentLiveClassEnrollment(
-            auth()->user()->student->wallet,
-            $liveClassEnrollment->id,
-            $liveClassEnrollment->liveClass->price,
-            'live_class_enrollment',
-            'wallet',
-            'completed',
-            'Live class enrollment: ' . $liveClassTitle
-        );
+        // Enrolled and paid, or neither.
+        DB::transaction(function () use ($id, $liveClassTitle) {
+            $liveClassEnrollment = $this->liveClassEnrollmentService->create($id, auth()->user()->student->id);
+            $this->walletTransactionService->debitForAuthenticatedStudentLiveClassEnrollment(
+                auth()->user()->student->wallet,
+                $liveClassEnrollment->id,
+                $liveClassEnrollment->liveClass->price,
+                'live_class_enrollment',
+                'wallet',
+                'completed',
+                'Live class enrollment: ' . $liveClassTitle
+            );
+        });
 
         return redirect()
             ->back()
