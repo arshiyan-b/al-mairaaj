@@ -12,6 +12,7 @@
     <div class="card mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h5 class="mb-0">Batch Description</h5>
+            <a href="#materials" class="btn btn-sm btn-secondary">Videos and documents</a>
         </div>
         <div class="card-body">
             <table class="table table-bordered table-sm mb-0">
@@ -64,6 +65,8 @@
             </table>
         </div>
     </div>
+
+    @include('admin.live_class_batches.materials')
 
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">

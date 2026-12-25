@@ -9,6 +9,7 @@ export const LIVE_CLASSES_URL = "/api/student/live-classes-data";
 export const BROWSE_URL = "/api/student/browse-live-classes-data";
 export const WALLET_URL = "/api/student/wallet-data";
 export const PROFILE_URL = "/api/student/profile-data";
+export const materialsUrl = (batchId) => `/api/batches/${batchId}/materials`;
 export const batchUrl = (id) => `/api/student/live-class-batch/${id}`;
 
 function request(url) {

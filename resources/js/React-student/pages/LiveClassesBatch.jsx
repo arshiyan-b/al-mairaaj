@@ -4,6 +4,7 @@ import { ArrowLeft, BookOpen, CalendarDays, CheckCircle2, GraduationCap, Layers,
 import { Button } from "../components/shared/Button";
 import { Skeleton } from "@/components/ui/skeleton";
 import BatchChat from "../components/BatchChat";
+import BatchMaterials from "../components/BatchMaterials";
 import ClassRow from "../components/live/ClassRow";
 import JoinButton from "../components/live/JoinButton";
 import FlashMessage from "../components/shared/FlashMessage";
@@ -41,7 +42,9 @@ export default function LiveClassesBatch() {
   const onUnread = useCallback((count) => setUnread(count), []);
 
   // ?tab=messages, so other pages can link straight to the chat.
-  const tab = batch?.is_enrolled && params.get("tab") === "messages" ? "messages" : params.get("tab") === "past" ? "past" : "upcoming";
+  const wanted = params.get("tab");
+  const allowed = ["past", ...(batch?.is_enrolled ? ["materials", "messages"] : [])];
+  const tab = allowed.includes(wanted) ? wanted : "upcoming";
 
   const classes = (data?.live_classes ?? []).map((c) => ({ ...c, state: classState(c, now) }));
   const lists = {
@@ -117,7 +120,12 @@ export default function LiveClassesBatch() {
               tabs={[
                 { value: "upcoming", label: "Upcoming", count: lists.upcoming.length },
                 { value: "past", label: "Past", count: lists.past.length },
-                ...(batch.is_enrolled ? [{ value: "messages", label: "Messages", alert: tab === "messages" ? 0 : unread }] : []),
+                ...(batch.is_enrolled
+                  ? [
+                      { value: "materials", label: "Materials", count: batch.materials_count },
+                      { value: "messages", label: "Messages", alert: tab === "messages" ? 0 : unread },
+                    ]
+                  : []),
               ]}
             />
           </div>
@@ -125,6 +133,8 @@ export default function LiveClassesBatch() {
           <div className="mt-5">
             {tab === "messages" ? (
               <BatchChat batchId={batch.id} onUnread={onUnread} />
+            ) : tab === "materials" ? (
+              <BatchMaterials batchId={batch.id} />
             ) : lists[tab].length === 0 ? (
               <Notice
                 title={tab === "past" ? "No past classes yet" : "No upcoming classes"}

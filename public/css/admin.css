@@ -321,3 +321,6 @@ div.stat:hover { border-color: var(--line); }
 .facts dt { color: var(--muted); font-weight: 500; }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 575px) { .teacher-head ~ .stats { grid-template-columns: 1fr 1fr; gap: 12px; } }
+
+.main .table .badge { white-space: normal; text-align: left; }
+.list-group { --bs-list-group-bg: var(--surface); }

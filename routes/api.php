@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ApiController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\BatchMaterialController;
 use App\Http\Controllers\ClassRecordingController;
 use App\Http\Controllers\StudentLectureController;
 use App\Http\Controllers\TeacherCourseController;
@@ -82,6 +83,14 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::post('/live-classes/{liveClass}/recordings', [ClassRecordingController::class, 'start'])->name('class_recordings.start');
     Route::post('/class-recordings/{recording}/chunk', [ClassRecordingController::class, 'chunk'])->name('class_recordings.chunk');
     Route::delete('/class-recordings/{recording}', [ClassRecordingController::class, 'destroy'])->name('class_recordings.destroy');
+});
+
+// Videos and documents of a batch, the same way; BatchMaterialService decides.
+Route::middleware(['web', 'auth'])->group(function () {
+    Route::get('/batches/{batch}/materials', [BatchMaterialController::class, 'index'])->name('batch_materials.index');
+    Route::post('/batches/{batch}/materials', [BatchMaterialController::class, 'start'])->name('batch_materials.start');
+    Route::post('/batch-materials/{material}/chunk', [BatchMaterialController::class, 'chunk'])->name('batch_materials.chunk');
+    Route::delete('/batch-materials/{material}', [BatchMaterialController::class, 'destroy'])->name('batch_materials.destroy');
 });
 
 // Shared between students and teachers - identical content either way,

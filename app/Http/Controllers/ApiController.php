@@ -286,6 +286,7 @@ class ApiController extends Controller
                 'date_range' => $batch->date_range,
                 'total_classes' => $batch->total_classes,
                 'is_enrolled' => $isEnrolled,
+                'materials_count' => $isEnrolled ? $batch->materials()->ready()->count() : 0,
                 'unread' => $isEnrolled ? ($chat->unreadByBatch(auth()->user())[$batch->id] ?? 0) : 0,
             ],
             'live_classes' => $this->liveClassesService->getAuthenticatedStudentLiveClassesByBatchId($batch->id)

@@ -38,6 +38,12 @@ class Batch extends Model
         'date_range',
     ];
 
+    protected static function booted(): void
+    {
+        // One by one, so their files are deleted too.
+        static::deleting(fn (self $batch) => $batch->materials()->get()->each->delete());
+    }
+
     public function teacher()
     {
         return $this->belongsTo(Teacher::class, 'teacher_id');
@@ -100,6 +106,10 @@ class Batch extends Model
     public function liveClasses()
     {
         return $this->belongsToMany(LiveClass::class, 'batch_live_class')->withTimestamps();
+    }
+    public function materials()
+    {
+        return $this->hasMany(BatchMaterial::class);
     }
     public function enrollments()
     {

@@ -6,6 +6,7 @@ use App\Http\Controllers\BookController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CsvImportController;
+use App\Http\Controllers\BatchMaterialController;
 use App\Http\Controllers\ClassRecordingController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\JitsiController;
@@ -156,6 +157,10 @@ Route::middleware('auth')->get('/recorded-lectures/{video}/stream', [RecordedLec
 // Recordings of live classes, for the class's teacher, admins and enrolled students.
 Route::middleware('auth')->get('/class-recordings/{recording}/stream', [ClassRecordingController::class, 'stream'])
     ->name('class_recordings.stream');
+
+// Videos and documents of a batch, for its teacher, admins and enrolled students.
+Route::middleware('auth')->get('/batch-materials/{material}/file', [BatchMaterialController::class, 'file'])
+    ->name('batch_materials.file');
 
 // Teacher Routes
 Route::middleware(['auth', 'role:teacher'])->group(function () {

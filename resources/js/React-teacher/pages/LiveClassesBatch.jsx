@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, useSearchParams, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, Calendar, Plus, Video, X, ChevronRight, MessageCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import ClassList from "@/components/ClassList";
+import Tabs from "@/components/shared/Tabs";
+import BatchMaterials from "../components/BatchMaterials";
 import { Skeleton } from "@/components/ui/skeleton";
 import { withCsrfHeaders } from "@/lib/csrf";
 
@@ -21,6 +23,11 @@ const emptyForm = {
 
 export default function LiveClassesBatch() {
   const { id } = useParams();
+
+  // ?tab=materials
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "materials" ? "materials" : "classes";
+  const [materialsCount, setMaterialsCount] = useState(undefined);
 
   const [batch, setBatch] = useState(null);
   const [error, setError] = useState(null);
@@ -153,67 +160,83 @@ export default function LiveClassesBatch() {
             </CardContent>
           </Card>
 
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-semibold text-gray-800">Live Classes</h2>
-            <div className="flex flex-wrap justify-end gap-2">
-              <Link
-                to={`/teacher/messages?batch=${batch.id}`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
-              >
-                <MessageCircle className="h-4 w-4" /> Messages
-              </Link>
-              <button
-                onClick={openAddModal}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 text-white text-sm font-medium px-3.5 py-2 hover:bg-teal-800 transition-colors"
-              >
-                <Plus className="h-4 w-4" /> Add Live Class
-              </button>
-            </div>
+          <div className="mb-5">
+            <Tabs
+              label="Batch sections"
+              value={tab}
+              onChange={(value) => setParams(value === "materials" ? { tab: value } : {}, { replace: true })}
+              tabs={[
+                { value: "classes", label: "Live classes", count: batch.live_classes?.length ?? 0 },
+                { value: "materials", label: "Videos and documents", count: materialsCount },
+              ]}
+            />
           </div>
 
-          {(!batch.live_classes || batch.live_classes.length === 0) && (
-            <Card>
-              <CardContent className="py-10 text-center text-gray-500">
-                No live classes have been added to this batch yet.
-              </CardContent>
-            </Card>
-          )}
+          {/* Hidden rather than removed, so an upload carries on while looking at the classes. */}
+          <div className={tab === "materials" ? "" : "hidden"}>
+            <BatchMaterials batchId={batch.id} onCount={setMaterialsCount} />
+          </div>
 
-          {batch.live_classes && batch.live_classes.length > 0 && (
-            <div className="space-y-3">
-              {batch.live_classes.map((lc) => (
-                <Link key={lc.id} to={`/teacher/live-class/${lc.id}`}>
-                  <Card className="hover:shadow-md hover:border-teal-600 transition-all cursor-pointer">
-                    <CardContent className="p-4 flex items-center justify-between gap-4">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="h-10 w-10 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center flex-shrink-0">
-                          <Video className="h-5 w-5" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="font-semibold text-gray-800 truncate">{lc.title}</div>
-                          <div className="text-sm text-gray-500">
-                            {lc.formatted_class_date} {lc.start_time && `\u00b7 ${lc.start_time}`}
-                          </div>
-                          {(lc.recordings_count > 0 || lc.has_ended) && (
-                            <div className={`mt-0.5 text-xs font-medium ${lc.recordings_count > 0 ? "text-teal-700" : "text-amber-700"}`}>
-                              {lc.recordings_count > 0 ? "Recording uploaded" : "Add the recording"}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-3 flex-shrink-0">
-                        <Badge variant={lc.status === "scheduled" ? "default" : "secondary"}>
-                          {lc.status}
-                        </Badge>
-                        <ChevronRight className="h-5 w-5 text-gray-400" />
-                      </div>
-                    </CardContent>
-                  </Card>
+          <div className={tab === "classes" ? "" : "hidden"}>
+            <div className="mb-3 flex flex-wrap justify-end gap-2">
+                <Link
+                  to={`/teacher/messages?batch=${batch.id}`}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                >
+                  <MessageCircle className="h-4 w-4" /> Messages
                 </Link>
-              ))}
+                <button
+                  onClick={openAddModal}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 text-white text-sm font-medium px-3.5 py-2 hover:bg-teal-800 transition-colors"
+                >
+                  <Plus className="h-4 w-4" /> Add Live Class
+                </button>
             </div>
-          )}
+
+            {(!batch.live_classes || batch.live_classes.length === 0) && (
+              <Card>
+                <CardContent className="py-10 text-center text-gray-500">
+                  No live classes have been added to this batch yet.
+                </CardContent>
+              </Card>
+            )}
+
+            {batch.live_classes && batch.live_classes.length > 0 && (
+              <div className="space-y-3">
+                {batch.live_classes.map((lc) => (
+                  <Link key={lc.id} to={`/teacher/live-class/${lc.id}`}>
+                    <Card className="hover:shadow-md hover:border-teal-600 transition-all cursor-pointer">
+                      <CardContent className="p-4 flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="h-10 w-10 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center flex-shrink-0">
+                            <Video className="h-5 w-5" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-semibold text-gray-800 truncate">{lc.title}</div>
+                            <div className="text-sm text-gray-500">
+                              {lc.formatted_class_date} {lc.start_time && `\u00b7 ${lc.start_time}`}
+                            </div>
+                            {(lc.recordings_count > 0 || lc.has_ended) && (
+                              <div className={`mt-0.5 text-xs font-medium ${lc.recordings_count > 0 ? "text-teal-700" : "text-amber-700"}`}>
+                                {lc.recordings_count > 0 ? "Recording uploaded" : "Add the recording"}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3 flex-shrink-0">
+                          <Badge variant={lc.status === "scheduled" ? "default" : "secondary"}>
+                            {lc.status}
+                          </Badge>
+                          <ChevronRight className="h-5 w-5 text-gray-400" />
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
         </>
       )}
 
