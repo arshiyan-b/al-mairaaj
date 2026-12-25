@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Loader2, Video } from "lucide-react";
-import { Button } from "./Button";
+import { Button } from "../shared/Button";
 import { withCsrfHeaders } from "@/lib/csrf";
 
 export default function JoinButton({ classId, label = "Join class", className = "", size = "sm" }) {

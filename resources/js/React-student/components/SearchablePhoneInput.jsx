@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   usePhoneInput,
   defaultCountries,
@@ -84,7 +83,7 @@ export default function SearchablePhoneInput({
             ? `rounded-xl bg-white focus-within:border-[#0f766e] focus-within:ring-4 focus-within:ring-[#0f766e]/15 ${
                 invalid ? "border-[#b3261e]" : "border-[#b4cbc7]"
               }`
-            : "border-gray-300 rounded-lg focus-within:ring-2 focus-within:ring-indigo-500"
+            : "border-gray-300 rounded-lg bg-white focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-200"
         }`}>
         {/* Country selector button */}
         <button
@@ -96,16 +95,15 @@ export default function SearchablePhoneInput({
         >
           <FlagImage iso2={country.iso2} style={{ width: "20px", height: "14px" }} />
           <span className="text-sm text-gray-700">+{country.dialCode}</span>
-          <motion.svg
-            animate={{ rotate: open ? 180 : 0 }}
-            transition={{ duration: 0.2 }}
+          <svg
+          style={{ transform: open ? "rotate(180deg)" : undefined, transition: "transform 0.2s" }}
             width="12"
             height="12"
             viewBox="0 0 12 12"
             fill="none"
           >
             <path d="M2 4l4 4 4-4" stroke="#718096" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </motion.svg>
+          </svg>
         </button>
 
         {/* Phone number input */}
@@ -126,13 +124,8 @@ export default function SearchablePhoneInput({
       </div>
 
       {/* Dropdown */}
-      <AnimatePresence>
         {open && (
-          <motion.div
-            initial={{ opacity: 0, y: -8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.98 }}
-            transition={{ duration: 0.15 }}
+          <div
             className="absolute z-20 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden"
           >
             {/* Search box */}
@@ -143,7 +136,7 @@ export default function SearchablePhoneInput({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search country or code..."
-                className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-md outline-none focus:ring-2 focus:ring-indigo-400"
+                className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-md outline-none focus:ring-2 focus:ring-teal-400"
               />
             </div>
 
@@ -159,19 +152,18 @@ export default function SearchablePhoneInput({
                   key={c.iso2}
                   type="button"
                   onClick={() => handleSelect(c.iso2)}
-                  className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-indigo-50 transition-colors ${
-                    c.iso2 === country.iso2 ? "bg-indigo-50" : ""
+                  className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-teal-50 transition-colors ${
+                    c.iso2 === country.iso2 ? "bg-teal-50" : ""
                   }`}
                 >
-                  <FlagImage iso2={c.iso2} style={{ width: "18px", height: "13px" }} />
+                  <FlagImage loading="lazy" iso2={c.iso2} style={{ width: "18px", height: "13px" }} />
                   <span className="flex-1 text-gray-700 truncate">{c.name}</span>
                   <span className="text-gray-400">+{c.dialCode}</span>
                 </button>
               ))}
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
     </div>
   );
 }

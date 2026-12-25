@@ -1,18 +1,18 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Compass, MessageCircle, PlayCircle } from "lucide-react";
-import { Button } from "../components/live/Button";
+import { Button } from "../components/shared/Button";
 import { Skeleton } from "@/components/ui/skeleton";
 import ClassRow from "../components/live/ClassRow";
 import JoinButton from "../components/live/JoinButton";
-import Notice from "../components/live/Notice";
+import Notice from "../components/shared/Notice";
 import Schedule from "../components/live/Schedule";
-import Tabs from "../components/live/Tabs";
-import { BROWSE_URL, LIVE_CLASSES_URL, batchUrl, prefetchOn, useLiveData } from "@/lib/liveData";
+import Tabs from "../components/shared/Tabs";
+import { BROWSE_URL, LIVE_CLASSES_URL, batchUrl, prefetchOn, usePageData } from "@/lib/pageData";
 import { classState, countdown, formatTime, isOutsidePakistan, relativeDay, useNow } from "@/lib/classTime";
 
 export default function LiveClasses() {
-  const { data, error, retry } = useLiveData(LIVE_CLASSES_URL);
+  const { data, error, retry } = usePageData(LIVE_CLASSES_URL);
   const now = useNow();
   const [tab, setTab] = useState("upcoming");
   const [batchId, setBatchId] = useState("");

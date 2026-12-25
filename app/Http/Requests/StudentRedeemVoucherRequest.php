@@ -18,6 +18,7 @@ class StudentRedeemVoucherRequest extends FormRequest
     {
         return [
             'code' => [
+                'bail',
                 'required',
                 'string',
                 'exists:vouchers,code',
@@ -27,6 +28,11 @@ class StudentRedeemVoucherRequest extends FormRequest
 
                     if (!$voucher){
                         $fail('Invalid voucher code.');
+                        return;
+                    }
+
+                    if (! $voucher->isRedeemable()) {
+                        $fail('This voucher has expired.');
                         return;
                     }
 

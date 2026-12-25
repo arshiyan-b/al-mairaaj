@@ -6,6 +6,8 @@ import { Outlet } from "react-router-dom";
 const warmUp = () => {
   import("../pages/LiveClasses");
   import("../pages/LiveClassesBatch");
+  import("../pages/Wallet");
+  import("../pages/Profile");
 };
 
 const MainLayout = ({ user }) => {

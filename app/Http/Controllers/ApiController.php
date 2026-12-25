@@ -102,85 +102,54 @@ class ApiController extends Controller
             'upcoming_classes' => $upcomingClasses,
         ]);
     }
-    public function student_profile_data()
+    public function student_profile_data(ReferralService $referrals)
     {
-        $profile = $this->studentService->getAuthenticatedStudent();
+        $student = auth()->user()->student;
 
         return response()->json([
-            'profile' => $profile,
-        ]);
-    }
-    public function student_referral_data(ReferralService $referrals)
-    {
-        $student = $this->studentService->getAuthenticatedStudent();
-        $code = $referrals->codeFor($student);
-
-        // Only friends who finished registering (verified their email) count.
-        $joined = $student->referrals()->where('otp_verified', 1);
-
-        return response()->json([
-            'code' => $code,
-            'link' => route('register', ['ref' => $code]),
-            'count' => (clone $joined)->count(),
-            'friends' => $joined->latest('id')->take(10)->get()->map(fn ($friend) => [
-                'name' => ChatService::shortName($friend->first_name, $friend->last_name),
-                'joined' => $friend->created_at?->format('d M Y'),
-            ]),
+            'profile' => $this->studentService->profile($student),
+            'referral' => $referrals->summary($student),
         ]);
     }
     public function student_wallet_data()
     {
-        $student = $this->studentService->getAuthenticatedStudent();
-        $wallet = $this->walletService->getAuthenticatedStudentWallet();
-
-        if (!$wallet) {
-            $wallet = StudentWallet::create([
-                'student_id' => $student->id,
-                'balance' => 0.00,
-                'currency' => 'PKR',
-                'status' => 'active',
-            ]);
-            $wallet->setRelation('transactions', []);
-        }
-
-        $walletTransactions = $this->walletTransactionService->getAuthenticatedStudentWalletTransactions();
-        $topupRequests = $this->topupRequestService->getAuthenticatedStudentPendingTopupRequests();
+        $wallet = $this->walletService->walletFor(auth()->user()->student);
 
         return response()->json([
-            'wallet' => $wallet,
-            'walletTransactions' => $walletTransactions,
-            'topupRequests' => $topupRequests,
+            'wallet' => [
+                'balance' => (float) $wallet->balance,
+                'currency' => $wallet->currency,
+                'status' => $wallet->status,
+            ],
+            'transactions' => $this->walletTransactionService->page($wallet),
+            'topups' => $this->topupRequestService->recentFor($wallet),
         ]);
+    }
+
+    public function student_wallet_transactions(Request $request)
+    {
+        $wallet = $this->walletService->walletFor(auth()->user()->student);
+
+        return response()->json($this->walletTransactionService->page($wallet, $request->integer('before') ?: null));
     }
 
     public function student_redeem_voucher(StudentRedeemVoucherRequest $request)
     {
-        $voucherRedemption = $this->voucherService->createRedemption($request->validated());
+        $wallet = $this->walletService->walletFor(auth()->user()->student);
+        $redemption = $this->voucherService->redeem($request->validated()['code'], $wallet);
 
-        $this->walletTransactionService->credit( 
-            wallet: auth()->user()->student->wallet, 
-            amount: $voucherRedemption->voucher->discount_value, 
-            type: 'voucher', 
-            paymentMethod: 'wallet', 
-            description: 'Voucher redeemed: ' . $request->code, 
-        );
-
-        return redirect()
-            ->route('student.wallet')
-            ->with('success', 'Voucher has been redeemed successfully.');
+        return response()->json(['amount' => (float) $redemption->voucher->discount_value]);
     }
 
     public function student_topup_request(StoreTopupRequestRequest $request)
     {
         $this->topupRequestService->create(
-            auth()->user()->student->wallet,
+            $this->walletService->walletFor(auth()->user()->student),
             $request->validated(),
             $request->file('screenshot')
         );
 
-        return redirect()
-            ->route('student.wallet')
-            ->with('success', 'Top-up request submitted successfully.');
+        return response()->json([], 201);
     }
     public function student_withdraw_request(Request $request)
     {

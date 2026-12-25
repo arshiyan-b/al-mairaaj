@@ -9,6 +9,7 @@ use App\Services\BatchEnrollmentService;
 use App\Services\JitsiTokenService;
 use App\Services\LiveClassesService;
 use App\Services\LiveClassEnrollmentService;
+use App\Services\StudentService;
 use App\Services\WalletService;
 use App\Services\WalletTransactionService;
 
@@ -158,7 +159,7 @@ class StudentController extends Controller
     {
         return view('student.profile.index');
     }
-    public function profile_update(Request $request)
+    public function profile_update(Request $request, StudentService $students)
     {
         $request->validate([
             'first_name' => 'required|string|max:255',
@@ -167,7 +168,7 @@ class StudentController extends Controller
             'father_name' => 'required|string|max:255',
             'phone_number' => 'nullable|string|max:20',
             'whatsapp_number' => 'nullable|string|max:20',
-            'date_of_birth' => 'nullable|date',
+            'date_of_birth' => 'nullable|date|before:today',
             'address' => 'nullable|string|max:500',
             'city' => 'nullable|string|max:255',
             'country' => 'nullable|string|max:255',
@@ -179,16 +180,12 @@ class StudentController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Student profile not found.'], 404);
         }
 
-        $student->update($request->only([
-            'first_name', 'middle_name', 'last_name', 'father_name',
-            'phone_number', 'whatsapp_number', 'date_of_birth',
-            'address', 'city', 'country',
-        ]));
+        $student->update($request->only(StudentService::PROFILE_FIELDS));
 
         return response()->json([
             'status' => 'success',
             'message' => 'Profile updated successfully!',
-            'profile' => $student->fresh(),
+            'profile' => $students->profile($student->fresh()),
         ]);
     }
     public function wallet()

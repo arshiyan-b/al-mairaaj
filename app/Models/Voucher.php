@@ -31,6 +31,16 @@ class Voucher extends Model
     }
 
     /**
+     * Whether students can still use it. It works through the whole day it
+     * expires on, and vouchers saved without a status count as usable.
+     */
+    public function isRedeemable(): bool
+    {
+        return ! in_array($this->status, ['inactive', 'expired', 'disabled'], true)
+            && ! $this->expires_at?->copy()->endOfDay()->isPast();
+    }
+
+    /**
      * Check if voucher is currently active.
      */
     public function isActive(): bool

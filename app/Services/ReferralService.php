@@ -59,4 +59,23 @@ class ReferralService
 
         return $student->referral_code;
     }
+
+    /** The student's code and the friends who used it, for their profile. */
+    public function summary(Student $student): array
+    {
+        $code = $this->codeFor($student);
+
+        // Only friends who finished registering (verified their email) count.
+        $joined = $student->referrals()->where('otp_verified', 1);
+
+        return [
+            'code' => $code,
+            'link' => route('register', ['ref' => $code]),
+            'count' => (clone $joined)->count(),
+            'friends' => $joined->latest('id')->take(10)->get()->map(fn ($friend) => [
+                'name' => ChatService::shortName($friend->first_name, $friend->last_name),
+                'joined' => $friend->created_at?->format('d M Y'),
+            ]),
+        ];
+    }
 }

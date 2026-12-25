@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, CalendarDays, CheckCircle2, Layers, Search } from "lucide-react";
-import { Button } from "../components/live/Button";
+import { Button } from "../components/shared/Button";
 import { Skeleton } from "@/components/ui/skeleton";
 import ClassList from "../components/ClassList";
-import Notice from "../components/live/Notice";
+import Notice from "../components/shared/Notice";
 import { getClassLabel, getClasses } from "@/lib/subjectLabel";
-import { BROWSE_URL, batchUrl, prefetchOn, useLiveData } from "@/lib/liveData";
+import { BROWSE_URL, batchUrl, prefetchOn, usePageData } from "@/lib/pageData";
 
 const PAGE_SIZE = 9;
 const NO_FILTERS = { search: "", board: "", grade: "", subject: "" };
@@ -14,7 +14,7 @@ const field =
   "w-full rounded-lg border border-gray-300 bg-white py-2.5 px-3 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-200";
 
 export default function BrowseLiveClasses() {
-  const { data, error, retry } = useLiveData(BROWSE_URL);
+  const { data, error, retry } = usePageData(BROWSE_URL);
   const [filters, setFilters] = useState(NO_FILTERS);
   const [shown, setShown] = useState(PAGE_SIZE);
 

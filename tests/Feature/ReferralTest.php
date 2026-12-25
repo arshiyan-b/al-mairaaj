@@ -69,11 +69,11 @@ class ReferralTest extends TestCase
         $this->assertNotNull($new->referral_code);
 
         // Counts only once the friend has verified their email.
-        $this->actingAs($friend->user)->getJson('/api/student/referral-data')
-            ->assertOk()->assertJson(['code' => $friend->referral_code, 'count' => 0]);
+        $this->actingAs($friend->user)->getJson('/api/student/profile-data')
+            ->assertOk()->assertJson(['referral' => ['code' => $friend->referral_code, 'count' => 0]]);
         $new->update(['otp_verified' => 1]);
-        $this->getJson('/api/student/referral-data')
-            ->assertJson(['count' => 1, 'friends' => [['name' => 'New S.']]]);
+        $this->getJson('/api/student/profile-data')
+            ->assertJson(['referral' => ['count' => 1, 'friends' => [['name' => 'New S.']]]]);
     }
 
     public function test_registering_with_the_academy_code_has_no_referrer(): void

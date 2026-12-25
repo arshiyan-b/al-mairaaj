@@ -1,18 +1,18 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, BookOpen, CalendarDays, CheckCircle2, CircleAlert, GraduationCap, Layers, Loader2, PlayCircle } from "lucide-react";
-import { Button } from "../components/live/Button";
+import { ArrowLeft, BookOpen, CalendarDays, CheckCircle2, GraduationCap, Layers, Loader2, PlayCircle } from "lucide-react";
+import { Button } from "../components/shared/Button";
 import { Skeleton } from "@/components/ui/skeleton";
 import BatchChat from "../components/BatchChat";
 import ClassRow from "../components/live/ClassRow";
 import JoinButton from "../components/live/JoinButton";
-import Notice from "../components/live/Notice";
+import FlashMessage from "../components/shared/FlashMessage";
+import Notice from "../components/shared/Notice";
 import Schedule from "../components/live/Schedule";
-import Tabs from "../components/live/Tabs";
-import { batchUrl, useLiveData } from "@/lib/liveData";
+import Tabs from "../components/shared/Tabs";
+import { rupees } from "@/lib/money";
+import { batchUrl, usePageData } from "@/lib/pageData";
 import { classState, formatTime, isOutsidePakistan, useNow } from "@/lib/classTime";
-
-const rupees = (amount) => `Rs. ${Number(amount).toLocaleString("en-PK", { maximumFractionDigits: 0 })}`;
 
 // Enrolling is a normal form post; the server answers with this page again.
 function submitForm(action) {
@@ -28,19 +28,11 @@ function submitForm(action) {
   form.submit();
 }
 
-// The message left by the last enrollment, shown once.
-function takeFlash() {
-  const flash = window.__flash;
-  delete window.__flash;
-  return flash?.success || flash?.error ? flash : null;
-}
-
 export default function LiveClassesBatch() {
   const { id } = useParams();
-  const { data, error, retry } = useLiveData(batchUrl(id));
+  const { data, error, retry } = usePageData(batchUrl(id));
   const [params, setParams] = useSearchParams();
   const [unread, setUnread] = useState(0);
-  const [flash] = useState(takeFlash);
   const [joiningBatch, setJoiningBatch] = useState(false);
   const now = useNow();
 
@@ -65,17 +57,7 @@ export default function LiveClassesBatch() {
         <ArrowLeft className="h-4 w-4" /> Live classes
       </Link>
 
-      {flash && (
-        <p
-          role="status"
-          className={`mb-5 flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${
-            flash.error ? "border-red-200 bg-red-50 text-red-800" : "border-teal-200 bg-teal-50 text-teal-900"
-          }`}
-        >
-          {flash.error ? <CircleAlert className="mt-0.5 h-4 w-4 flex-shrink-0" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0" />}
-          {flash.error || flash.success}
-        </p>
-      )}
+      <FlashMessage />
 
       {error ? (
         <Notice title={error} onRetry={retry} />

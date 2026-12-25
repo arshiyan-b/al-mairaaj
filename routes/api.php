@@ -13,10 +13,9 @@ Route::middleware(['web', 'auth'])->prefix('student')->group(function () {
 
     Route::get('/profile-data', [ApiController::class, 'student_profile_data'])->name('student.profile.data');
 
-    Route::get('/referral-data', [ApiController::class, 'student_referral_data'])->name('student.referral.data');
-
     Route::get('/wallet-data', [ApiController::class, 'student_wallet_data'])->name('student.wallet.data');
-    Route::post('/redeem-voucher', [ApiController::class, 'student_redeem_voucher'])->name('student.redeem.voucher');
+    Route::get('/wallet-transactions', [ApiController::class, 'student_wallet_transactions'])->name('student.wallet.transactions');
+    Route::post('/redeem-voucher', [ApiController::class, 'student_redeem_voucher'])->middleware('throttle:10,1')->name('student.redeem.voucher');
     Route::post('/topup-request', [ApiController::class, 'student_topup_request'])->name('student.topup.request');
     Route::post('/withdraw-request', [ApiController::class, 'student_withdraw_request'])->name('student.withdraw.request');
 

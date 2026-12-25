@@ -9,9 +9,35 @@ use Illuminate\Support\Facades\Auth;
 
 class WalletTransactionService
 {
-    public function getAuthenticatedStudentWalletTransactions()
+    public const PAGE_SIZE = 20;
+
+    /** Newest transactions, or the ones before $beforeId, for the wallet page. */
+    public function page(StudentWallet $wallet, ?int $beforeId = null): array
     {
-        return StudentWalletTransaction::where('wallet_id', auth()->user()->student->wallet->id)->get();
+        $rows = StudentWalletTransaction::where('wallet_id', $wallet->id)
+            ->when($beforeId, fn ($q) => $q->where('id', '<', $beforeId))
+            ->orderByDesc('id')
+            ->limit(self::PAGE_SIZE + 1)
+            ->get();
+
+        return [
+            'has_more' => $rows->count() > self::PAGE_SIZE,
+            'items' => $rows->take(self::PAGE_SIZE)->map(fn ($t) => [
+                'id' => $t->id,
+                'title' => $t->description ?: ucfirst(str_replace('_', ' ', $t->type ?? 'transaction')),
+                'is_credit' => $t->transaction_type === 'credit',
+                'amount' => (float) $t->amount,
+                'balance_after' => $t->balance_after === null ? null : (float) $t->balance_after,
+                'payment_method' => $t->payment_method,
+                'date' => $t->created_at?->toIso8601String(),
+            ])->values(),
+        ];
+    }
+
+    /** Re-read the balance while holding the row, so two payments at once can't overwrite each other. */
+    private function lock(StudentWallet $wallet): void
+    {
+        $wallet->setRawAttributes(StudentWallet::lockForUpdate()->findOrFail($wallet->id)->getAttributes(), true);
     }
     public function credit(
         StudentWallet $wallet,
@@ -30,6 +56,7 @@ class WalletTransactionService
             $paymentMethod,
             $description
         ) {
+            $this->lock($wallet);
             $wallet->balance += $amount;
             $wallet->save();
 
@@ -67,6 +94,8 @@ class WalletTransactionService
             $description
         ) {
 
+            $this->lock($wallet);
+            abort_if((float) $wallet->balance < $amount, 402, 'Your wallet balance is too low. Please top up your wallet.');
             $wallet->balance -= $amount;
             $wallet->save();
 

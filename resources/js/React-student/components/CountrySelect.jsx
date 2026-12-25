@@ -1,9 +1,9 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { defaultCountries, parseCountry, FlagImage } from "react-international-phone";
 import "react-international-phone/style.css";
 
 export default function CountrySelect({
+  id,
   name,
   value,
   onChange,
@@ -64,8 +64,10 @@ export default function CountrySelect({
     <div className="relative w-full" ref={wrapperRef}>
       <button
         type="button"
+        id={id}
+        aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-gray-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none transition-all bg-gray-50/50 dark:bg-gray-800/50 dark:border-gray-700 dark:text-white text-left"
+        className="w-full flex items-center justify-between h-11 px-3 text-sm rounded-lg border border-gray-300 focus:border-teal-600 focus:ring-2 focus:ring-teal-200 outline-none bg-white text-left"
       >
         <span className="flex items-center gap-2 truncate">
           {selectedCountry ? (
@@ -77,9 +79,8 @@ export default function CountrySelect({
             <span className="text-gray-400">{value || placeholder}</span>
           )}
         </span>
-        <motion.svg
-          animate={{ rotate: open ? 180 : 0 }}
-          transition={{ duration: 0.2 }}
+        <svg
+          style={{ transform: open ? "rotate(180deg)" : undefined, transition: "transform 0.2s" }}
           width="12"
           height="12"
           viewBox="0 0 12 12"
@@ -87,19 +88,13 @@ export default function CountrySelect({
           className="flex-shrink-0 ml-2"
         >
           <path d="M2 4l4 4 4-4" stroke="#718096" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </motion.svg>
+        </svg>
       </button>
 
       {/* Hidden input to keep name/required semantics for native form validation if needed */}
       <input type="hidden" name={name} value={value || ""} required={required} />
-
-      <AnimatePresence>
         {open && (
-          <motion.div
-            initial={{ opacity: 0, y: -8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.98 }}
-            transition={{ duration: 0.15 }}
+          <div
             className="absolute z-20 mt-1 w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg overflow-hidden"
           >
             <div className="p-2 border-b border-gray-100 dark:border-gray-700 sticky top-0 bg-white dark:bg-gray-800">
@@ -128,14 +123,13 @@ export default function CountrySelect({
                     selectedCountry?.iso2 === c.iso2 ? "bg-teal-50 dark:bg-gray-700" : ""
                   }`}
                 >
-                  <FlagImage iso2={c.iso2} style={{ width: "18px", height: "13px" }} />
+                  <FlagImage loading="lazy" iso2={c.iso2} style={{ width: "18px", height: "13px" }} />
                   <span className="flex-1 text-gray-700 dark:text-gray-200 truncate">{c.name}</span>
                 </button>
               ))}
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
     </div>
   );
 }

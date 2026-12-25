@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { Navbar } from "./Navbar";
 import { Link } from "react-router-dom";
+import { PROFILE_URL, WALLET_URL, prefetchOn } from "@/lib/pageData";
 import logo from "../assets/logo.png";
 
 export const Header = ({ username }) => {
@@ -113,12 +114,12 @@ export const Header = ({ username }) => {
               </DropdownMenuTrigger>
 
               <DropdownMenuContent className="w-56" align="end">
-                <Link to="/profile" className="w-full">
+                <Link to="/profile" className="w-full" {...prefetchOn(PROFILE_URL)}>
                   <DropdownMenuItem className="cursor-pointer">
                     <User className="h-4 w-4 mr-2" /> My Profile
                   </DropdownMenuItem>
                 </Link>
-                <Link to="/wallet" className="w-full">
+                <Link to="/wallet" className="w-full" {...prefetchOn(WALLET_URL)}>
                   <DropdownMenuItem className="cursor-pointer">
                     <Wallet className="h-4 w-4 mr-2" /> Wallet
                   </DropdownMenuItem>

@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 
-// Live class data, remembered while the student moves between pages: a page
+// Page data, remembered while the student moves between pages: a page
 // they have already seen shows at once and is refreshed in the background.
 const cache = new Map(); // url => { data, at }
 const pending = new Map(); // url => promise
 
 export const LIVE_CLASSES_URL = "/api/student/live-classes-data";
 export const BROWSE_URL = "/api/student/browse-live-classes-data";
+export const WALLET_URL = "/api/student/wallet-data";
+export const PROFILE_URL = "/api/student/profile-data";
 export const batchUrl = (id) => `/api/student/live-class-batch/${id}`;
 
 function request(url) {
@@ -25,7 +27,7 @@ function load(url) {
   const promise = request(url)
     .then((res) => {
       if (res.status === 401 || res.status === 419) throw new Error("You have been logged out. Please log in again.");
-      if (res.status === 404) throw new Error("This batch isn't available any more.");
+      if (res.status === 404) throw new Error("This isn't available any more.");
       if (!res.ok) throw new Error("This page couldn't be loaded. Please try again.");
       return res.json();
     })
@@ -47,13 +49,19 @@ export function prefetch(url) {
   if (Date.now() - (cache.get(url)?.at ?? 0) > 30000) load(url).catch(() => {});
 }
 
+/** Keep the remembered copy in step with a change made on the page. */
+export function remember(url, change) {
+  const entry = cache.get(url);
+  if (entry) cache.set(url, { ...entry, data: { ...entry.data, ...change } });
+}
+
 export const prefetchOn = (url) => ({
   onMouseEnter: () => prefetch(url),
   onFocus: () => prefetch(url),
   onTouchStart: () => prefetch(url),
 });
 
-export function useLiveData(url) {
+export function usePageData(url) {
   const [state, setState] = useState(() => ({ url, data: cache.get(url)?.data ?? null, error: null }));
 
   const refresh = useCallback(
@@ -81,7 +89,7 @@ export function useLiveData(url) {
     return () => document.removeEventListener("visibilitychange", onReturn);
   }, [url, refresh]);
 
-  // Never show one batch's data on another batch's page.
+  // Never show one page's data on another.
   const current = state.url === url ? state : { data: cache.get(url)?.data ?? null, error: null };
-  return { data: current.data, error: current.error, retry };
+  return { data: current.data, error: current.error, retry, refresh };
 }

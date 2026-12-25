@@ -27,13 +27,23 @@ class TopupRequestService
     {
         return TopupRequest::findOrFail($id);
     }
-    public function getAuthenticatedStudentTopupRequests()
+    /** What a student is still waiting for, and what was turned down lately and why. */
+    public function recentFor(StudentWallet $wallet)
     {
-        return TopupRequest::where('wallet_id', auth()->user()->student->wallet->id)->get();
-    }
-    public function getAuthenticatedStudentPendingTopupRequests()
-    {
-        return TopupRequest::where('wallet_id', auth()->user()->student->wallet->id)->where('status', 'pending')->get();
+        return TopupRequest::where('wallet_id', $wallet->id)
+            ->where(fn ($q) => $q->where('status', 'pending')
+                ->orWhere(fn ($q) => $q->where('status', 'rejected')->where('processed_at', '>', now()->subDays(14))))
+            ->orderByDesc('id')
+            ->limit(20)
+            ->get()
+            ->map(fn ($r) => [
+                'id' => $r->id,
+                'amount' => (float) $r->amount,
+                'payment_method' => $r->payment_method,
+                'status' => $r->status,
+                'note' => $r->status === 'rejected' ? $r->admin_note : null,
+                'date' => ($r->requested_at ?? $r->created_at)?->toIso8601String(),
+            ]);
     }
     public function create(StudentWallet $wallet, array $data, ?UploadedFile $screenshot): TopupRequest
     {
@@ -64,25 +74,34 @@ class TopupRequestService
             ]);
         });
     }
-    public function updateStatus(TopupRequest $topupRequest, string $status)
+    /** Null if the request had already been decided. */
+    public function updateStatus(TopupRequest $topupRequest, string $status): ?TopupRequest
     {
-        $topupRequest->update([
-            'status' => $status,
-            'processed_at' => now(),
-            'processed_by' => Auth::id(),
-        ]);
+        // Decided once: a second click or tab must not credit the wallet again.
+        return DB::transaction(function () use ($topupRequest, $status) {
+            $topupRequest = TopupRequest::lockForUpdate()->findOrFail($topupRequest->id);
 
-        if ($status === 'approved') {
+            if ($topupRequest->status !== 'pending') {
+                return null;
+            }
 
-            $this->walletTransactionService->credit(
-                wallet: $topupRequest->wallet,
-                amount: $topupRequest->amount,
-                type: 'topup',
-                paymentMethod: $topupRequest->payment_method,
-                description: 'Wallet top-up approved'
-            );
-        }
+            $topupRequest->update([
+                'status' => $status,
+                'processed_at' => now(),
+                'processed_by' => Auth::id(),
+            ]);
 
-        return $topupRequest->fresh();
+            if ($status === 'approved') {
+                $this->walletTransactionService->credit(
+                    wallet: $topupRequest->wallet,
+                    amount: $topupRequest->amount,
+                    type: 'topup',
+                    paymentMethod: $topupRequest->payment_method,
+                    description: 'Wallet top-up approved'
+                );
+            }
+
+            return $topupRequest;
+        });
     }
 }

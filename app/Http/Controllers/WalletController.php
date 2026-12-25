@@ -54,14 +54,14 @@ class WalletController extends Controller
     {
         $topupRequest = $this->topupRequestService->getTopupRequest($id);
 
-        $this->topupRequestService->updateStatus(
+        $updated = $this->topupRequestService->updateStatus(
             $topupRequest,
             $request->validated()['status']
         );
 
         return redirect()
             ->route('admin.top-up.request.details', $id)
-            ->with('success', 'Top-up request status updated successfully.');
+            ->with($updated ? 'success' : 'error', $updated ? 'Top-up request status updated successfully.' : 'This request was already approved or rejected.');
     }
     public function vouchers()
     {
