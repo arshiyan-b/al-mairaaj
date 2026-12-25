@@ -6,6 +6,11 @@
 
                 form.addEventListener('submit', function (event) {
 
+                    // The person cancelled a confirmation
+                    if (event.defaultPrevented) {
+                        return;
+                    }
+
                     // Skip if the form failed native HTML5 validation —
                     // otherwise the button stays disabled with no way to retry
                     if (form.checkValidity && !form.checkValidity()) {

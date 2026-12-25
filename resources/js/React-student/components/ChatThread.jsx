@@ -13,6 +13,7 @@ export default function ChatThread({ conversationId, title, isPublic, note, onBa
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
+  const [canSend, setCanSend] = useState(true);
 
   const listRef = useRef(null);
   const stickToBottom = useRef(true);
@@ -31,6 +32,7 @@ export default function ChatThread({ conversationId, title, isPublic, note, onBa
         page.has_more ? [...(prev || []).filter((m) => m.id < firstId), ...page.messages] : page.messages
       );
       if (!loadedOlder.current) setHasMore(page.has_more);
+      setCanSend(page.can_send);
       setError(null);
     } catch (err) {
       setError(err.message);
@@ -207,7 +209,13 @@ export default function ChatThread({ conversationId, title, isPublic, note, onBa
         </p>
       )}
 
-      <form onSubmit={send} className="flex items-end gap-2 border-t border-gray-200 p-3">
+      {!canSend && (
+        <p className="border-t border-gray-200 bg-gray-50 px-4 py-3 text-center text-sm text-gray-600">
+          This chat can only be read now.
+        </p>
+      )}
+
+      {canSend && <form onSubmit={send} className="flex items-end gap-2 border-t border-gray-200 p-3">
         <textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -216,9 +224,9 @@ export default function ChatThread({ conversationId, title, isPublic, note, onBa
           }}
           rows={Math.min(5, draft.split("\n").length)}
           maxLength={MAX_LENGTH}
-          placeholder={isPublic ? "Message everyone in this room..." : "Type a message..."}
+          placeholder="Type a message..."
           aria-label="Message"
-          className="flex-1 resize-none rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-200"
+          className="min-w-0 flex-1 resize-none rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-200"
         />
         <button
           type="submit"
@@ -228,7 +236,7 @@ export default function ChatThread({ conversationId, title, isPublic, note, onBa
         >
           {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
         </button>
-      </form>
+      </form>}
     </section>
   );
 }

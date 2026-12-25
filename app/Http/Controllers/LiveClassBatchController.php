@@ -22,7 +22,7 @@ class LiveClassBatchController extends Controller
         })->firstOrFail();
         $board = Board::where('slug', $board)->firstOrFail();
 
-        $teachers = Teacher::with('allowed_classes')->whereHas('allowed_classes')->orderBy('name')->get();
+        $teachers = Teacher::active()->with('allowed_classes')->whereHas('allowed_classes')->orderBy('name')->get();
         $subjectGroups = $this->subjectGroups($grade);
 
         $batches = Batch::forGrade($grade->id)
@@ -100,7 +100,9 @@ class LiveClassBatchController extends Controller
             ->with(['teacher', 'grade', 'curriculumSubjects'])
             ->firstOrFail();
 
-        $teachers = Teacher::with('allowed_classes')->whereHas('allowed_classes')->orderBy('name')->get();
+        $teachers = Teacher::with('allowed_classes')->whereHas('allowed_classes')
+            ->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $batch->teacher_id))
+            ->orderBy('name')->get();
         $subjectGroups = $this->subjectGroups($grade);
 
         return view('admin.live_class_batches.edit', compact('board', 'grade', 'batch', 'subjectGroups', 'teachers'));

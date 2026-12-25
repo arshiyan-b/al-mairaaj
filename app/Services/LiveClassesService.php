@@ -27,6 +27,10 @@ class LiveClassesService
     {
         return LiveClass::findOrFail($id)->title;
     }
+    public function hasActiveTeacher($id): bool
+    {
+        return LiveClass::findOrFail($id)->batches()->whereHas('teacher', fn ($q) => $q->active())->exists();
+    }
     public function getAuthenticatedStudentLiveClassesByBatchId($batchId)
     {
         return LiveClass::forBatches($batchId)

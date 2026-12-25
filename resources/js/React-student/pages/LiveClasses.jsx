@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import ClassList from "../components/ClassList";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { chatRequest } from "@/lib/chat";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +19,7 @@ import {
   GraduationCap,
   Video,
   Loader2,
+  MessageCircle,
   PlayCircle,
   X,
 } from "lucide-react";
@@ -48,6 +50,8 @@ const LiveClasses = () => {
   const navigate = useNavigate();
 
   const [enrollments, setEnrollments] = useState(null);
+  const [batches, setBatches] = useState([]);
+  const [unread, setUnread] = useState({}); // batch id => unread messages
   const [liveToday, setLiveToday] = useState([]);
   const [upcoming, setUpcoming] = useState([]);
   const [stats, setStats] = useState(null);
@@ -63,11 +67,18 @@ const LiveClasses = () => {
       })
       .then((data) => {
         setEnrollments(data.enrollments || []);
+        setBatches((data.batch_enrollments || []).map((e) => e.batch).filter(Boolean));
         setLiveToday(data.live_today || []);
         setUpcoming(data.upcoming_live_classes || []);
         setStats(data.stats || null);
       })
       .catch((err) => setError(err.message));
+
+    chatRequest("/conversations")
+      .then((data) =>
+        setUnread(Object.fromEntries(data.batches.map((b) => [b.batch_id, (b.group?.unread || 0) + (b.private?.unread || 0)])))
+      )
+      .catch(() => {}); // Only a badge; the batch page shows real errors.
   }, []);
 
   const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
@@ -255,6 +266,43 @@ const LiveClasses = () => {
               })}
             </div>
           </motion.div>
+        )}
+
+        {/* My batches: the way in to each batch's classes and messages */}
+        {batches.length > 0 && (
+          <div className="mb-10">
+            <h2 className="mb-4 text-lg font-semibold text-gray-800">My Batches</h2>
+            <ul className="grid gap-4 md:grid-cols-2">
+              {batches.map((b) => (
+                <li key={b.id}>
+                  <Card className="h-full rounded-xl shadow-sm">
+                    <CardContent className="flex h-full flex-wrap items-center justify-between gap-4 p-5">
+                      <div className="min-w-0 flex-1 basis-40">
+                        <h3 className="break-words text-sm font-semibold text-gray-800">{b.title}</h3>
+                        <p className="mt-0.5 text-xs text-gray-500">{b.teacher?.name}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" variant="outline" asChild>
+                          <Link to={`/live-classes-batch/${b.id}`}>Classes</Link>
+                        </Button>
+                        <Button size="sm" asChild className="bg-teal-700 text-white hover:bg-teal-800">
+                          <Link to={`/live-classes-batch/${b.id}?tab=messages`}>
+                            <MessageCircle className="mr-1.5 h-3.5 w-3.5" /> Messages
+                            {unread[b.id] > 0 && (
+                              <span className="ml-1.5 rounded-full bg-red-600 px-1.5 text-[11px] font-bold">
+                                {unread[b.id]}
+                                <span className="sr-only"> unread</span>
+                              </span>
+                            )}
+                          </Link>
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
 
         {/* Enrolled classes */}

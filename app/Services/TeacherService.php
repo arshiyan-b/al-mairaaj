@@ -8,15 +8,15 @@ class TeacherService
 {
     public function getTeachers()
     {
-        return Teacher::with([
+        return Teacher::active()->with([
             'allowed_classes.grade.board',
             'application.teacherDocs',
-        ])->get();
+        ])->orderBy('name')->get();
     }
 
     public function getTeacher($id)
     {
-        return Teacher::with([
+        return Teacher::active()->with([
             'allowed_classes.grade.board',
             'application.teacherDocs',
         ])->findOrFail($id);

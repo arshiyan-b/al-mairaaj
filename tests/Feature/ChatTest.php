@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Batch;
+use App\Models\BatchEnrollment;
 use App\Models\ChatConversation;
 use App\Models\Student;
 use App\Models\Teacher;
@@ -14,20 +16,26 @@ class ChatTest extends TestCase
     private Teacher $teacher;
     private Student $ayesha;
     private Student $omar;
+    private Batch $batch;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->setUpSchema();
+        $this->setUpBatchSchema();
+        $this->setUpClassSchema();
         $this->teacher = $this->makeTeacher();
+        $this->batch = Batch::create(['title' => 'Physics', 'teacher_id' => $this->teacher->id]);
         $this->ayesha = $this->makeStudent('Ayesha', 'Khan');
         $this->omar = $this->makeStudent('Omar', 'Ali');
+        $this->enroll($this->ayesha, $this->batch);
+        $this->enroll($this->omar, $this->batch);
     }
 
     private function openChat(Student $student, string $type): int
     {
         return $this->actingAs($student->user)
-            ->postJson('/api/chat/conversations', ['teacher_id' => $this->teacher->id, 'type' => $type])
+            ->postJson('/api/chat/conversations', ['batch_id' => $this->batch->id, 'type' => $type])
             ->assertOk()->json('conversation_id');
     }
 
@@ -47,7 +55,7 @@ class ChatTest extends TestCase
         $this->assertNotSame($id, $this->openChat($this->omar, 'private'));
     }
 
-    public function test_public_room_is_shared_and_hides_full_names_from_students(): void
+    public function test_group_chat_is_shared_and_hides_full_names_from_students(): void
     {
         $id = $this->openChat($this->ayesha, 'public');
         $this->assertSame($id, $this->openChat($this->omar, 'public'));
@@ -69,14 +77,15 @@ class ChatTest extends TestCase
         $this->getJson('/api/chat/unread')->assertJson(['unread' => 0]);
 
         $this->actingAs($this->teacher->user)->getJson('/api/chat/unread')->assertJson(['unread' => 2]);
-        $this->getJson('/api/chat/conversations')->assertJsonPath('private.0.unread', 2)->assertJsonPath('private.0.name', 'Ayesha Khan');
+        $this->getJson('/api/chat/conversations')->assertJsonPath('batches.0.private.0.unread', 2)->assertJsonPath('batches.0.private.0.name', 'Ayesha Khan');
         $this->getJson("/api/chat/conversations/{$private}/messages");
         $this->getJson('/api/chat/unread')->assertJson(['unread' => 0]);
 
-        // Public posts don't nag students who never joined that room.
-        $public = $this->getJson('/api/chat/conversations')->json('public.conversation_id');
-        $this->postJson("/api/chat/conversations/{$public}/messages", ['body' => 'Welcome'])->assertCreated();
-        $this->actingAs($this->omar->user)->getJson('/api/chat/unread')->assertJson(['unread' => 0]);
+        // A teacher's post reaches everyone in the batch, even before they open the group.
+        $group = $this->getJson('/api/chat/conversations')->json('batches.0.group.conversation_id');
+        $this->postJson("/api/chat/conversations/{$group}/messages", ['body' => 'Welcome'])->assertCreated();
+        $this->actingAs($this->omar->user)->getJson('/api/chat/unread')->assertJson(['unread' => 1]);
+        $this->getJson('/api/chat/conversations')->assertJsonPath('batches.0.group.unread', 1)->assertJsonPath('batches.0.private', null);
     }
 
     public function test_deleting_messages(): void
@@ -89,7 +98,7 @@ class ChatTest extends TestCase
 
         $this->actingAs($this->omar->user)->deleteJson("/api/chat/messages/{$mine}")->assertForbidden();
         $this->actingAs($this->ayesha->user)->deleteJson("/api/chat/messages/{$mine}")->assertOk();
-        // Teachers moderate their public room, not a student's private words.
+        // Teachers moderate their group chats, not a student's private words.
         $this->actingAs($this->teacher->user)->deleteJson("/api/chat/messages/{$other}")->assertOk();
         $this->deleteJson("/api/chat/messages/{$secret}")->assertForbidden();
         $this->getJson("/api/chat/conversations/{$public}/messages")->assertJsonCount(0, 'messages');
@@ -116,5 +125,63 @@ class ChatTest extends TestCase
         auth()->logout();
         $this->getJson('/api/chat/conversations')->assertUnauthorized();
         $this->get('/messages')->assertRedirect('/login');
+        $this->actingAs($this->ayesha->user)->get('/messages')->assertRedirect('/live-classes');
+    }
+
+    public function test_only_students_in_the_batch_can_use_its_messages(): void
+    {
+        $group = $this->openChat($this->ayesha, 'public');
+        $private = $this->openChat($this->ayesha, 'private');
+
+        $outsider = $this->makeStudent('Zara', 'Iqbal');
+        $this->actingAs($outsider->user)->postJson('/api/chat/conversations', ['batch_id' => $this->batch->id, 'type' => 'private'])->assertForbidden();
+        $this->getJson("/api/chat/conversations/{$group}/messages")->assertForbidden();
+        $this->postJson("/api/chat/conversations/{$group}/messages", ['body' => 'x'])->assertForbidden();
+        $this->getJson('/api/chat/conversations')->assertJson(['batches' => []]);
+
+        BatchEnrollment::where('student_id', $this->ayesha->id)->delete();
+        $this->actingAs($this->ayesha->user)->getJson("/api/chat/conversations/{$private}/messages")->assertForbidden();
+    }
+
+    public function test_each_batch_has_its_own_chats(): void
+    {
+        $first = [$this->openChat($this->ayesha, 'public'), $this->openChat($this->ayesha, 'private')];
+
+        $this->batch = Batch::create(['title' => 'Chemistry', 'teacher_id' => $this->teacher->id]);
+        $this->enroll($this->ayesha, $this->batch);
+        $second = [$this->openChat($this->ayesha, 'public'), $this->openChat($this->ayesha, 'private')];
+
+        $this->assertCount(4, array_unique([...$first, ...$second]));
+        $this->getJson('/api/chat/conversations')->assertJsonCount(2, 'batches');
+    }
+
+    public function test_a_new_teacher_takes_over_the_group_but_not_private_chats(): void
+    {
+        $group = $this->openChat($this->ayesha, 'public');
+        $private = $this->openChat($this->ayesha, 'private');
+        $this->postJson("/api/chat/conversations/{$private}/messages", ['body' => 'For Sir Bilal'])->assertCreated();
+
+        $new = $this->makeTeacher('Miss Sana');
+        $this->batch->update(['teacher_id' => $new->id]);
+
+        $this->actingAs($new->user)->getJson("/api/chat/conversations/{$group}/messages")->assertOk()->assertJson(['can_send' => true]);
+        $this->getJson("/api/chat/conversations/{$private}/messages")->assertForbidden();
+
+        $this->actingAs($this->teacher->user)->getJson("/api/chat/conversations/{$group}/messages")->assertForbidden();
+        $this->getJson('/api/chat/conversations')->assertJson(['batches' => []])->assertJsonPath('older.0.conversation_id', $private);
+        $this->getJson("/api/chat/conversations/{$private}/messages")->assertOk()->assertJson(['can_send' => false]);
+        $this->postJson("/api/chat/conversations/{$private}/messages", ['body' => 'x'])->assertForbidden();
+
+        $this->assertNotSame($private, $this->openChat($this->ayesha, 'private'));
+    }
+
+    public function test_chats_from_before_batches_stay_readable_for_the_teacher_only(): void
+    {
+        $old = ChatConversation::create(['type' => 'private', 'room_key' => "private:{$this->teacher->id}:{$this->ayesha->id}", 'teacher_id' => $this->teacher->id, 'student_id' => $this->ayesha->id, 'last_message_at' => now()]);
+        $old->messages()->create(['user_id' => $this->ayesha->user_id, 'body' => 'Old question']);
+
+        $this->actingAs($this->teacher->user)->getJson('/api/chat/conversations')->assertJsonPath('older.0.name', 'Ayesha Khan');
+        $this->getJson("/api/chat/conversations/{$old->id}/messages")->assertOk()->assertJson(['can_send' => false]);
+        $this->actingAs($this->ayesha->user)->getJson("/api/chat/conversations/{$old->id}/messages")->assertForbidden();
     }
 }

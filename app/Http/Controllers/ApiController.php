@@ -215,7 +215,14 @@ class ApiController extends Controller
     public function student_teacher_profile_data($id)
     {
         $teacher = $this->teacherService->getTeacher($id);
-        return response()->json($teacher); 
+        $studentId = auth()->user()->student?->id;
+
+        // Batches the student shares with this teacher, which is where they can chat.
+        $myBatches = $teacher->batches()
+            ->whereHas('enrollments', fn ($q) => $q->where('student_id', $studentId))
+            ->get(['id', 'title'])->map(fn ($batch) => $batch->only('id', 'title'));
+
+        return response()->json($teacher->toArray() + ['my_batches' => $myBatches]);
     }
     public function student_books_data()
     {
@@ -262,6 +269,7 @@ class ApiController extends Controller
 
         return response()->json([
             'enrollments' => $liveClassEnrollments,
+            'batch_enrollments' => $batchEnrollments,
             'live_today' => $liveToday,
             'upcoming_live_classes' => $upcomingLiveClasses,
             'stats' => [
@@ -276,13 +284,14 @@ class ApiController extends Controller
     public function browse_live_classes_data()
     {
         $batches = Batch::with([
-            'teacher:id,name',
+            'teacher:id,name,is_active',
             'curriculumSubject:id,name,code,grade_id',
             'curriculumSubject.grade:id,name,board_id',
             'curriculumSubject.grade.board:id,name',
             'curriculumSubjects',
         ])
             ->whereIn('status', ['active', 'pending'])
+            ->whereHas('teacher', fn ($q) => $q->active())
             ->get();
 
         $grades = $this->gradeService->getGrades();
@@ -304,6 +313,9 @@ class ApiController extends Controller
         $batch = $this->batchService->getBatch($id);
         $liveClasses = $this->liveClassesService->getAuthenticatedStudentLiveClassesByBatchId($batch->id);
         $batch->is_enrolled = $this->batchEnrollmentService->isStudentEnrolled(auth()->user()->student->id, $batch->id);
+
+        // Students already in the batch keep access to what they enrolled in.
+        abort_unless($batch->is_enrolled || $batch->teacher?->isActive(), 404);
 
         return response()->json([
             'batch' => $batch,

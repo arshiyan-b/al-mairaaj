@@ -9,7 +9,7 @@ const MainLayout = ({ user }) => {
       <Header username={user} />
 
       <div className="content-wrapper" style={{ display: 'flex' }}>
-        <main className="max-w-7xl mx-auto px-6 py-6">
+        <main className="min-w-0 max-w-7xl mx-auto px-6 py-6">
           <Outlet />
         </main>
       </div>

@@ -70,6 +70,11 @@ class StudentController extends Controller
     public function live_class_enroll($id)
     {
         $liveClassTitle = $this->liveClassesService->getLiveClassTitle($id);
+
+        if (! $this->liveClassesService->hasActiveTeacher($id)) {
+            return redirect()->back()->with('error', '"' . $liveClassTitle . '" is not open for enrollment right now.');
+        }
+
         $canEnroll = $this->liveClassesService->checkAuthenticatedStudentWalletBalanceForLiveClass($id);
 
         if (!$canEnroll) {
@@ -95,6 +100,8 @@ class StudentController extends Controller
     }
     public function live_classes_batch_enroll($id)
     {
+        abort_unless($this->batchService->getBatch($id)->teacher?->isActive(), 404);
+
         $batchTitle = $this->batchService->getBatchTitle($id);
         $canEnroll = $this->batchService->checkAuthenticatedStudentWalletBalanceForBatch($id);
 

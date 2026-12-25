@@ -10,7 +10,10 @@ const LOGIN_ROUTE = "/login-auth";
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errorMsg, setErrorMsg] = useState("");
+  // ?inactive=1: a teacher whose account was switched off while logged in.
+  const [errorMsg, setErrorMsg] = useState(() =>
+    new URLSearchParams(window.location.search).has("inactive") ? "Your account is inactive. Please contact the academy." : ""
+  );
   const [state, setState] = useState("idle");
   const [stumble, setStumble] = useState(0);
 

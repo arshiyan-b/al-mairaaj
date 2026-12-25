@@ -10,7 +10,7 @@ class BatchEnrollmentService
     {
         return BatchEnrollment::with([
                 'batch:id,title,status,start_date,end_date,total_classes,teacher_id,curriculum_subject_id',
-                'batch.teacher:id,name',
+                'batch.teacher:id,name,is_active',
                 'batch.curriculumSubject:id,name,grade_id',
                 'batch.curriculumSubject.grade:id,name,board_id',
                 'batch.curriculumSubject.grade.board:id,name',
@@ -28,7 +28,7 @@ class BatchEnrollmentService
     {
         return BatchEnrollment::with([
                 'batch:id,title,status,start_date,end_date,total_classes,teacher_id,curriculum_subject_id',
-                'batch.teacher:id,name',
+                'batch.teacher:id,name,is_active',
                 'batch.curriculumSubject:id,name,grade_id',
                 'batch.curriculumSubject.grade:id,name,board_id',
                 'batch.curriculumSubject.grade.board:id,name',

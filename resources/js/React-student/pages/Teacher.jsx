@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { BookOpen, Mail, Phone, MapPin, ArrowLeft, Briefcase, GraduationCap, Globe, Lock } from "lucide-react";
+import { BookOpen, Mail, Phone, MapPin, ArrowLeft, Briefcase, GraduationCap, MessageCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // Flattens allowed_classes into a de-duplicated list of "Board - Grade - Subject" labels
@@ -148,20 +148,17 @@ export default function Teacher() {
             )}
           </div>
 
-          {teacher.user_id && (
+          {teacher.my_batches?.length > 0 && (
             <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <Link
-                to={`/messages?type=private&teacher=${teacher.id}`}
-                className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
-              >
-                <Lock className="h-4 w-4" /> Message privately
-              </Link>
-              <Link
-                to={`/messages?type=public&teacher=${teacher.id}`}
-                className="inline-flex items-center gap-2 rounded-xl border border-teal-700 px-5 py-2.5 text-sm font-semibold text-teal-800 hover:bg-teal-50"
-              >
-                <Globe className="h-4 w-4" /> Public discussion
-              </Link>
+              {teacher.my_batches.map((b) => (
+                <Link
+                  key={b.id}
+                  to={`/live-classes-batch/${b.id}?tab=messages`}
+                  className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
+                >
+                  <MessageCircle className="h-4 w-4 flex-shrink-0" /> Message in {b.title}
+                </Link>
+              ))}
             </div>
           )}
 

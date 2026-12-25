@@ -11,6 +11,7 @@ use App\Models\AllowedClass;
 use App\Models\CurriculumSubject;
 use App\Models\Role;
 use App\Models\User;
+use App\Models\BatchEnrollment;
 use App\Models\Teacher;
 use App\Models\TeacherApplication;
 use App\Models\TeacherDoc;
@@ -159,7 +160,7 @@ class AdminController extends Controller
 
     public function teacher()
     {
-        $teachers = Teacher::with('profile')->get();
+        $teachers = Teacher::with(['profile', 'user:id,email'])->withCount('batches')->orderBy('name')->get();
         return view('admin.teacher.index', compact('teachers'));
     }
     public function teacher_show($id)
@@ -171,6 +172,7 @@ class AdminController extends Controller
             $teacher->load('profile');
         }
 
+        $batches = $teacher->batches()->with('curriculumSubjects')->withCount(['liveClasses', 'enrollments'])->orderByDesc('start_date')->get();
         $classes = AllowedClass::where('teacher_id', $id)->get();
         $curriculumSubjects = CurriculumSubject::all()->keyBy('id');
 
@@ -178,12 +180,25 @@ class AdminController extends Controller
             'teacher' => $teacher,
             'profile' => $teacher->profile,
             'classes' => $classes,
+            'batches' => $batches,
+            'studentCount' => BatchEnrollment::whereIn('batch_id', $batches->modelKeys())->distinct()->count('student_id'),
+            'courseCount' => $teacher->courses()->count(),
             'grades' => $this->grades,
             'subjects' => $this->subjects,
             'curriculumSubjects' => $curriculumSubjects,
         ]);
     }
 
+    /** Show or hide a teacher; an inactive one can't log in either. */
+    public function teacher_update_active(Request $request, Teacher $teacher)
+    {
+        $request->validate(['is_active' => 'required|boolean']);
+        $teacher->update(['is_active' => $request->boolean('is_active')]);
+
+        return back()->with('success', $teacher->is_active
+            ? "{$teacher->name} is active: students can see them, and they can log in."
+            : "{$teacher->name} is inactive: hidden from students, and unable to log in.");
+    }
     public function teacher_update(Request $request, Teacher $teacher)
     {
         $profile = $teacher->profile;
@@ -300,6 +315,18 @@ class AdminController extends Controller
     public function teacher_create_user(Request $request, $id)
     {
         $teacher = Teacher::findOrFail($id);
+
+        $validator = validator($request->all(), [
+            'email' => 'required|email|max:255|unique:users,email',
+            'password' => 'required|string|min:8',
+        ], [
+            'email.unique' => 'Another account already uses that email.',
+        ]);
+
+        if ($teacher->user_id || $validator->fails()) {
+            return back()->with('error', $validator->errors()->first() ?: "{$teacher->name} already has a login.");
+        }
+
         $teacherRole = Role::where('slug', 'teacher')->firstOrFail();
 
         $user = new User();

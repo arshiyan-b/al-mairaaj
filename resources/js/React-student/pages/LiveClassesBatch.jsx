@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate, useSearchParams } from "react-router-dom";
+import BatchChat from "../components/BatchChat";
 import ClassList from "../components/ClassList";
+import { chatRequest } from "@/lib/chat";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +20,7 @@ import {
   Video,
   X,
   Loader2,
+  MessageCircle,
   PlayCircle,
 } from "lucide-react";
 
@@ -42,6 +45,10 @@ const LiveClassesBatch = () => {
   const { id } = useParams();
   const navigate = useNavigate();
 
+  // ?tab=messages, so other pages can link straight to the chat.
+  const [params, setParams] = useSearchParams();
+  const [unread, setUnread] = useState(0);
+
   const [batch, setBatch] = useState(null);
   const [liveClasses, setLiveClasses] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -65,6 +72,19 @@ const LiveClassesBatch = () => {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [id]);
+
+  // The chat keeps this up to date itself once it is open.
+  const isEnrolled = Boolean(batch?.is_enrolled);
+  const showMessages = isEnrolled && params.get("tab") === "messages";
+  useEffect(() => {
+    if (!isEnrolled || showMessages) return;
+    chatRequest("/conversations")
+      .then(({ batches }) => {
+        const mine = batches.find((b) => b.batch_id === batch.id);
+        setUnread((mine?.group?.unread || 0) + (mine?.private?.unread || 0));
+      })
+      .catch(() => {});
+  }, [isEnrolled, showMessages, batch?.id]);
 
   const getMinutesUntilStart = (classDate, startTime) => {
     const target = new Date(`${classDate}T${startTime}`);
@@ -175,6 +195,8 @@ const LiveClassesBatch = () => {
     );
   }
 
+  // An inactive teacher takes no new enrollments; what a student already has stays open.
+  const teacherActive = Boolean(batch.teacher) && batch.teacher.is_active !== false;
 
   return (
     <div className="min-h-screen bg-[#F7F6F2] px-4 py-6 dark:bg-[#0F1120] md:px-8 md:py-10">
@@ -241,14 +263,18 @@ const LiveClassesBatch = () => {
                     <GraduationCap className="h-3.5 w-3.5" /> Teacher
                   </p>
 
-                  <Link
-                    to={`/teacher/${batch.teacher?.id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-1 inline-block font-medium text-blue-600 hover:text-blue-800 hover:underline"
-                  >
-                    {batch.teacher?.name ?? "—"}
-                  </Link>
+                  {teacherActive ? (
+                    <Link
+                      to={`/teacher/${batch.teacher.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-block font-medium text-blue-600 hover:text-blue-800 hover:underline"
+                    >
+                      {batch.teacher.name}
+                    </Link>
+                  ) : (
+                    <p className="mt-1 font-medium text-gray-700">{batch.teacher?.name ?? "—"}</p>
+                  )}
                 </div>
 
                 <div>
@@ -273,7 +299,42 @@ const LiveClassesBatch = () => {
           </Card>
         </motion.div>
 
-        {/* Live classes schedule */}
+        {isEnrolled && (
+          <div className="mt-8 flex gap-1 border-b border-gray-200" role="tablist" aria-label="Batch sections">
+            {[
+              { key: "classes", label: "Classes", icon: CalendarDays },
+              { key: "messages", label: "Messages", icon: MessageCircle },
+            ].map(({ key, label, icon: Icon }) => {
+              const selected = showMessages === (key === "messages");
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setParams(key === "messages" ? { tab: key } : {}, { replace: true })}
+                  className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium ${
+                    selected ? "border-teal-700 text-teal-800" : "border-transparent text-gray-500 hover:text-gray-800"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" /> {label}
+                  {key === "messages" && unread > 0 && (
+                    <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">
+                      {unread > 99 ? "99+" : unread}
+                      <span className="sr-only"> unread</span>
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {showMessages ? (
+          <div className="mt-6">
+            <BatchChat batchId={batch.id} onUnread={setUnread} />
+          </div>
+        ) : (
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
@@ -308,7 +369,7 @@ const LiveClassesBatch = () => {
 
                 const ended = isClassEnded(c.class_date, c.end_time);
                 const isEnrolling = enrollingId === c.id;
-                const showEnrollButton = !c.is_enrolled && !enrollmentClosed;
+                const showEnrollButton = teacherActive && !c.is_enrolled && !enrollmentClosed;
 
                 return (
                   <Card key={c.id} className={`rounded-xl shadow-sm ${isLive ? "border-l-4 border-amber-500" : ""}`}>
@@ -384,7 +445,7 @@ const LiveClassesBatch = () => {
                                 <Video className="mr-2 h-3.5 w-3.5" /> Join
                               </Button>
                             )
-                          ) : enrollmentClosed ? (
+                          ) : enrollmentClosed || !teacherActive ? (
                             // Not enrolled + more than 10 min past start -> can no longer enroll
                             <Button size="sm" variant="outline" disabled>
                               Enrollment Closed
@@ -414,6 +475,7 @@ const LiveClassesBatch = () => {
             </div>
           )}
         </motion.div>
+        )}
       </div>
 
       {/* Small modal shown when an enrolled student clicks Join too early or after the class has ended */}

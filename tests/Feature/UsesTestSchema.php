@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Batch;
+use App\Models\BatchEnrollment;
 use App\Models\Board;
 use App\Models\CurriculumSubject;
 use App\Models\Grade;
@@ -69,29 +71,45 @@ trait UsesTestSchema
             $t->unsignedBigInteger('application_id')->nullable();
             $t->unsignedBigInteger('user_id')->nullable();
             $t->string('status')->default('active');
+            $t->boolean('user_created')->default(false);
+            $t->boolean('can_create_courses')->default(false);
             $t->timestamps();
         });
         Schema::create('teacher_profiles', function (Blueprint $t) {
             $t->id();
             $t->unsignedBigInteger('teacher_id');
-            $t->string('picture')->nullable();
+            foreach (['name', 'cnic', 'gender', 'city', 'phone_number', 'whatsapp_number', 'email', 'address', 'highest_degree', 'field_of_study', 'university', 'experience', 'resume', 'picture'] as $c) {
+                $t->string($c)->nullable();
+            }
             $t->timestamps();
         });
-        Schema::create('teacher_applications', fn (Blueprint $t) => $t->id());
+        Schema::create('teacher_applications', function (Blueprint $t) {
+            $t->id();
+            foreach (['name', 'status', 'agree', 'preferred_grades', 'preferred_subjects', 'preferred_timings'] as $c) {
+                $t->string($c)->nullable();
+            }
+            $t->timestamps();
+        });
         Schema::create('teacher_docs', function (Blueprint $t) {
             $t->id();
             $t->unsignedBigInteger('application_id');
+            $t->string('type')->nullable();
+            $t->string('file_path')->nullable();
         });
         Schema::create('allowed_classes', function (Blueprint $t) {
             $t->id();
             $t->unsignedBigInteger('teacher_id');
+            $t->unsignedBigInteger('grade_id')->nullable();
             $t->json('curriculum_subject_ids')->nullable();
         });
+
+        // A teacher from before names were tidied and could be switched off.
+        DB::table('teachers')->insert(['name' => 'AHMED  raza']);
 
         // A student from before referral codes existed.
         DB::table('students')->insert(['first_name' => 'Early', 'last_name' => 'Bird', 'email' => 'early@example.test', 'otp_verified' => 1]);
 
-        foreach (['2026_12_24_000000_add_referral_codes_to_students', '2026_12_24_000001_create_chat_tables'] as $file) {
+        foreach (['2026_12_24_000000_add_referral_codes_to_students', '2026_12_24_000001_create_chat_tables', '2026_12_25_100000_add_is_active_and_tidy_names_of_teachers'] as $file) {
             (require database_path("migrations/{$file}.php"))->up();
         }
 
@@ -165,6 +183,12 @@ trait UsesTestSchema
             $t->timestamps();
         });
         (require database_path('migrations/2026_12_25_000000_create_class_recordings_table.php'))->up();
+        (require database_path('migrations/2026_12_25_100001_move_chat_into_batches.php'))->up();
+    }
+
+    protected function enroll(Student $student, Batch $batch): void
+    {
+        BatchEnrollment::create(['batch_id' => $batch->id, 'student_id' => $student->id, 'payment_status' => 'paid', 'status' => 'active']);
     }
 
     protected function makeSubject(string $board, string $grade, string $code): CurriculumSubject

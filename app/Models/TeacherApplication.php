@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\PersonName;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
 class TeacherApplication extends Model
@@ -38,6 +40,12 @@ class TeacherApplication extends Model
         'created_at',
         'updated_at',
     ];
+
+    /** Always stored as "Ahmed Ali", however it was typed. */
+    protected function name(): Attribute
+    {
+        return Attribute::set(fn ($value) => PersonName::format($value));
+    }
 
     public function getPreferredGradesListAttribute()
     {

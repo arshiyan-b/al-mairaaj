@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\PersonName;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Facades\Storage;
@@ -16,10 +18,12 @@ class Teacher extends Model
         'user_id',
         'status',
         'can_create_courses',
+        'is_active',
     ];
 
     protected $casts = [
         'can_create_courses' => 'boolean',
+        'is_active' => 'boolean',
     ];
 
     protected $hidden = [
@@ -31,6 +35,38 @@ class Teacher extends Model
     protected $appends = [
         'picture_url',
     ];
+
+    protected static function booted(): void
+    {
+        // The login account carries its own copy of the name.
+        static::saved(function (self $teacher) {
+            if ($teacher->wasChanged('name')) {
+                $teacher->user?->update(['name' => $teacher->name]);
+            }
+        });
+    }
+
+    /** Always stored as "Ahmed Ali", however it was typed. */
+    protected function name(): Attribute
+    {
+        return Attribute::set(fn ($value) => PersonName::format($value));
+    }
+
+    /** Shown to students and able to log in. Separate from being approved. */
+    public function isActive(): bool
+    {
+        return $this->is_active !== false;
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
+    public function batches()
+    {
+        return $this->hasMany(Batch::class);
+    }
 
     public function user()
     {

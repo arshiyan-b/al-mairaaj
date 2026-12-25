@@ -5,150 +5,209 @@
 @include('scripts.disable_submit_button')
 @section('content')
 
+    @php
+        $application = $teacher->application;
+        $active = $teacher->isActive();
+        $whatsapp = preg_replace('/\D/', '', (string) $profile->whatsapp_number);
+        $whatsapp = str_starts_with($whatsapp, '0') ? '92'.substr($whatsapp, 1) : $whatsapp; // local numbers
+        $details = [
+            'Personal' => [
+                'CNIC' => $profile->cnic,
+                'Gender' => ucfirst($profile->gender),
+                'City' => $profile->city,
+                'Address' => $profile->address,
+            ],
+            'Education and experience' => [
+                'Highest degree' => $profile->highest_degree,
+                'Field of study' => $profile->field_of_study,
+                'University' => $profile->university,
+                'Experience' => $profile->experience,
+            ],
+        ];
+    @endphp
+
     <div class="container">
         @include('admin.layout.alerts')
-        <div class="card shadow">
-            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
-                <h4 class="mb-0">Teacher Details</h4>
-                <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#editTeacherModal">
-                    <i class="bi bi-pencil me-1"></i> Edit
-                </button>
-            </div>
+
+        <div class="card teacher-head">
             <div class="card-body">
-                <dl class="row">
-                    <dt class="col-sm-3">Name</dt>
-                    <dd class="col-sm-9">{{ $teacher->name }}</dd>
-
-                    <dt class="col-sm-3">CNIC</dt>
-                    <dd class="col-sm-9">{{ $profile->cnic }}</dd>
-
-                    <dt class="col-sm-3">Gender</dt>
-                    <dd class="col-sm-9">{{ ucfirst($profile->gender) }}</dd>
-
-                    <dt class="col-sm-3">Phone</dt>
-                    <dd class="col-sm-9">{{ $profile->phone_number }}</dd>
-
-                    <dt class="col-sm-3">WhatsApp</dt>
-                    <dd class="col-sm-9">{{ $profile->whatsapp_number }}</dd>
-
-                    <dt class="col-sm-3">Email</dt>
-                    <dd class="col-sm-9">{{ $profile->email }}</dd>
-
-                    <dt class="col-sm-3">City</dt>
-                    <dd class="col-sm-9">{{ $profile->city }}</dd>
-
-                    <dt class="col-sm-3">Address</dt>
-                    <dd class="col-sm-9">{{ $profile->address }}</dd>
-
-                    <dt class="col-sm-3">Highest Degree</dt>
-                    <dd class="col-sm-9">{{ $profile->highest_degree }}</dd>
-
-                    <dt class="col-sm-3">Field of Study</dt>
-                    <dd class="col-sm-9">{{ $profile->field_of_study }}</dd>
-
-                    <dt class="col-sm-3">University</dt>
-                    <dd class="col-sm-9">{{ $profile->university }}</dd>
-
-                    <dt class="col-sm-3">Experience</dt>
-                    <dd class="col-sm-9">{{ $profile->experience }}</dd>
-
-                    <dt class="col-sm-3">Preferred Grades</dt>
-                    <dd class="col-sm-9">
-                        @forelse($teacher->application->preferred_grades_list as $grade)
-                            <span class="badge bg-primary">
-                                {{ $grade->board->name }} - {{ $grade->name }}
-                            </span>
-                        @empty
-                            <span class="text-muted">No preferred grades selected.</span>
-                        @endforelse
-                    </dd>
-
-                    <dt class="col-sm-3">Preferred Subjects</dt>
-                    <dd class="col-sm-9">
-                        @forelse($teacher->application->preferred_subjects_list as $subject)
-                            <span class="badge bg-success">{{ $subject->name }}</span>
-                        @empty
-                            <span class="text-muted">No preferred subjects selected.</span>
-                        @endforelse
-                    </dd>
-
-                    <dt class="col-sm-3">Documents</dt>
-                    <dd class="col-sm-9">
-                        @if ($profile->resume_url)
-                            <span class="badge bg-info">Resume</span>
-                            <a href="{{ $profile->resume_url }}" target="_blank"
-                                class="btn btn-sm btn-outline-primary">View</a><br>
+                @include('admin.teacher.photo', ['class' => 'avatar-xl'])
+                <div class="who">
+                    <h1>{{ $teacher->name }}</h1>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="badge bg-{{ $active ? 'success' : 'secondary' }}">{{ $active ? 'Active' : 'Inactive' }}</span>
+                        @if ($application)
+                            <span class="badge bg-info">Application {{ $application->status }}</span>
                         @endif
+                        <span class="badge bg-{{ $teacher->user_id ? 'info' : 'warning' }}">{{ $teacher->user_id ? 'Has a login' : 'No login yet' }}</span>
+                    </div>
+                    <div class="contact">
+                        <a href="mailto:{{ $profile->email }}"><i class="bi bi-envelope"></i> {{ $profile->email }}</a>
+                        <a href="tel:{{ $profile->phone_number }}"><i class="bi bi-telephone"></i> {{ $profile->phone_number }}</a>
+                        <a href="https://wa.me/{{ $whatsapp }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> {{ $profile->whatsapp_number }}</a>
+                    </div>
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#editTeacherModal">
+                        <i class="bi bi-pencil me-1"></i> Edit
+                    </button>
+                    @include('admin.teacher.active_button')
+                </div>
+            </div>
+            <p class="state">
+                {{ $active
+                    ? 'Students can see this teacher and enroll in their batches.'.($teacher->user_id ? ' The teacher can log in.' : '')
+                    : 'Hidden from students, closed to new enrollments, and unable to log in. Students already enrolled keep their batches and recordings.' }}
+            </p>
+        </div>
 
-                        @if ($profile->picture_url)
-                            <span class="badge bg-info">Picture</span>
-                            <a href="{{ $profile->picture_url }}" target="_blank"
-                                class="btn btn-sm btn-outline-primary">View</a><br>
-                        @endif
+        <div class="stats my-4">
+            <div class="stat"><span class="label">Batches <i class="bi bi-collection"></i></span><span class="value">{{ $batches->count() }}</span></div>
+            <div class="stat"><span class="label">Students in batches <i class="bi bi-people"></i></span><span class="value">{{ $studentCount }}</span></div>
+            <div class="stat"><span class="label">Live classes <i class="bi bi-broadcast"></i></span><span class="value">{{ $batches->sum('live_classes_count') }}</span></div>
+            <div class="stat"><span class="label">Recorded courses <i class="bi bi-camera-video"></i></span><span class="value">{{ $courseCount }}</span></div>
+        </div>
 
-                        @if (!$profile->resume_url && !$profile->picture_url)
-                            <span class="text-muted">No documents uploaded</span>
-                        @endif
-                    </dd>
-
-                    <dt class="col-sm-3">Agreed to Terms</dt>
-                    <dd class="col-sm-9">{{ ucfirst($teacher->application->agree) }}</dd>
-
-                    <dt class="col-sm-3">Recorded Courses</dt>
-                    <dd class="col-sm-9">
-                        <form method="POST" action="{{ route('admin.teacher.course_permission.update', $teacher->id) }}" class="d-flex align-items-center gap-2">
-                            @csrf
-                            @method('PUT')
-                            <input type="hidden" name="can_create_courses" value="0">
-                            <div class="form-check form-switch mb-0">
-                                <input class="form-check-input" type="checkbox" role="switch" id="canCreateCourses"
-                                    name="can_create_courses" value="1" {{ $teacher->can_create_courses ? 'checked' : '' }}
-                                    onchange="this.form.submit()">
-                                <label class="form-check-label" for="canCreateCourses">
-                                    {{ $teacher->can_create_courses ? 'Can create courses and upload lectures' : 'Not allowed to create courses' }}
-                                </label>
-                            </div>
-                        </form>
-                    </dd>
-                </dl>
-                <hr>
-
-                <h5 class="mt-4">Assigned Classes</h5>
-
-                @if($classes->isEmpty())
-                    <p class="text-muted">No classes assigned yet.</p>
-                @else
-                    @foreach ($classes as $class)
-                        <div class="border rounded p-3 mb-3">
-                            <p><strong>Board:</strong> {{ $class->grade->board->name }}</p>
-                            <p><strong>Grade:</strong> <span class="badge bg-primary">{{ $class->grade->name }}</span></p>
-
-                            <p>
-                                <p>
-                                    <strong>Subjects:</strong>
+        <div class="row g-4">
+            <div class="col-xl-7">
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h2>Classes this teacher can teach</h2>
+                        <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#createTeacherClass">Assign classes</button>
+                    </div>
+                    @forelse ($classes as $class)
+                        <div class="line-item">
+                            <div>
+                                <strong>{{ $class->grade?->board?->name }} - {{ $class->grade?->name }}</strong>
+                                <div class="d-flex flex-wrap gap-1 mt-2">
                                     @forelse ($class->curriculum_subjects as $subject)
-                                        <span class="badge bg-success">{{ $subject->name }}</span>
+                                        <span class="badge bg-info">{{ $subject->code }} {{ $subject->name }}</span>
                                     @empty
                                         <span class="text-muted">No subjects assigned</span>
                                     @endforelse
-                                </p>
-                            </p>
-
+                                </div>
+                            </div>
                             <form action="{{ route('admin.teacher.class.destroy', $class->id) }}" method="POST"
-                                onsubmit="return confirm('Are you sure you want to delete this class?');"
-                                style="display:inline-block;">
+                                onsubmit="return confirm('Remove these classes from this teacher?');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
                             </form>
                         </div>
-                    @endforeach
+                    @empty
+                        <div class="card-body text-muted">No classes assigned yet. Assign one so this teacher can be given a batch.</div>
+                    @endforelse
+                </div>
 
-                @endif
-                <button class="btn btn-dark" data-bs-toggle="modal" data-bs-target="#createTeacherClass">Assign
-                    Classes</button>
+                <div class="card">
+                    <div class="card-header"><h2>Batches</h2></div>
+                    @forelse ($batches as $batch)
+                        @php $main = $batch->curriculumSubjects->first()?->grade; @endphp
+                        <div class="line-item">
+                            <div>
+                                <strong>{{ $batch->title }}</strong>
+                                <div class="small text-muted">
+                                    {{ $batch->curriculumSubjects->map->class_name->join(', ') }}<br>
+                                    {{ $batch->date_range }}<br>
+                                    {{ $batch->enrollments_count }} {{ str('student')->plural($batch->enrollments_count) }}, {{ $batch->live_classes_count }} live {{ str('class')->plural($batch->live_classes_count) }}
+                                </div>
+                            </div>
+                            @if ($main?->board)
+                                <a class="btn btn-sm btn-secondary" href="{{ route('admin.live_class_batches.show', [$main->board->slug, $main->slug, $batch->id]) }}">Open</a>
+                            @endif
+                        </div>
+                    @empty
+                        <div class="card-body text-muted">This teacher has no batches yet.</div>
+                    @endforelse
+                </div>
+            </div>
+
+            <div class="col-xl-5">
+                <div class="card mb-4">
+                    <div class="card-header"><h2>Account</h2></div>
+                    <div class="line-item">
+                        <div>
+                            <strong>Login</strong>
+                            <div class="small text-muted">{{ $teacher->user?->email ?? 'This teacher has no login yet.' }}</div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-toggle="modal"
+                            data-bs-target="#{{ $teacher->user_id ? 'resetPasswordModal' : 'createUserModal' }}{{ $teacher->id }}">
+                            {{ $teacher->user_id ? 'Reset password' : 'Create login' }}
+                        </button>
+                    </div>
+                    <form method="POST" action="{{ route('admin.teacher.course_permission.update', $teacher->id) }}" class="line-item">
+                        @csrf
+                        @method('PUT')
+                        <label for="canCreateCourses">
+                            <strong>Recorded courses</strong>
+                            <span class="d-block small text-muted">Can create courses and upload lectures</span>
+                        </label>
+                        <div class="form-check form-switch mb-0">
+                            <input type="hidden" name="can_create_courses" value="0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="canCreateCourses"
+                                name="can_create_courses" value="1" @checked($teacher->can_create_courses)
+                                onchange="this.form.submit()">
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card mb-4">
+                    @foreach ($details as $heading => $rows)
+                        <div class="card-header"><h2>{{ $heading }}</h2></div>
+                        <div class="card-body">
+                            <dl class="facts">
+                                @foreach ($rows as $label => $value)
+                                    <dt>{{ $label }}</dt>
+                                    <dd>{{ $value ?: '-' }}</dd>
+                                @endforeach
+                            </dl>
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><h2>From the application</h2></div>
+                    <div class="card-body">
+                        <dl class="facts">
+                            <dt>Preferred grades</dt>
+                            <dd class="d-flex flex-wrap align-items-start gap-1">
+                                @forelse ($application?->preferred_grades_list ?? [] as $grade)
+                                    <span class="badge bg-secondary">{{ $grade->board?->name }} - {{ $grade->name }}</span>
+                                @empty
+                                    -
+                                @endforelse
+                            </dd>
+                            <dt>Preferred subjects</dt>
+                            <dd class="d-flex flex-wrap align-items-start gap-1">
+                                @forelse ($application?->preferred_subjects_list ?? [] as $subject)
+                                    <span class="badge bg-secondary">{{ $subject->name }}</span>
+                                @empty
+                                    -
+                                @endforelse
+                            </dd>
+                            <dt>Preferred timings</dt>
+                            <dd>{{ implode(', ', $application?->preferred_timing_list ?? []) ?: '-' }}</dd>
+                            <dt>Agreed to terms</dt>
+                            <dd>{{ ucfirst($application?->agree ?? '-') }}</dd>
+                            <dt>Documents</dt>
+                            <dd class="d-flex flex-wrap align-items-start gap-2">
+                                @if ($profile->resume_url)
+                                    <a href="{{ $profile->resume_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-secondary"><i class="bi bi-file-earmark-text me-1"></i> Resume</a>
+                                @endif
+                                @if ($profile->picture_url)
+                                    <a href="{{ $profile->picture_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-secondary"><i class="bi bi-image me-1"></i> Picture</a>
+                                @endif
+                                @if (! $profile->resume_url && ! $profile->picture_url)
+                                    -
+                                @endif
+                            </dd>
+                        </dl>
+                    </div>
+                </div>
             </div>
         </div>
+
+        @include('admin.teacher.login_modals')
 
         <div class="modal fade" id="editTeacherModal" tabindex="-1" aria-labelledby="editTeacherModalLabel" aria-hidden="true">
             <div class="modal-dialog modal-lg">
@@ -294,7 +353,7 @@
 
                         <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                            <button type="submit" class="btn btn-warning">Save Changes</button>
+                            <button type="submit" class="btn btn-primary">Save changes</button>
                         </div>
 
                     </form>
@@ -307,7 +366,7 @@
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="createTeacherClassLabel">Allow teacher classes </h5>
+                        <h5 class="modal-title" id="createTeacherClassLabel">Assign classes</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     
@@ -337,7 +396,7 @@
                             </div>
                         </div>
                         <div class="modal-footer">
-                            <button type="submit" class="btn btn-dark">Submit</button>
+                            <button type="submit" class="btn btn-primary">Assign</button>
                         </div>
                     </form>
                 </div>
@@ -389,4 +448,12 @@
         });
     </script>
 
+    {{-- A failed edit reopens the dialog, where its messages are --}}
+    @if ($errors->hasAny(['name', 'cnic', 'gender', 'phone_number', 'whatsapp_number', 'email', 'city', 'address', 'highest_degree', 'field_of_study', 'university', 'experience', 'resume', 'picture']))
+        @push('scripts')
+            <script>
+                bootstrap.Modal.getOrCreateInstance('#editTeacherModal').show();
+            </script>
+        @endpush
+    @endif
 @endsection

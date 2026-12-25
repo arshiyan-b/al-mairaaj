@@ -449,6 +449,17 @@ class LoginController extends Controller
 
             $user = Auth::user();
 
+            if ($user->role?->slug === 'teacher' && $user->teacher && ! $user->teacher->isActive()) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Your account is inactive. Please contact the academy.',
+                ], 403);
+            }
+
             if ($user->role->slug === 'student') {
                 // Enforce a single active session per student: deleting every
                 // other session row for this user invalidates them - the

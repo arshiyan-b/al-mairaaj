@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, Calendar, Plus, Video, X, ChevronRight } from "lucide-react";
+import { ArrowLeft, Calendar, Plus, Video, X, ChevronRight, MessageCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import ClassList from "@/components/ClassList";
@@ -155,12 +155,20 @@ export default function LiveClassesBatch() {
 
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-lg font-semibold text-gray-800">Live Classes</h2>
-            <button
-              onClick={openAddModal}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 text-white text-sm font-medium px-3.5 py-2 hover:bg-teal-800 transition-colors"
-            >
-              <Plus className="h-4 w-4" /> Add Live Class
-            </button>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Link
+                to={`/teacher/messages?batch=${batch.id}`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+              >
+                <MessageCircle className="h-4 w-4" /> Messages
+              </Link>
+              <button
+                onClick={openAddModal}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 text-white text-sm font-medium px-3.5 py-2 hover:bg-teal-800 transition-colors"
+              >
+                <Plus className="h-4 w-4" /> Add Live Class
+              </button>
+            </div>
           </div>
 
           {(!batch.live_classes || batch.live_classes.length === 0) && (

@@ -22,7 +22,7 @@ class BatchCsv
     public function __construct(private Grade $grade)
     {
         $this->subjects = CurriculumSubject::with('grade.board')->get()->filter(fn ($s) => $s->grade?->board);
-        $this->teachers = Teacher::with(['allowed_classes', 'user:id,email'])->whereHas('allowed_classes')->orderBy('name')->get();
+        $this->teachers = Teacher::active()->with(['allowed_classes', 'user:id,email'])->whereHas('allowed_classes')->orderBy('name')->get();
     }
 
     /**
@@ -194,7 +194,7 @@ class BatchCsv
         }
 
         $errors[] = $matches->isEmpty()
-            ? "No teacher called \"{$text}\" has any classes assigned."
+            ? "No active teacher called \"{$text}\" has any classes assigned."
             : "There is more than one teacher called \"{$text}\". Use the teacher's email address instead.";
 
         return null;

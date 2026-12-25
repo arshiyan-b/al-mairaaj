@@ -78,6 +78,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/admin/teachers', [AdminController::class, 'teacher'])->name('admin.teacher.index');
     Route::get('/admin/teachers/{teacher}', [AdminController::class, 'teacher_show'])->name('admin.teachers.show');
     Route::put('/admin/teacher/{teacher}/update', [AdminController::class, 'teacher_update'])->name('admin.teacher.update');
+    Route::put('/admin/teacher/{teacher}/active', [AdminController::class, 'teacher_update_active'])->name('admin.teacher.active');
     Route::post('admin/teacher/{id}/assign-subjects', [AdminController::class, 'teacher_assign_subjects'])->name('admin.teacher.assign.subjects');
     Route::delete('admin/teacher/{id}/class-destroy', [AdminController::class, 'teacher_class_destroy'])->name('admin.teacher.class.destroy');
     Route::post('/admin/teacher/{id}/create-user', [AdminController::class, 'teacher_create_user'])->name('admin.teacher.create.user');
@@ -222,8 +223,8 @@ Route::middleware(['auth', 'role:student'])->group(function () {
     Route::get('/profile', [StudentController::class, 'profile'])->name('student.profile');
     Route::post('/profile-update', [StudentController::class, 'profile_update'])->name('student.profile.update');
 
-    // chat with teachers
-    Route::get('/messages', [ChatController::class, 'studentPage'])->name('student.messages');
+    // Messages are part of each batch now; old links land on the class list.
+    Route::redirect('/messages', '/live-classes')->name('student.messages');
 
     // Wallet
     Route::get('/wallet', [StudentController::class, 'wallet'])->name('student.wallet');

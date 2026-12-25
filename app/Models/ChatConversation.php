@@ -12,6 +12,7 @@ class ChatConversation extends Model
     protected $fillable = [
         'type',
         'room_key',
+        'batch_id',
         'teacher_id',
         'student_id',
         'last_message_at',
@@ -20,6 +21,11 @@ class ChatConversation extends Model
     protected $casts = [
         'last_message_at' => 'datetime',
     ];
+
+    public function batch()
+    {
+        return $this->belongsTo(Batch::class);
+    }
 
     public function teacher()
     {

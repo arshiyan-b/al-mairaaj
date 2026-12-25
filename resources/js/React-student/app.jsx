@@ -26,7 +26,6 @@ const PastPapers = lazy(() => import("./pages/PastPapers"));
 const Teachers = lazy(() => import("./pages/Teachers"));
 const Teacher = lazy(() => import("./pages/Teacher"));
 const Profile = lazy(() => import("./pages/Profile"));
-const Messages = lazy(() => import("./pages/Messages"));
 const Chatbot = lazy(() => import("./pages/Chatbot"));
 const Login = lazy(() => import("./pages/Login"));
 const Otp = lazy(() => import("./pages/Otp"));
@@ -93,7 +92,6 @@ function App() {
             <Route path="teachers" element={<Teachers />} />
             <Route path="teacher/:id" element={<Teacher />} />
             <Route path="profile" element={<Profile user={userData} />} />
-            <Route path="messages" element={<Messages />} />
             <Route path="wallet" element={<Wallet user={userData} />} />
             <Route path="top-up" element={<Topup user={userData} />} />
             <Route path="withdraw" element={<Withdraw user={userData} />} />

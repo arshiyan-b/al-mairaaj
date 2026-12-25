@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\PersonName;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Facades\Storage;
@@ -37,6 +39,12 @@ class TeacherProfile extends Model
         'resume_url',
         'picture_url',
     ];
+
+    /** Always stored as "Ahmed Ali", however it was typed. */
+    protected function name(): Attribute
+    {
+        return Attribute::set(fn ($value) => PersonName::format($value));
+    }
 
     public function teacher()
     {

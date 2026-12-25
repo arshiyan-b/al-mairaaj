@@ -2,20 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Batch;
 use App\Models\ChatConversation;
 use App\Models\ChatMessage;
-use App\Models\Teacher;
 use App\Services\ChatService;
 use Illuminate\Http\Request;
 
 class ChatController extends Controller
 {
     public function __construct(protected ChatService $chat) {}
-
-    public function studentPage()
-    {
-        return view('student.chat.index');
-    }
 
     public function teacherPage()
     {
@@ -32,24 +27,26 @@ class ChatController extends Controller
 
         abort_unless($user->role?->slug === 'student' && $user->student, 403);
 
-        return response()->json(['teachers' => $this->chat->studentList($user)]);
+        return response()->json(['batches' => $this->chat->studentList($user)]);
     }
 
-    /** Student opens a teacher's public room or their own private chat. */
+    /** Student opens a batch's group chat, or their private chat with its teacher. */
     public function open(Request $request)
     {
         $data = $request->validate([
-            'teacher_id' => 'required|integer',
+            'batch_id' => 'required|integer',
             'type' => 'required|in:public,private',
         ]);
 
         $user = $request->user();
         abort_unless($user->role?->slug === 'student' && $user->student, 403);
 
-        $teacher = Teacher::whereNotNull('user_id')->findOrFail($data['teacher_id']);
-        $conversation = $this->chat->open($teacher, $data['type'], $user->student);
+        $batch = Batch::findOrFail($data['batch_id']);
+        abort_unless($this->chat->isEnrolled($user->student, $batch->id), 403, 'Enroll in this batch to use its messages.');
 
-        return response()->json(['conversation_id' => $conversation->id]);
+        return response()->json([
+            'conversation_id' => $this->chat->open($batch, $data['type'], $user->student)->id,
+        ]);
     }
 
     public function messages(Request $request, ChatConversation $conversation)
@@ -70,6 +67,7 @@ class ChatController extends Controller
     public function send(Request $request, ChatConversation $conversation)
     {
         $this->authorizeAccess($request, $conversation);
+        abort_unless($this->chat->canSend($request->user(), $conversation), 403, 'This chat can only be read now.');
         $data = $request->validate(['body' => 'required|string|max:2000']);
 
         $message = $this->chat->send($request->user(), $conversation, $data['body']);
