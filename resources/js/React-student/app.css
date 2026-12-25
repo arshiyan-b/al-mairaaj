@@ -103,3 +103,24 @@
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
 }
+
+/*
+ * Keep the header still. The scrollbar always has its place, so the centered
+ * header doesn't move when a click makes a page longer or shorter, or when a
+ * menu locks scrolling (which would otherwise add a margin instead).
+ */
+html {
+  overflow-y: scroll;
+}
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
+}
+
+/* iPhones zoom the whole page into any field with text under 16px. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
