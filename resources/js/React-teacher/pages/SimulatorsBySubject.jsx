@@ -71,8 +71,17 @@ export default function SimulatorsBySubject() {
           {data.simulators.map((sim) => {
             const CardInner = (
               <Card className="hover:shadow-md hover:border-teal-600 transition-all h-full overflow-hidden">
-                <div className="h-28 bg-gradient-to-r from-indigo-50 to-teal-50 flex items-center justify-center">
+                <div className="relative aspect-video bg-teal-50 flex items-center justify-center">
                   <FlaskConical className="h-8 w-8 text-teal-700" />
+                  {sim.thumbnail && (
+                    <img
+                      src={sim.thumbnail}
+                      alt=""
+                      loading="lazy"
+                      className="absolute inset-0 h-full w-full object-cover"
+                      onError={(e) => { e.currentTarget.style.display = "none"; }}
+                    />
+                  )}
                 </div>
                 <CardContent className="p-4">
                   <div className="font-semibold text-gray-800">{sim.title}</div>
