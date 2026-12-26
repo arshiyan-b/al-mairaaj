@@ -53,6 +53,21 @@ class ReferralService
         return $this->isAcademyCode($code) || $this->findReferrer($code) !== null;
     }
 
+    /** Whether a student's code has already earned them every reward they can get. */
+    public function isUsedUp(string $code): bool
+    {
+        $referrer = $this->isAcademyCode($code) ? null : $this->findReferrer($code);
+
+        return $referrer !== null && $this->limitReached($referrer, ReferralSetting::current());
+    }
+
+    /** With a limit of 0 there are no rewards to use up, so codes keep working. */
+    private function limitReached(Student $referrer, ReferralSetting $settings): bool
+    {
+        return $settings->max_rewards > 0
+            && ReferralReward::where('referrer_id', $referrer->id)->count() >= $settings->max_rewards;
+    }
+
     /**
      * The student's own code, created on the spot for anyone who somehow
      * doesn't have one yet.
@@ -133,11 +148,10 @@ class ReferralService
         MailLater::to($reward->referrer->email, new ReferralRewardAdded($reward, $balance, $left));
     }
 
-    /** Friends who joined before rewards launched only count if the admin says so. */
+    /** Friends who joined before rewards launched earn nothing. */
     private function counts(Student $friend, ReferralSetting $settings): bool
     {
-        return $settings->include_past
-            || ($friend->created_at && $friend->created_at->gte($settings->started_at));
+        return $friend->created_at && $friend->created_at->gte($settings->started_at);
     }
 
     /** The student's code, their rewards and the friends who used it. */
@@ -160,6 +174,7 @@ class ReferralService
                 'limit' => $settings->max_rewards,
                 'earned_count' => $rewards->count(),
                 'earned_total' => (float) $rewards->sum(),
+                'used_up' => $this->limitReached($student, $settings),
             ],
             'friends' => $joined->latest('id')->take(10)->get()->map(fn ($friend) => [
                 'name' => ChatService::shortName($friend->first_name, $friend->last_name),

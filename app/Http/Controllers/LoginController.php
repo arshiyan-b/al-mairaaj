@@ -163,6 +163,8 @@ class LoginController extends Controller
             'referral_code' => ['nullable', 'string', 'max:30', function ($attribute, $value, $fail) use ($referrals) {
                 if (! $referrals->isValid($value)) {
                     $fail('We could not find that referral code. Please check it, or leave the field empty.');
+                } elseif ($referrals->isUsedUp($value)) {
+                    $fail('This referral code has already been used. Please enter another code, or leave the field empty.');
                 }
             }],
         ], [

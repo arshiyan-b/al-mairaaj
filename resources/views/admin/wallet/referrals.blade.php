@@ -30,15 +30,7 @@
                             <label for="max_rewards" class="form-label">Rewarded friends allowed per student</label>
                             <input type="number" name="max_rewards" id="max_rewards" class="form-control" min="0" max="1000" step="1" required
                                 value="{{ old('max_rewards', $settings->max_rewards) }}">
-                            <div class="form-text">More friends can still join with the code, but earn no reward.</div>
-                        </div>
-                        <div class="col-12 mb-3">
-                            <label for="include_past" class="form-label">Which friends count</label>
-                            <select name="include_past" id="include_past" class="form-select" required>
-                                <option value="0" @selected(! old('include_past', $settings->include_past))>New sign-ups only (joined since {{ $settings->started_at->format('d M Y') }})</option>
-                                <option value="1" @selected(old('include_past', $settings->include_past))>Everyone, including friends who joined earlier</option>
-                            </select>
-                            <div class="form-text">Friends who joined earlier earn the reward the next time they pay for a live class or a batch.</div>
+                            <div class="form-text">After this many, nobody else can register with the student's code. Set to 0 for no rewards and no limit on the code.</div>
                         </div>
                     </div>
                     <button type="submit" class="btn btn-primary">Save settings</button>
