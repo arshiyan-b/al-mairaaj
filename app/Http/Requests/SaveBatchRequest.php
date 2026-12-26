@@ -36,7 +36,8 @@ class SaveBatchRequest extends FormRequest
             ],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'price' => ['nullable', 'numeric', 'min:0'],
+            'charge_per' => ['sometimes', 'in:class,batch'],
+            'price' => ($data['charge_per'] ?? null) === 'batch' ? ['required', 'numeric', 'min:1'] : ['nullable', 'numeric', 'min:0'],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
             'total_classes' => ['required', 'integer', 'min:1'],
@@ -52,6 +53,9 @@ class SaveBatchRequest extends FormRequest
     {
         return [
             'curriculum_subject_ids.required' => 'Please select at least one class.',
+            'charge_per.in' => 'How students pay must be "class" or "batch".',
+            'price.required' => 'Enter the price students pay for the whole batch.',
+            'price.min' => 'The price is too low.',
         ];
     }
 }

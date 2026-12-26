@@ -91,7 +91,7 @@ export default function LiveClassesBatch() {
                 ))}
               </ul>
             </div>
-            {!batch.is_enrolled && teacherActive && (
+            {!batch.is_enrolled && teacherActive && !batch.covers_classes && (
               <Button
                 size="lg"
                 disabled={joiningBatch}
@@ -106,7 +106,26 @@ export default function LiveClassesBatch() {
             )}
           </header>
 
-          {!batch.is_enrolled && teacherActive && (
+          {!batch.is_enrolled && teacherActive && batch.covers_classes && (
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-teal-50 p-5">
+              <div>
+                <p className="text-2xl font-semibold tabular-nums text-gray-900">{rupees(batch.price)}</p>
+                <p className="mt-1 text-sm text-teal-900">One payment covers every class in this batch, including recordings.</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <EnrollButton
+                  price={batch.price}
+                  name={batch.title}
+                  action={`/live-class-batch-enroll/${id}`}
+                  balance={data.wallet_balance}
+                  label="Enroll in batch"
+                  size="lg"
+                />
+              </div>
+            </div>
+          )}
+
+          {!batch.is_enrolled && teacherActive && !batch.covers_classes && (
             <p className="mt-6 rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-900">
               Enroll in the batch first, then choose the classes you want to attend. You pay for each class from your wallet.
             </p>
@@ -148,7 +167,7 @@ export default function LiveClassesBatch() {
                   items={lists[tab]}
                   renderRow={(c) => (
                     <ClassRow key={c.id} item={c} state={c.state} note={c.description}>
-                      <ClassAction item={c} inBatch={batch.is_enrolled} teacherActive={teacherActive} balance={data.wallet_balance} />
+                      <ClassAction item={c} batch={batch} teacherActive={teacherActive} balance={data.wallet_balance} />
                     </ClassRow>
                   )}
                 />
@@ -170,7 +189,7 @@ function Fact({ icon: Icon, children }) {
   );
 }
 
-function ClassAction({ item, inBatch, teacherActive, balance }) {
+function ClassAction({ item, batch, teacherActive, balance }) {
   const { state } = item;
 
   if (item.is_enrolled) {
@@ -198,28 +217,31 @@ function ClassAction({ item, inBatch, teacherActive, balance }) {
   }
 
   if (!state.canEnroll || !teacherActive) return <span className="text-gray-500">{state.ended ? "Ended" : "Enrollment closed"}</span>;
-  if (!inBatch) return <span className="font-medium text-gray-900">{rupees(item.price)}</span>;
-  return <EnrollButton item={item} balance={balance} />;
+  if (batch.covers_classes) return <span className="text-gray-600">Included in the batch</span>;
+  if (!batch.is_enrolled) return <span className="font-medium text-gray-900">{rupees(item.price)}</span>;
+  return (
+    <EnrollButton price={item.price} name={item.title} action={`/live-class-enroll/${item.id}`} balance={balance} showPrice />
+  );
 }
 
 /** Enrolling takes money from the wallet, so it always asks first. */
-function EnrollButton({ item, balance }) {
+function EnrollButton({ price, name, action, balance, label = "Enroll", size = "sm", showPrice = false }) {
   const [step, setStep] = useState("start"); // start | confirm | sending
-  const enough = balance >= item.price;
+  const enough = balance >= price;
 
   if (step === "start") {
     return (
       <>
-        <span className="font-medium text-gray-900">{rupees(item.price)}</span>
-        <Button size="sm" onClick={() => setStep("confirm")}>Enroll</Button>
+        {showPrice && <span className="font-medium text-gray-900">{rupees(price)}</span>}
+        <Button size={size} onClick={() => setStep("confirm")}>{label}</Button>
       </>
     );
   }
 
   return (
-    <div className="sm:text-right" role="group" aria-label={`Enroll in ${item.title}`}>
+    <div className="sm:text-right" role="group" aria-label={`Enroll in ${name}`}>
       <p className="text-gray-800" role="status">
-        {enough ? `Pay ${rupees(item.price)} from your wallet?` : `You need ${rupees(item.price)}.`}{" "}
+        {enough ? `Pay ${rupees(price)} from your wallet?` : `You need ${rupees(price)}.`}{" "}
         <span className="text-gray-500">Balance: {rupees(balance)}</span>
       </p>
       <div className="mt-2 flex gap-2 sm:justify-end">
@@ -231,7 +253,7 @@ function EnrollButton({ item, balance }) {
             disabled={step === "sending"}
             onClick={() => {
               setStep("sending");
-              submitForm(`/live-class-enroll/${item.id}`);
+              submitForm(action);
             }}
           >
             {step === "sending" ? "Enrolling..." : "Pay and enroll"}

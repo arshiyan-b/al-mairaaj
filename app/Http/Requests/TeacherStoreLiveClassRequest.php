@@ -22,7 +22,7 @@ class TeacherStoreLiveClassRequest extends FormRequest
         $batch = Batch::find($this->input('batch_id'));
 
         if ($batch) {
-            $this->merge(['price' => $batch->price]);
+            $this->merge(['price' => Batch::classPrice([$batch, Batch::find($this->input('shared_batch_id'))])]);
         }
     }
 

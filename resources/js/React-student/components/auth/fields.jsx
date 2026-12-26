@@ -125,6 +125,15 @@ export function FormAlert({ message }) {
   );
 }
 
+/** Good news, e.g. after confirming an email address. */
+export function FormNote({ message }) {
+  return (
+    <div role="status">
+      {message && <p className="mt-6 rounded-xl border border-[#a9d3cc] bg-(--mist) px-4 py-3 text-(--ink)">{message}</p>}
+    </div>
+  );
+}
+
 // state: "idle" | "busy" | "done"
 export function SubmitButton({ state, idle, busy, done }) {
   return (

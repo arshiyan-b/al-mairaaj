@@ -121,6 +121,11 @@ class LiveClassBatchController extends Controller
 
         $data = $request->validated();
 
+        // Switching would charge people twice, or give paid classes away.
+        if (($data['charge_per'] ?? $batch->charge_per) !== $batch->charge_per && $batch->enrollments()->exists()) {
+            throw ValidationException::withMessages(['charge_per' => "How students pay can't be changed because students have already joined."]);
+        }
+
         DB::transaction(function () use ($batch, $data) {
             $batch->update(collect($data)->except('curriculum_subject_ids')->all());
             $batch->setClasses($data['curriculum_subject_ids']);

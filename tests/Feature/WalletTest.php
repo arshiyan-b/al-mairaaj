@@ -209,4 +209,32 @@ class WalletTest extends TestCase
         $this->postJson('/profile-update', $data + ['email' => 'x@example.test', 'otp_verified' => 0])->assertOk()->assertJsonPath('profile.city', 'Lahore');
         $this->assertSame($this->student->email, $this->student->fresh()->email);
     }
+
+    public function test_clearing_redemptions_takes_the_money_back_but_never_below_zero(): void
+    {
+        Storage::fake('local');
+        $wallet = $this->wallet(100);
+        $this->voucher();
+        $this->redeem()->assertOk();
+        $spender = $this->makeStudent('Omar', 'Ali');
+        $spent = StudentWallet::create(['student_id' => $spender->id, 'balance' => 0]);
+        $this->actingAs($spender->user)->postJson('/api/student/redeem-voucher', ['code' => 'WINTER500'])->assertOk();
+        $spent->fresh()->update(['balance' => 120]);
+        Voucher::query()->update(['discount_value' => 900]); // edited later: only take what was given
+
+        $this->artisan('vouchers:clear-redemptions')->assertSuccessful();
+        $this->assertSame(2, VoucherRedemption::count());
+        $this->assertEquals(600, $wallet->fresh()->balance);
+
+        $this->artisan('vouchers:clear-redemptions --force')->assertSuccessful();
+        $this->assertSame(0, VoucherRedemption::count());
+        $this->assertEquals(100, $wallet->fresh()->balance);
+        $this->assertEquals(0, $spent->fresh()->balance);
+        $this->assertCount(1, Storage::disk('local')->files());
+        $this->assertDatabaseHas('student_wallet_transactions', ['wallet_id' => $spent->id, 'type' => 'voucher_reversal', 'amount' => 120]);
+
+        // Nothing left, so running it again changes nothing.
+        $this->artisan('vouchers:clear-redemptions --force')->assertSuccessful();
+        $this->assertEquals(100, $wallet->fresh()->balance);
+    }
 }

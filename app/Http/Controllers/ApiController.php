@@ -111,7 +111,7 @@ class ApiController extends Controller
             'referral' => $referrals->summary($student),
         ]);
     }
-    public function student_wallet_data()
+    public function student_wallet_data(ReferralService $referrals)
     {
         $wallet = $this->walletService->walletFor(auth()->user()->student);
 
@@ -123,6 +123,7 @@ class ApiController extends Controller
             ],
             'transactions' => $this->walletTransactionService->page($wallet),
             'topups' => $this->topupRequestService->recentFor($wallet),
+            'referral' => $referrals->summary(auth()->user()->student),
         ]);
     }
 
@@ -210,6 +211,7 @@ class ApiController extends Controller
     public function student_live_classes_data(ChatService $chat)
     {
         $student = auth()->user()->student;
+        $this->liveClassEnrollmentService->addIncludedClasses($student);
         $batches = $this->liveClassesService->studentBatches($student);
         $classes = $this->liveClassesService->studentClasses($student);
         $unread = $chat->unreadByBatch(auth()->user());
@@ -268,6 +270,8 @@ class ApiController extends Controller
         $batch = $this->batchService->getBatch($id);
         $isEnrolled = $this->batchEnrollmentService->isStudentEnrolled($student->id, $batch->id);
 
+        $this->liveClassEnrollmentService->addIncludedClasses($student);
+
         // Students already in the batch keep access to what they enrolled in.
         abort_unless($isEnrolled || $batch->teacher?->isActive(), 404);
 
@@ -286,6 +290,8 @@ class ApiController extends Controller
                 'date_range' => $batch->date_range,
                 'total_classes' => $batch->total_classes,
                 'is_enrolled' => $isEnrolled,
+                'covers_classes' => $batch->coversClasses(),
+                'price' => (float) $batch->price,
                 'materials_count' => $isEnrolled ? $batch->materials()->ready()->count() : 0,
                 'unread' => $isEnrolled ? ($chat->unreadByBatch(auth()->user())[$batch->id] ?? 0) : 0,
             ],

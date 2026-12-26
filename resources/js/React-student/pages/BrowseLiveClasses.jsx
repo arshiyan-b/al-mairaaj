@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, CalendarDays, CheckCircle2, Layers, Search } from "lucide-react";
+import { ArrowLeft, CalendarDays, CheckCircle2, Layers, Search, Wallet } from "lucide-react";
+import { rupees } from "@/lib/money";
 import { Button } from "../components/shared/Button";
 import { Skeleton } from "@/components/ui/skeleton";
 import ClassList from "../components/ClassList";
@@ -133,6 +134,10 @@ function BatchCard({ batch, enrolled }) {
             <CalendarDays className="h-4 w-4 flex-shrink-0 text-teal-700" /> {batch.date_range.replace(" - ", " to ")}
           </p>
         )}
+        <p className="flex items-center gap-2">
+          <Wallet className="h-4 w-4 flex-shrink-0 text-teal-700" />
+          {batch.charge_per === "batch" ? `${rupees(batch.price)} for all classes` : "Pay for each class"}
+        </p>
       </div>
       <Button asChild variant={enrolled ? "outline" : "default"} className="mt-5 w-full">
         <Link to={`/live-classes-batch/${batch.id}`}>

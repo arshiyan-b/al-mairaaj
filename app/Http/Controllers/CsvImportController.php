@@ -22,7 +22,7 @@ class CsvImportController extends Controller
         $grade = $this->grade($board, $grade);
 
         return CsvFile::download("batches-demo-{$board}-{$grade->slug}.csv", [
-            'title', 'classes', 'teacher', 'price', 'total_classes', 'start_date', 'end_date', 'description',
+            'title', 'classes', 'teacher', 'price', 'charge_per', 'total_classes', 'start_date', 'end_date', 'description',
         ], (new BatchCsv($grade))->demoRows());
     }
 

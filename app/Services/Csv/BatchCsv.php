@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Validator;
 class BatchCsv
 {
     public const REQUIRED = ['title', 'classes', 'teacher', 'total_classes', 'start_date', 'end_date'];
-    public const OPTIONAL = ['price', 'description'];
+    public const OPTIONAL = ['price', 'charge_per', 'description'];
 
     private Collection $subjects;
     private Collection $teachers;
@@ -42,6 +42,7 @@ class BatchCsv
                 'curriculum_subject_ids' => $subjects->modelKeys(),
                 'teacher_id' => $teacher?->id,
                 'price' => $row['price'] === '' ? null : CsvFile::amount($row['price']),
+                'charge_per' => strtolower($row['charge_per'] ?? '') ?: 'class',
                 'total_classes' => $row['total_classes'],
                 'start_date' => CsvFile::date($row['start_date']),
                 'end_date' => CsvFile::date($row['end_date']),
@@ -84,6 +85,7 @@ class BatchCsv
                 'Classes' => $subjects->isEmpty() ? $row['classes'] : $subjects->map->class_name->join(', '),
                 'Teacher' => $teacher?->name ?? $row['teacher'],
                 'Price' => $data['price'] ?? '-',
+                'Students pay' => ['class' => 'For each class', 'batch' => 'Once for the batch'][$data['charge_per']] ?? $data['charge_per'],
                 'Total classes' => $data['total_classes'],
                 'Start date' => $data['start_date'],
                 'End date' => $data['end_date'],
@@ -126,7 +128,7 @@ class BatchCsv
             $rows[] = [
                 "{$own->name} batch ".(count($rows) + 1),
                 collect([$own, $other])->filter()->map->class_name->join('; '),
-                $teacher->name, 5000, 24,
+                $teacher->name, 5000, 'batch', 24,
                 $start->format('Y-m-d'), $start->copy()->addMonths(3)->format('Y-m-d'),
                 'Covers the full syllabus',
             ];
@@ -136,7 +138,7 @@ class BatchCsv
         }
 
         return $rows ?: [[
-            'Physics batch 1', $here->first()?->class_name ?? 'CAIE - O Level: 5054 - Physics', 'Teacher name', 5000, 24,
+            'Physics batch 1', $here->first()?->class_name ?? 'CAIE - O Level: 5054 - Physics', 'Teacher name', 5000, 'batch', 24,
             $start->format('Y-m-d'), $start->copy()->addMonths(3)->format('Y-m-d'), 'Covers the full syllabus',
         ]];
     }

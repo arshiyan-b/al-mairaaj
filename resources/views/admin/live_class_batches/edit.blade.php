@@ -55,27 +55,12 @@
                     @enderror
                 </div>
 
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label class="form-label">Price</label>
-                        <input type="number" step="0.01" name="price"
-                            class="form-control @error('price') is-invalid @enderror"
-                            value="{{ old('price', $batch->price) }}">
-                        @error('price')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">Total Classes</label>
-                        <input type="number" name="total_classes"
-                            class="form-control @error('total_classes') is-invalid @enderror"
-                            value="{{ old('total_classes', $batch->total_classes) }}" required>
-                        @error('total_classes')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-                </div>
+                @include('admin.live_class_batches.partials.charge', [
+                    'chargePer' => old('charge_per', $batch->charge_per),
+                    'price' => old('price', $batch->price),
+                    'totalClasses' => old('total_classes', $batch->total_classes),
+                    'locked' => $batch->enrollments()->exists(),
+                ])
 
                 <div class="row mb-4">
                     <div class="col-md-6">
