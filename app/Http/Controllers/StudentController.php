@@ -9,6 +9,7 @@ use App\Services\BatchEnrollmentService;
 use App\Services\JitsiTokenService;
 use App\Services\LiveClassesService;
 use App\Services\LiveClassEnrollmentService;
+use App\Services\ReferralService;
 use App\Services\StudentService;
 use App\Services\WalletService;
 use App\Services\WalletTransactionService;
@@ -69,7 +70,7 @@ class StudentController extends Controller
     {
         return view('student.live_classes.recording');
     }
-    public function live_class_enroll($id)
+    public function live_class_enroll($id, ReferralService $referrals)
     {
         $liveClassTitle = $this->liveClassesService->getLiveClassTitle($id);
 
@@ -77,9 +78,16 @@ class StudentController extends Controller
             return redirect()->back()->with('error', '"' . $liveClassTitle . '" is not open for enrollment right now.');
         }
 
+        $this->liveClassEnrollmentService->addIncludedClasses(auth()->user()->student);
+
         // Never charge twice, e.g. from a second tab.
         if ($this->liveClassEnrollmentService->isEnrolled($id, auth()->user()->student->id)) {
             return redirect()->back()->with('success', 'You are already enrolled in "' . $liveClassTitle . '".');
+        }
+
+        // A class that only belongs to whole-batch batches isn't sold on its own.
+        if (! LiveClass::findOrFail($id)->batches()->where('charge_per', 'class')->exists()) {
+            return redirect()->back()->with('error', '"' . $liveClassTitle . '" is part of a batch. Please enroll in the batch to attend it.');
         }
 
         $canEnroll = $this->liveClassesService->checkAuthenticatedStudentWalletBalanceForLiveClass($id);
@@ -91,7 +99,7 @@ class StudentController extends Controller
         }
 
         // Enrolled and paid, or neither.
-        DB::transaction(function () use ($id, $liveClassTitle) {
+        DB::transaction(function () use ($id, $liveClassTitle, $referrals) {
             $liveClassEnrollment = $this->liveClassEnrollmentService->create($id, auth()->user()->student->id);
             $this->walletTransactionService->debitForAuthenticatedStudentLiveClassEnrollment(
                 auth()->user()->student->wallet,
@@ -102,6 +110,9 @@ class StudentController extends Controller
                 'completed',
                 'Live class enrollment: ' . $liveClassTitle
             );
+            if ($liveClassEnrollment->liveClass->price > 0) {
+                $referrals->rewardReferrerOf(auth()->user()->student);
+            }
         });
 
         return redirect()
@@ -112,20 +123,21 @@ class StudentController extends Controller
     {
         abort_unless($this->batchService->getBatch($id)->teacher?->isActive(), 404);
 
-        $batchTitle = $this->batchService->getBatchTitle($id);
-        $canEnroll = $this->batchService->checkAuthenticatedStudentWalletBalanceForBatch($id);
+        $batch = $this->batchService->getBatch($id);
+        $student = auth()->user()->student;
+        $page = redirect()->route('student.live_class_batch', $id);
 
-        if (!$canEnroll) {
-            return redirect()
-                ->route('student.live_class_batch', $id)
-                ->with('error', 'Insufficient wallet balance to enroll in "' . $batchTitle . '". Please top up your wallet.');
+        if ($this->batchEnrollmentService->isStudentEnrolled($student->id, $batch->id)) {
+            return $page->with('success', 'You are already enrolled in "' . $batch->title . '".');
         }
 
-        $this->batchEnrollmentService->create($id);
+        if ($batch->coversClasses() && $this->walletService->walletFor($student)->balance < $batch->price) {
+            return $page->with('error', 'Your wallet balance is too low to enroll in "' . $batch->title . '". Please top up your wallet.');
+        }
 
-        return redirect()
-            ->route('student.live_class_batch', $id)
-            ->with('success', 'You have successfully enrolled in "' . $batchTitle . '".');
+        $this->batchEnrollmentService->join($student, $batch);
+
+        return $page->with('success', 'You have successfully enrolled in "' . $batch->title . '".');
     }
     public function boards()
     {

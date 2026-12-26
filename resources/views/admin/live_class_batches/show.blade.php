@@ -43,7 +43,7 @@
                     </tr>
                     <tr>
                         <th class="text-muted">Price</th>
-                        <td>{{ $batch->price }}</td>
+                        <td>{{ $batch->price }} ({{ $batch->coversClasses() ? 'paid once, all classes included' : 'joining is free, each class is paid for separately' }})</td>
                     </tr>
                     <tr>
                         <th class="text-muted">Total Classes</th>
@@ -229,7 +229,10 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">Price</label>
-                            <input type="number" name="price" class="form-control" required>
+                            <input type="number" name="price" class="form-control" @if ($batch->coversClasses()) value="0" @endif required>
+                            @if ($batch->coversClasses())
+                                <div class="form-text">Students in this batch don't pay this. It only applies if you share the class with a batch that charges for each class.</div>
+                            @endif
                         </div>
                     </div>
 

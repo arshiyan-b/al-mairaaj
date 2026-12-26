@@ -22,7 +22,7 @@ class TeacherUpdateLiveClassRequest extends FormRequest
         $liveClass = LiveClass::find($this->route('live_class'));
 
         if ($liveClass && $liveClass->batch) {
-            $this->merge(['price' => $liveClass->batch->price]);
+            $this->merge(['price' => \App\Models\Batch::classPrice($liveClass->batches)]);
         }
     }
 

@@ -2,10 +2,21 @@
 
 namespace App\Services;
 
+use App\Models\Batch;
 use App\Models\BatchEnrollment;
+use App\Models\Student;
+use App\Models\StudentWallet;
+use Illuminate\Support\Facades\DB;
 
 class BatchEnrollmentService
 {
+    public function __construct(
+        private WalletService $wallets,
+        private WalletTransactionService $transactions,
+        private LiveClassEnrollmentService $classEnrollments,
+        private ReferralService $referrals,
+    ) {}
+
     public function getEnrollmentsByStudentId($studentId)
     {
         return BatchEnrollment::with([
@@ -40,19 +51,43 @@ class BatchEnrollmentService
             ->where('student_id', auth()->user()->student->id)
             ->get();
     }
-    public function create($batchId)
+    /**
+     * Join the batch. A batch that charges once takes its price from the
+     * wallet and opens all its classes; otherwise joining is free. False if
+     * the student was already in it.
+     */
+    public function join(Student $student, Batch $batch): bool
     {
-        $student = auth()->user()->student;
+        $wallet = $this->wallets->walletFor($student);
 
-        return BatchEnrollment::firstOrCreate(
-            [
-                'batch_id'   => $batchId,
-                'student_id' => $student->id,
-            ],
-            [
-                'payment_status' => 'paid',
-                'status'         => 'active',
-            ]
-        );
+        // Enrolled and paid, or neither.
+        return DB::transaction(function () use ($student, $batch, $wallet) {
+            // Holding the wallet makes a double click wait here, then find the enrollment.
+            $wallet = StudentWallet::lockForUpdate()->findOrFail($wallet->id);
+            $enrollment = BatchEnrollment::firstOrCreate(
+                ['batch_id' => $batch->id, 'student_id' => $student->id],
+                ['payment_status' => 'paid', 'status' => 'active'],
+            );
+
+            if (! $enrollment->wasRecentlyCreated) {
+                return false;
+            }
+
+            if ($batch->coversClasses() && $batch->price > 0) {
+                $this->transactions->debitForAuthenticatedStudentLiveClassEnrollment(
+                    $wallet,
+                    $enrollment->id,
+                    $batch->price,
+                    'batch_enrollment',
+                    'wallet',
+                    'completed',
+                    'Batch enrollment: '.$batch->title,
+                );
+                $this->referrals->rewardReferrerOf($student);
+            }
+            $this->classEnrollments->addIncludedClasses($student);
+
+            return true;
+        });
     }
 }

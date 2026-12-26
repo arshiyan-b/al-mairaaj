@@ -19,6 +19,7 @@ use App\Http\Controllers\AdminCourseController;
 use App\Http\Controllers\RecordedLectureController;
 use App\Http\Controllers\VideoController;
 use App\Http\Controllers\WalletController;
+use App\Http\Controllers\ReferralController;
 
 Route::get('/', function () {
     return view('index');
@@ -31,14 +32,14 @@ Route::get('/register', [LoginController::class, 'register'])->name('register');
 Route::post('/register-auth', [LoginController::class, 'register_authenticate'])->name('register.auth');
 
 Route::get('/verify-otp', [LoginController::class, 'verify_otp'])->name('otp');
-Route::post('/verify-otp-auth', [LoginController::class, 'verify_otp_authenticate'])->name('otp.verify');
+Route::post('/verify-otp-auth', [LoginController::class, 'verify_otp_authenticate'])->middleware('throttle:30,1,code-check')->name('otp.verify');
+Route::post('/resend-code', [LoginController::class, 'resend_code'])->middleware('throttle:20,1,code-send')->name('code.resend');
 
 // One-click "Verify Now" link sent in the OTP email - the signed URL itself
 // (scoped to one OTP record, expiring alongside it) is the proof, so no
 // manual code entry is needed.
 Route::get('/verify-otp-link/{studentUserOtp}', [LoginController::class, 'verify_otp_link'])
-    ->middleware('signed')
-    ->name('otp.verify.link');
+    ->name('otp.verify.link'); // the signature is checked in the controller
 
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/login-auth', [LoginController::class, 'authenticate'])->name('login.auth');
@@ -54,10 +55,10 @@ Route::get('/csrf-token', function () {
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 Route::get('/forgot-password', [LoginController::class, 'forgot_password'])->name('forgot.password');
-Route::post('/forgot-password', [LoginController::class, 'send_forgot_password_otp'])->name('forgot.password.submit');
+Route::post('/forgot-password', [LoginController::class, 'send_forgot_password_otp'])->middleware('throttle:20,1,code-send')->name('forgot.password.submit');
 
 Route::get('/reset-password', [LoginController::class, 'reset_password'])->name('reset.password'); 
-Route::post('/verify-reset-password-otp', [LoginController::class, 'verify_reset_password_otp'])->name('verify.reset.password.otp');
+Route::post('/verify-reset-password-otp', [LoginController::class, 'verify_reset_password_otp'])->middleware('throttle:30,1,code-check')->name('verify.reset.password.otp');
 Route::post('/update-reset-password', [LoginController::class, 'update_reset_password'])
     ->name('update.reset.password');
 
@@ -140,6 +141,8 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('admin/wallet/top-up/request/{id}', [WalletController::class, 'topup_request_details'])->name('admin.top-up.request.details');
     Route::get('admin/wallet/top-up/request/{id}/screenshot', [WalletController::class, 'topup_request_screenshot'])->name('admin.top-up.request.screenshot');
     Route::patch('admin/wallet/top-up-request/{id}/status', [WalletController::class, 'topup_request_update_status'])->name('admin.top-up.request.update-status');
+    Route::get('admin/referrals', [ReferralController::class, 'index'])->name('admin.referrals.index');
+    Route::put('admin/referrals', [ReferralController::class, 'update'])->name('admin.referrals.update');
     Route::get('admin/vouchers', [WalletController::class, 'vouchers'])->name('admin.vouchers.index');
     Route::get('admin/voucher/{id}', [WalletController::class, 'voucher_show'])->name('admin.vouchers.show');
     Route::post('admin/voucher/store', [WalletController::class, 'voucher_store'])->name('admin.vouchers.store');

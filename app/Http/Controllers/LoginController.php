@@ -5,7 +5,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 
@@ -19,11 +18,16 @@ use App\Models\User;
 use App\Models\Grade;
 use App\Models\StudentWallet;
 
-use App\Mail\StudentRegistrationOTP;
+use App\Services\EmailCodeService;
 use App\Services\ReferralService;
 
 class LoginController extends Controller
 {
+    private const PASSWORD_RULE = 'regex:/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/';
+    private const PASSWORD_MESSAGE = 'Password must be at least 8 characters long and include: one uppercase letter, one lowercase letter, one number, and one special character.';
+
+    public function __construct(private EmailCodeService $codes, private ReferralService $referrals) {}
+
     // Show login form
     public function showLoginForm()
     {
@@ -155,7 +159,7 @@ class LoginController extends Controller
             'email' => 'required|email|unique:students,email',
             'phone' => ['required', 'regex:/^\+[1-9]\d{7,14}$/'],
             'whatsapp' => ['required', 'regex:/^\+[1-9]\d{7,14}$/'],
-            'password' => ['required', 'confirmed', 'regex:/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/'],
+            'password' => ['required', 'confirmed', self::PASSWORD_RULE],
             'referral_code' => ['nullable', 'string', 'max:30', function ($attribute, $value, $fail) use ($referrals) {
                 if (! $referrals->isValid($value)) {
                     $fail('We could not find that referral code. Please check it, or leave the field empty.');
@@ -166,10 +170,8 @@ class LoginController extends Controller
             'phone.regex' => 'Please enter a valid phone number including the country code.',
             'whatsapp.regex' => 'Please enter a valid phone number including the country code.',
             'password.confirmed' => 'Password confirmation does not match.',
-            'password.regex' => 'Password must be at least 8 characters long and include: one uppercase letter, one lowercase letter, one number, and one special character.',
+            'password.regex' => self::PASSWORD_MESSAGE,
         ]);
-
-        $otp = rand(100000, 999999);
 
         $student = Student::create([
             'first_name' => $request->first_name,
@@ -182,19 +184,7 @@ class LoginController extends Controller
             'referred_by_id' => $referrals->findReferrer($request->referral_code)?->id,
         ]);
 
-        $otpRecord = StudentUserOtp::create([
-            'student_id' => $student->id,
-            'email' => $student->email,
-            'password' => Hash::make($request->password),
-            'otp' => $otp,
-            'status' => 'pending',
-            'type' => 'registration',
-            'expires_at' => now()->addMinutes(10),
-        ]);
-
-        $formattedLink = route('otp') . '?email=' . urlencode($student->email);
-        $verifyLink = $this->otpVerifyLink($otpRecord);
-        Mail::to($student->email)->send(new StudentRegistrationOTP($otp, $formattedLink, $verifyLink));
+        $this->codes->send($student, EmailCodeService::REGISTRATION, Hash::make($request->password));
 
         return response()->json([
             'status' => 'success',
@@ -217,119 +207,80 @@ class LoginController extends Controller
 
     public function verify_otp_authenticate(Request $request)
     {
-        $request->validate([
-            'email' => 'required|email',
-            'otp' => 'required|numeric',
-        ]);
+        $request->validate(['email' => 'required|email', 'otp' => 'required|digits:6']);
 
-        $otpRecord = StudentUserOtp::where('email', $request->email)
-            ->where('type', 'registration')
-            ->latest()
-            ->first();
+        $record = $this->codes->latest($request->email, EmailCodeService::REGISTRATION);
+        $result = $this->codes->check($record, $request->otp);
 
-        if (!$otpRecord) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'No registration OTP found for this email.',
-            ]);
-        }
-
-        if ($otpRecord->status === 'verified') {
-            return response()->json([
-                'status' => 'success',
-                'message' => 'This OTP has already been verified.',
-                'redirect' => route('login'),
-            ]);
-        }
-
-        if ($otpRecord->status === 'expired') {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'This OTP is no longer valid.',
-            ]);
-        }
-
-        if (now()->greaterThan($otpRecord->expires_at)) {
-
-            $otp = rand(100000, 999999);
-
-            $otpRecord->update([
-                'otp' => $otp,
-                'expires_at' => now()->addMinutes(10),
-                'status' => 'pending',
-            ]);
-
-            $formattedLink = route('otp') . '?email=' . urlencode($request->email);
-            $verifyLink = $this->otpVerifyLink($otpRecord);
-
-            Mail::to($request->email)->send(
-                new StudentRegistrationOTP($otp, $formattedLink, $verifyLink)
-            );
-
-            return response()->json([
-                'status' => 'success',
-                'message' => 'This OTP has expired. A new OTP has been sent to your email.',
-                'redirect' => $formattedLink,
-                'email' => $request->email,
-            ]);
-        }
-
-        // Check OTP
-        if ((string) $otpRecord->otp !== (string) $request->otp) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Invalid OTP. Please try again.',
-            ]);
+        if ($result === 'used') {
+            return response()->json(['status' => 'success', 'message' => 'Your email is already confirmed.', 'redirect' => route('login')]);
         }
 
         $student = Student::where('email', $request->email)->first();
-
-        if (!$student) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Student account not found.',
-            ]);
+        if ($result !== 'ok' || ! $student) {
+            return $this->codeProblem($student ? $result : 'none', $student, EmailCodeService::REGISTRATION);
         }
 
-        $studentRole = Role::where('slug', 'student')->first();
-
-        if (!$studentRole) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Student role not found.',
-            ]);
-        }
-
-        $this->completeRegistrationOtp($otpRecord, $student, $studentRole);
+        $this->completeRegistrationOtp($record, $student, Role::where('slug', 'student')->firstOrFail());
 
         return response()->json([
             'status' => 'success',
-            'message' => 'OTP verified successfully! Your account has been created.',
+            'message' => 'Your email is confirmed. You can log in now.',
             'redirect' => route('login'),
         ]);
     }
 
-    /**
-     * The URL emailed in the OTP message's "Verify Now" button. Visiting it
-     * runs the same verification the manual-entry form does, without the
-     * user needing to retype the code - the signature (scoped to this OTP
-     * record and expiring alongside it) is the proof instead.
-     */
-    private function otpVerifyLink(StudentUserOtp $otpRecord): string
+    /** "Send the code again" on the code pages. */
+    public function resend_code(Request $request)
     {
-        return URL::temporarySignedRoute(
-            'otp.verify.link',
-            $otpRecord->expires_at,
-            ['studentUserOtp' => $otpRecord->id]
-        );
+        $data = $request->validate([
+            'email' => 'required|email|exists:students,email',
+            'type' => 'required|in:'.EmailCodeService::REGISTRATION.','.EmailCodeService::RESET,
+        ], ['email.exists' => 'No account found with that email.']);
+        $student = Student::where('email', $data['email'])->first();
+
+        if ($data['type'] === EmailCodeService::REGISTRATION && $student->otp_verified) {
+            return response()->json(['status' => 'success', 'message' => 'Your email is already confirmed.', 'redirect' => route('login')]);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'We have sent the code again. Please check your inbox and spam folder.',
+            'wait' => $this->codes->send($student, $data['type']),
+        ]);
     }
+
+    private function codeProblem(string $result, ?Student $student, string $type)
+    {
+        // Too old or guessed too often: send a fresh one without being asked.
+        if (in_array($result, ['expired', 'locked'], true) && $student) {
+            $wait = $this->codes->send($student, $type);
+
+            return response()->json([
+                'status' => 'error',
+                'message' => $result === 'expired'
+                    ? 'That code has expired. We have emailed you a new one.'
+                    : 'That code was entered wrongly too many times. We have emailed you a new one.',
+                'wait' => $wait,
+            ], 422);
+        }
+
+        return response()->json([
+            'status' => 'error',
+            'message' => [
+                'wrong' => "That code isn't right. Please check the email and try again.",
+                'used' => 'That code has already been used. Please ask for a new one.',
+            ][$result] ?? 'We could not find a code for this email. Please ask for a new one.',
+        ], 422);
+    }
+
 
     /**
      * Shared by the manual OTP form and the one-click email link: marks the
      * OTP verified, creates the login-capable user account, links it back
      * to the student, and opens their wallet.
      */
-    private function completeRegistrationOtp(StudentUserOtp $otpRecord, Student $student, Role $studentRole): User
+    private function completeRegistrationOtp(StudentUserOtp $otpRecord, Student $student, Role $studentRole, ?string $password = null): User
     {
         $otpRecord->update([
             'status' => 'verified',
@@ -342,7 +293,7 @@ class LoginController extends Controller
         $user = User::create([
             'name' => $student->full_name,
             'email' => $student->email,
-            'password' => $otpRecord->password,
+            'password' => $password ?? $otpRecord->password,
             'role_id' => $studentRole->id,
             'student_id' => $student->id,
             'created_at' => now(),
@@ -360,6 +311,8 @@ class LoginController extends Controller
             'status' => 'active',
         ]);
 
+        $this->referrals->friendJoined($student);
+
         return $user;
     }
 
@@ -371,8 +324,11 @@ class LoginController extends Controller
      * after it was issued) since the signature is scoped to that same
      * expiry.
      */
-    public function verify_otp_link(StudentUserOtp $studentUserOtp)
+    public function verify_otp_link(Request $request, StudentUserOtp $studentUserOtp)
     {
+        // A link of ours that is only too old gets a helpful page, not an error.
+        abort_unless(URL::hasCorrectSignature($request), 403);
+
         if ($studentUserOtp->type !== 'registration') {
             abort(404);
         }
@@ -382,9 +338,9 @@ class LoginController extends Controller
                 ->with('success', 'Your email is already verified. Please log in.');
         }
 
-        if ($studentUserOtp->status === 'expired' || $studentUserOtp->isExpired()) {
+        if ($studentUserOtp->status === 'expired' || $studentUserOtp->isExpired() || ! URL::signatureHasNotExpired($request)) {
             return redirect()->route('otp', ['email' => $studentUserOtp->email])
-                ->with('error', 'This verification link has expired. Please request a new OTP.');
+                ->with('error', 'That link has expired. Enter the code from our latest email, or ask for a new one.');
         }
 
         $student = Student::where('email', $studentUserOtp->email)->first();
@@ -417,29 +373,23 @@ class LoginController extends Controller
         $student = Student::where('email', $request->email)->first();
 
         if ($student && !$student->otp_verified) {
-            $otp = rand(100000, 999999);
+            $pending = $this->codes->latest($student->email, EmailCodeService::REGISTRATION);
 
-            $otpRecord = StudentUserOtp::updateOrCreate(
-                ['student_id' => $student->id],
-                [
-                    'email' => $student->email,
-                    'password' => Hash::make($request->password),
-                    'otp' => $otp,
-                    'status' => 'pending',
-                    'type' => 'registration',
-                    'expires_at' => now()->addMinutes(10),
-                ]
-            );
+            // Otherwise anyone could swap in their own password before the
+            // owner of this address confirms it.
+            if ($pending?->password && ! Hash::check($request->password, $pending->password)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Invalid email or password.',
+                ], 401);
+            }
 
-            $formattedLink = route('otp') . '?email=' . urlencode($student->email);
-            $verifyLink = $this->otpVerifyLink($otpRecord);
-            Mail::to($student->email)->send(new StudentRegistrationOTP($otp, $formattedLink, $verifyLink));
-            $student->update(['opt_sent' => 1]);
+            $this->codes->send($student, EmailCodeService::REGISTRATION, $pending?->password ? null : Hash::make($request->password));
 
             return response()->json([
                 'status' => 'success',
                 'message' => 'OTP has been sent to your email address.',
-                'redirect' => route('otp'). '?email=' . urlencode($student->email),
+                'redirect' => route('otp', ['email' => $student->email]),
                 'email' => $student->email,
             ]);
         }
@@ -529,176 +479,81 @@ class LoginController extends Controller
         ]);
 
         $student = Student::where('email', $request->email)->first();
-
-        $otp = rand(100000, 999999);
-
-        // Check for an existing pending password-reset OTP
-        $otpRecord = StudentUserOtp::where('email', $student->email)
-            ->where('type', 'reset_password')
-            ->where('status', 'pending')
-            ->first();
-
-        if ($otpRecord) {
-            // Update the existing OTP
-            $otpRecord->update([
-                'student_id' => $student->id,
-                'otp' => $otp,
-                'expires_at' => now()->addMinutes(10),
-            ]);
-        } else {
-            // Create a new OTP if no pending OTP exists
-            $otpRecord = StudentUserOtp::create([
-                'student_id' => $student->id,
-                'email' => $student->email,
-                'otp' => $otp,
-                'status' => 'pending',
-                'type' => 'reset_password',
-                'expires_at' => now()->addMinutes(10),
-            ]);
-        }
-
-        $formattedLink = route('reset.password') . '?email=' . urlencode($student->email);
-
-        Mail::to($student->email)->send(
-            new StudentRegistrationOTP($otp, $formattedLink)
-        );
+        $this->codes->send($student, EmailCodeService::RESET);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'An OTP has been sent to your email to confirm the password reset.',
-            'redirect' => route('reset.password') . '?email=' . urlencode($student->email),
+            'message' => 'We have emailed you a code.',
+            'redirect' => route('reset.password', ['email' => $student->email]),
             'email' => $student->email,
         ]);
     }
 
     public function verify_reset_password_otp(Request $request)
     {
-        $request->validate([
-            'email' => 'required|email',
-            'otp' => 'required|numeric',
-        ]);
-
-        $otpRecord = StudentUserOtp::where('email', $request->email)
-            ->where('type', 'reset_password')
-            ->latest()
-            ->first();
-
-        if (!$otpRecord) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'No OTP found for this email.',
-            ]);
-        }
-
-        if ($otpRecord->status === 'verified') {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'This OTP has already been verified.',
-            ]);
-        }
-
-        if ($otpRecord->status === 'expired') {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'This OTP is no longer valid.',
-            ]);
-        }
-
-        // OTP expired
-        if (now()->greaterThan($otpRecord->expires_at)) {
-
-            $otp = rand(100000, 999999);
-
-            $otpRecord->update([
-                'otp' => $otp,
-                'expires_at' => now()->addMinutes(10),
-                'status' => 'pending',
-            ]);
-
-            $formattedLink = route('reset.password')
-                . '?email=' . urlencode($request->email);
-
-            Mail::to($request->email)->send(
-                new StudentRegistrationOTP($otp, $formattedLink)
-            );
-
-            return response()->json([
-                'status' => 'success',
-                'message' => 'This OTP has expired. A new one has been sent.',
-                'redirect' => $formattedLink,
-                'email' => $request->email,
-            ]);
-        }
-
-        // Invalid OTP
-        if ((string) $otpRecord->otp !== (string) $request->otp) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Invalid OTP. Please try again.',
-            ]);
-        }
-
-        // OTP is valid
-        $otpRecord->update([
-            'status' => 'verified',
-        ]);
+        $request->validate(['email' => 'required|email', 'otp' => 'required|digits:6']);
 
         $student = Student::where('email', $request->email)->first();
+        $record = $this->codes->latest($request->email, EmailCodeService::RESET);
+        $result = $student ? $this->codes->check($record, $request->otp) : 'none';
 
-        if (!$student) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'No account found for this email.',
-            ]);
+        if ($result !== 'ok') {
+            return $this->codeProblem($result, $student, EmailCodeService::RESET);
         }
 
-        $user = User::find($student->user_id);
+        $record->update(['status' => 'verified']);
 
-        if (!$user) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'No account found to reset.',
-            ]);
-        }
+        // Only this browser may now set the password, and only for a while.
+        $request->session()->put('password_reset', [
+            'student_id' => $student->id,
+            'record_id' => $record->id,
+            'until' => now()->addMinutes(15)->timestamp,
+        ]);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'OTP verified. Set your new password.',
-            'email' => $request->email,
+            'message' => 'Code accepted. Choose your new password.',
+            'email' => $student->email,
         ]);
     }
 
     public function update_reset_password(Request $request)
     {
         $request->validate([
-            'email' => 'required|email',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => ['required', 'string', 'confirmed', self::PASSWORD_RULE],
+        ], [
+            'password.confirmed' => 'Password confirmation does not match.',
+            'password.regex' => self::PASSWORD_MESSAGE,
         ]);
 
-        $student = Student::where('email', $request->email)->first();
+        // The account comes from the code that was checked, never from the request.
+        $allowed = $request->session()->get('password_reset');
+        $student = $allowed && $allowed['until'] > now()->timestamp ? Student::find($allowed['student_id']) : null;
 
-        if (!$student) {
+        if (! $student) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'No account found with that email.',
-            ], 404);
+                'message' => 'Please confirm the code from your email first.',
+                'restart' => true,
+            ], 403);
         }
 
+        $hash = Hash::make($request->password);
         $user = User::find($student->user_id);
 
-        if (!$user) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'No user account found.',
-            ], 404);
+        if ($user) {
+            $user->password = $hash;
+            $user->save();
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        } else {
+            // Never finished registering; the code just proved the address is theirs.
+            $this->completeRegistrationOtp(StudentUserOtp::findOrFail($allowed['record_id']), $student, Role::where('slug', 'student')->firstOrFail(), $hash);
         }
-
-        $user->password = Hash::make($request->password);
-        $user->save();
+        $request->session()->forget('password_reset');
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Password reset successfully.',
+            'message' => 'Your password has been changed.',
             'redirect' => route('login'),
         ]);
     }

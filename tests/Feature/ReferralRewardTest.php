@@ -1,0 +1,276 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\ReferralRewardAdded;
+use App\Models\Batch;
+use App\Models\BatchEnrollment;
+use App\Models\LiveClass;
+use App\Models\LiveClassEnrollment;
+use App\Models\ReferralReward;
+use App\Models\ReferralSetting;
+use App\Models\Student;
+use App\Models\StudentWallet;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+class ReferralRewardTest extends TestCase
+{
+    use UsesTestSchema;
+
+    private Student $referrer;
+    private Batch $batch;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->setUpSchema();
+        Mail::fake();
+        $this->setUpBatchSchema();
+        (require database_path('migrations/2026_12_24_100000_create_batch_curriculum_subject_table.php'))->up();
+        $this->setUpClassSchema();
+        Schema::table('student_wallets', function (Blueprint $t) {
+            $t->string('currency')->nullable();
+            $t->string('status')->nullable();
+        });
+        Schema::create('student_wallet_transactions', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('wallet_id');
+            $t->unsignedBigInteger('enrollment_id')->nullable();
+            foreach (['type', 'transaction_type', 'payment_method', 'description', 'status'] as $c) {
+                $t->string($c)->nullable();
+            }
+            $t->decimal('amount', 12, 2);
+            $t->decimal('balance_after', 12, 2)->nullable();
+            $t->timestamps();
+        });
+        Schema::table('topup_requests', function (Blueprint $t) {
+            $t->unsignedBigInteger('wallet_id')->nullable();
+            $t->timestamp('processed_at')->nullable();
+        });
+
+        $subject = $this->makeSubject('CAIE', 'O Level', '5054');
+        $this->batch = Batch::createForClasses(['title' => 'Physics', 'teacher_id' => $this->makeTeacher()->id], [$subject->id], $subject->grade_id);
+        $this->referrer = $this->makeStudent('Sara', 'Malik');
+    }
+
+    private function friend(?string $joined = null): Student
+    {
+        $friend = $this->makeStudent('Omar', 'Ali');
+        $friend->forceFill(['referred_by_id' => $this->referrer->id, 'created_at' => $joined ?? now()->addMinute()])->save();
+        StudentWallet::create(['student_id' => $friend->id, 'balance' => 5000]);
+
+        return $friend->fresh();
+    }
+
+    private function pays(Student $student, int $price = 300): void
+    {
+        $class = LiveClass::create(['title' => 'Forces', 'class_date' => '2027-01-10', 'start_time' => '17:00', 'end_time' => '18:00', 'status' => 'scheduled', 'price' => $price]);
+        $class->batches()->attach($this->batch->id);
+        $route = collect(app('router')->getRoutes())->first(fn ($r) => str_ends_with($r->getActionName(), 'StudentController@live_class_enroll'));
+        $this->actingAs($student->user->fresh())
+            ->call($route->methods()[0], route($route->getName(), $class->id))
+            ->assertSessionHas('success');
+    }
+
+    private function balance(): float
+    {
+        return (float) StudentWallet::where('student_id', $this->referrer->id)->value('balance');
+    }
+
+    public function test_the_referrer_is_paid_once_after_the_friends_first_paid_class(): void
+    {
+        $friend = $this->friend();
+        $this->pays($friend, 0);
+        $this->assertEquals(0, $this->balance());
+
+        $this->pays($friend);
+        $this->pays($friend);
+        $this->assertEquals(1000, $this->balance());
+        $this->assertEquals(4400, $friend->wallet->fresh()->balance);
+
+        $this->actingAs($this->referrer->user)->getJson('/api/student/wallet-data')->assertOk()
+            ->assertJsonPath('referral.reward', ['amount' => 1000, 'limit' => 3, 'earned_count' => 1, 'earned_total' => 1000])
+            ->assertJsonPath('referral.friends.0.earned', 1000)
+            ->assertJsonPath('transactions.items.0.title', 'Referral reward: Omar A.');
+    }
+
+    public function test_the_limit_is_three_by_default_and_can_be_raised(): void
+    {
+        foreach (range(1, 4) as $i) {
+            $this->pays($last = $this->friend());
+        }
+        $this->assertEquals(3000, $this->balance());
+
+        ReferralSetting::current()->update(['max_rewards' => 4, 'reward_amount' => 500]);
+        $this->pays($last);
+        $this->assertEquals(3500, $this->balance());
+    }
+
+    public function test_friends_from_before_launch_count_only_when_switched_on(): void
+    {
+        $old = $this->friend('2026-01-01 00:00:00');
+        $this->pays($old);
+        $this->assertSame(0, ReferralReward::count());
+
+        ReferralSetting::current()->update(['include_past' => true]);
+        $this->pays($old);
+        $this->assertEquals(1000, $this->balance());
+    }
+
+    public function test_no_reward_without_a_referrer_or_when_set_to_zero(): void
+    {
+        $alone = $this->makeStudent();
+        StudentWallet::create(['student_id' => $alone->id, 'balance' => 5000]);
+        $this->pays($alone);
+        ReferralSetting::current()->update(['reward_amount' => 0]);
+        $this->pays($this->friend());
+        $this->assertSame(0, ReferralReward::count());
+    }
+
+    public function test_only_admins_can_change_the_settings(): void
+    {
+        $data = ['reward_amount' => 750, 'max_rewards' => 5, 'include_past' => 1];
+        $this->actingAs($this->referrer->user)->put('/admin/referrals', $data);
+        $this->assertEquals(1000, ReferralSetting::current()->reward_amount);
+
+        $admin = $this->makeUser('admin', 'Admin');
+        $this->pays($this->friend());
+        $this->actingAs($admin)->get('/admin/referrals')->assertOk()->assertSee('Referral settings')->assertSee('Sara Malik');
+        $this->put('/admin/referrals', ['reward_amount' => -1] + $data)->assertSessionHasErrors('reward_amount');
+        $this->put('/admin/referrals', $data)->assertSessionHas('success');
+        $settings = ReferralSetting::current();
+        $this->assertEquals([750, 5, true], [$settings->reward_amount, $settings->max_rewards, $settings->include_past]);
+    }
+
+    private function wholeBatch(int $price = 2000): Batch
+    {
+        $this->batch->update(['charge_per' => 'batch', 'price' => $price]);
+
+        return $this->batch;
+    }
+
+    private function addClass(string $title = 'Forces', int $price = 300): LiveClass
+    {
+        $class = LiveClass::create(['title' => $title, 'class_date' => '2027-01-10', 'start_time' => '17:00', 'end_time' => '18:00', 'status' => 'scheduled', 'price' => $price]);
+        $class->batches()->attach($this->batch->id);
+
+        return $class;
+    }
+
+    public function test_joining_a_whole_batch_charges_once_and_opens_every_class(): void
+    {
+        $batch = $this->wholeBatch();
+        $this->addClass();
+        $friend = $this->friend();
+        $this->actingAs($friend->user);
+
+        // Its classes can't be bought one by one.
+        $this->post('/live-class-enroll/'.$this->addClass('Cheap', 0)->id)->assertSessionHas('error');
+        $this->assertSame(0, LiveClassEnrollment::count());
+
+        $this->post("/live-class-batch-enroll/{$batch->id}")->assertSessionHas('success');
+        $this->post("/live-class-batch-enroll/{$batch->id}")->assertSessionHas('success');
+        $this->assertEquals(3000, $friend->wallet->fresh()->balance);
+        $this->assertSame(1, BatchEnrollment::count());
+        $this->assertDatabaseHas('student_wallet_transactions', ['type' => 'batch_enrollment', 'amount' => 2000, 'transaction_type' => 'debit']);
+        $this->assertEquals(1000, $this->balance()); // the friend who referred them
+
+        // A class added later is included too, for free, and only once.
+        $this->addClass('Waves');
+        foreach ([1, 2] as $visit) {
+            $this->getJson("/api/student/live-class-batch/{$batch->id}")->assertOk()
+                ->assertJsonPath('live_classes.*.is_enrolled', [true, true, true]);
+        }
+        $this->assertSame(3, LiveClassEnrollment::count());
+        $this->assertEquals(3000, $friend->wallet->fresh()->balance);
+    }
+
+    public function test_a_low_balance_cannot_join_a_whole_batch(): void
+    {
+        $batch = $this->wholeBatch(9000);
+        $friend = $this->friend();
+        $this->actingAs($friend->user)->post("/live-class-batch-enroll/{$batch->id}")->assertSessionHas('error');
+        $this->assertSame(0, BatchEnrollment::count());
+        $this->assertEquals(5000, $friend->wallet->fresh()->balance);
+    }
+
+    public function test_a_batch_charging_by_class_is_free_to_join(): void
+    {
+        $this->batch->update(['price' => 9000]);
+        $class = $this->addClass();
+        $friend = $this->friend();
+        $this->actingAs($friend->user)->post("/live-class-batch-enroll/{$this->batch->id}")->assertSessionHas('success');
+        $this->assertEquals(5000, $friend->wallet->fresh()->balance);
+        $this->getJson("/api/student/live-class-batch/{$this->batch->id}")->assertJsonPath('live_classes.0.is_enrolled', false);
+        $this->assertSame(0, ReferralReward::count());
+
+        $this->post("/live-class-enroll/{$class->id}")->assertSessionHas('success');
+        $this->assertEquals(4700, $friend->wallet->fresh()->balance);
+    }
+
+    public function test_the_way_a_batch_charges_is_set_on_creation_and_fixed_once_someone_joins(): void
+    {
+        $subject = $this->batch->curriculum_subject_id;
+        \Illuminate\Support\Facades\DB::table('allowed_classes')->insert(['teacher_id' => $this->batch->teacher_id, 'curriculum_subject_ids' => json_encode([$subject])]);
+        $form = ['curriculum_subject_ids' => [$subject], 'teacher_id' => $this->batch->teacher_id, 'title' => 'Whole', 'start_date' => '2027-01-01', 'end_date' => '2027-03-01', 'total_classes' => 10, 'charge_per' => 'batch'];
+        $this->actingAs($this->makeUser('admin', 'Admin'));
+        $this->post('/admin/live_class_batches/caie/o-level/store', $form)->assertSessionHasErrors('price');
+        $this->post('/admin/live_class_batches/caie/o-level/store', $form + ['price' => 2000])->assertSessionHasNoErrors();
+        $batch = Batch::where('title', 'Whole')->first();
+        $this->assertTrue($batch->coversClasses());
+        $this->get('/admin/live_class_batches/caie/o-level')->assertOk()->assertSee('How students pay');
+
+        $this->enroll($this->referrer, $batch);
+        $url = "/admin/live_class_batches/caie/o-level/{$batch->id}";
+        $this->get("$url/edit")->assertOk()->assertSee('already joined');
+        $this->put($url, ['charge_per' => 'class', 'price' => 100] + $form)->assertSessionHasErrors('charge_per');
+        $this->put($url, ['price' => 2500] + $form)->assertSessionHasNoErrors();
+        $this->assertEquals([2500, 'batch'], [$batch->fresh()->price, $batch->fresh()->charge_per]);
+    }
+
+    public function test_the_referrer_gets_one_email_for_each_reward(): void
+    {
+        $friend = $this->friend();
+        $this->pays($friend, 0);
+        Mail::assertNothingSent();
+
+        $this->pays($friend);
+        $this->pays($friend);
+        Mail::assertSent(ReferralRewardAdded::class, 1);
+        Mail::assertSent(ReferralRewardAdded::class, function ($mail) {
+            $mail->assertHasSubject('Rs. 1,000 has been added to your wallet');
+            foreach (['Dear Sara', 'Omar A.', 'New balance: Rs. 1,000', '2 more friends'] as $text) {
+                $mail->assertSeeInHtml($text);
+            }
+
+            return $mail->hasTo($this->referrer->email);
+        });
+    }
+
+    public function test_a_broken_mail_server_does_not_undo_the_payment(): void
+    {
+        \Illuminate\Support\Sleep::fake();
+        Mail::shouldReceive('to')->twice()->andThrow(new \RuntimeException('Mail server down'));
+        $this->pays($friend = $this->friend());
+        $this->assertEquals(1000, $this->balance());
+        $this->assertEquals(4700, $friend->wallet->fresh()->balance);
+    }
+
+    public function test_no_email_when_the_enrollment_is_undone(): void
+    {
+        $friend = $this->friend();
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($friend) {
+                app(\App\Services\ReferralService::class)->rewardReferrerOf($friend);
+                throw new \RuntimeException('Payment failed');
+            });
+        } catch (\RuntimeException) {
+        }
+        app(\Illuminate\Support\Defer\DeferredCallbackCollection::class)->invoke();
+        Mail::assertNothingSent();
+        $this->assertSame(0, ReferralReward::count());
+    }
+}

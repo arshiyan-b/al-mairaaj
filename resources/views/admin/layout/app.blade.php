@@ -36,7 +36,7 @@
     $inTeachers = request()->routeIs('admin.teacher.*', 'admin.teachers.*');
     $inApplications = request()->routeIs('admin.teacher.applications', 'admin.teacher.application.*');
     $inBatches = request()->routeIs('admin.live_class_batches.*', 'admin.live_classes.*');
-    $inWallets = request()->routeIs('admin.wallet.*', 'admin.top-up.*', 'admin.vouchers.*');
+    $inWallets = request()->routeIs('admin.wallet.*', 'admin.top-up.*', 'admin.vouchers.*', 'admin.referrals.*');
     // The board/grade of the batch page being viewed, whether bound as models or slugs.
     $openBoard = data_get(request()->route('board'), 'slug', request()->route('board'));
     $openGrade = data_get(request()->route('grade'), 'slug', request()->route('grade'));
@@ -131,6 +131,7 @@
                         <li><a href="{{ route('admin.wallet.index') }}" class="side-link {{ request()->routeIs('admin.wallet.*') ? 'active' : '' }}">Student wallets</a></li>
                         <li><a href="{{ route('admin.top-up.requests') }}" class="side-link {{ request()->routeIs('admin.top-up.*') ? 'active' : '' }}">Top-up requests</a></li>
                         <li><a href="{{ route('admin.vouchers.index') }}" class="side-link {{ request()->routeIs('admin.vouchers.*') ? 'active' : '' }}">Vouchers</a></li>
+                        <li><a href="{{ route('admin.referrals.index') }}" class="side-link {{ request()->routeIs('admin.referrals.*') ? 'active' : '' }}">Referrals</a></li>
                     </ul>
                 </li>
             </ul>

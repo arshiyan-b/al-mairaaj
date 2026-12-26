@@ -4,6 +4,12 @@
     OTP
 @endsection
 
+@push('head')
+    <script>
+        window.__flash = { success: @json(session('success')), error: @json(session('error')) };
+    </script>
+@endpush
+
 @section('content')
     <div id="app" 
         data-email="{{ $email }}" 

@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, Loader2, Plus, Ticket } from "lucide-react
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "../components/shared/Button";
 import Field from "../components/shared/Field";
+import ReferralCard from "../components/ReferralCard";
 import FlashMessage from "../components/shared/FlashMessage";
 import Notice from "../components/shared/Notice";
 import { post } from "@/lib/api";
@@ -60,6 +61,10 @@ export default function Wallet() {
               }}
             />
           )}
+
+          <div className="mt-10">
+            <ReferralCard data={data.referral} />
+          </div>
 
           {data.topups.length > 0 && (
             <section className="mt-10">

@@ -86,7 +86,8 @@
         'title' => [true, 'Name of the batch.'],
         'classes' => [true, "Which classes it is for. Separate several with a semicolon (;). At least one must be {$board->name} - {$grade->name}."],
         'teacher' => [true, "The teacher's name, or email address."],
-        'price' => [false, 'Price of the batch, numbers only.'],
+        'price' => [false, 'Numbers only. Needed if students pay once for the whole batch.'],
+        'charge_per' => [false, 'How students pay: class (each class separately) or batch (once for all classes). Empty means class.'],
         'total_classes' => [true, 'How many live classes the batch has.'],
         'start_date' => [true, 'Like 2027-01-31. Dates like 31/01/2027 are read day first.'],
         'end_date' => [true, 'On or after the start date.'],
@@ -132,17 +133,12 @@
                         <textarea name="description" class="form-control" rows="3">{{ old('description') }}</textarea>
                     </div>
 
-                    <div class="row">
-                        <div class="col-md-6">
-                            <label class="form-label">Price</label>
-                            <input type="number" step="0.01" name="price" class="form-control" value="{{ old('price') }}">
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label">Total Classes</label>
-                            <input type="number" name="total_classes" class="form-control" value="{{ old('total_classes') }}" required>
-                        </div>
-                    </div>
+                    @include('admin.live_class_batches.partials.charge', [
+                        'chargePer' => old('charge_per', 'class'),
+                        'price' => old('price'),
+                        'totalClasses' => old('total_classes'),
+                        'locked' => false,
+                    ])
 
                     <div class="row mt-3">
                         <div class="col-md-6">

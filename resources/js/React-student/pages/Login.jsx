@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import AuthLayout from "../components/auth/AuthLayout";
-import { FormAlert, PasswordField, SubmitButton, TextField } from "../components/auth/fields";
+import { FormAlert, FormNote, PasswordField, SubmitButton, TextField } from "../components/auth/fields";
+import { takeFlash } from "@/lib/flash";
 import { fetchCsrfToken } from "../utils/csrf";
 
 // Fixed, well-known endpoint - no need to read it out of the page's DOM.
@@ -11,8 +12,9 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   // ?inactive=1: a teacher whose account was switched off while logged in.
+  const [flash] = useState(takeFlash);
   const [errorMsg, setErrorMsg] = useState(() =>
-    new URLSearchParams(window.location.search).has("inactive") ? "Your account is inactive. Please contact the academy." : ""
+    new URLSearchParams(window.location.search).has("inactive") ? "Your account is inactive. Please contact the academy." : flash?.error || ""
   );
   const [state, setState] = useState("idle");
   const [stumble, setStumble] = useState(0);
@@ -83,6 +85,7 @@ export default function Login() {
         </Link>
       </p>
 
+      {!errorMsg && <FormNote message={flash?.success} />}
       <FormAlert message={errorMsg} />
 
       <form onSubmit={handleSubmit} className="mt-7 grid grid-cols-1 gap-5">

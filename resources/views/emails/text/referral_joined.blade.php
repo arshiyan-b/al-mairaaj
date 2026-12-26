@@ -1,0 +1,9 @@
+Dear {!! $name !!},
+
+{!! $friendName !!} has just joined Al Mairaaj with your referral code. Thank you for inviting them.
+
+Your reward: {{ $amount }} (not in your wallet yet)
+
+Once {!! $friendName !!} pays for their first class or batch, the reward is added to your wallet and we will email you. Free classes don't count.
+
+See your referrals: {!! route('student.wallet') !!}

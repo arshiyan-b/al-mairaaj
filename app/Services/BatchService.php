@@ -22,11 +22,6 @@ class BatchService
     {
         return Batch::findOrFail($id)->price;
     }
-    public function checkAuthenticatedStudentWalletBalanceForBatch($id): bool
-    {
-        $batch = Batch::findOrFail($id);
-        return auth()->user()->student->wallet->balance >= $batch->price;
-    }
     public function getBatchFromAuthenticatedTeacherID($gradeId = null)
     {
         return Batch::where('teacher_id', auth()->user()->teacher->id)

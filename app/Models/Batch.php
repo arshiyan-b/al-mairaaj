@@ -20,6 +20,7 @@ class Batch extends Model
         'title',
         'description',
         'price',
+        'charge_per',
         'start_date',
         'end_date',
         'total_classes',
@@ -44,6 +45,18 @@ class Batch extends Model
         static::deleting(fn (self $batch) => $batch->materials()->get()->each->delete());
     }
 
+    /** Paid for once on joining, instead of class by class. */
+    public function coversClasses(): bool
+    {
+        return $this->charge_per === 'batch';
+    }
+    /** What a class in these batches costs: the price of the one that charges by class. */
+    public static function classPrice(iterable $batches)
+    {
+        $perClass = collect($batches)->filter()->first(fn ($batch) => ! $batch->coversClasses());
+
+        return $perClass ? $perClass->price : 0;
+    }
     public function teacher()
     {
         return $this->belongsTo(Teacher::class, 'teacher_id');
