@@ -82,6 +82,11 @@ class LiveClass extends Model
     {
         return $this->hasMany(ClassRecording::class);
     }
+    /** Canceled, or marked completed: students can no longer go in. */
+    public function isClosed(): bool
+    {
+        return in_array($this->status, ['canceled', 'completed'], true);
+    }
     /** Over by the clock, or marked completed because it finished early. */
     public function hasEnded(): bool
     {

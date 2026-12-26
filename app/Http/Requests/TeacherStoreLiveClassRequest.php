@@ -43,6 +43,11 @@ class TeacherStoreLiveClassRequest extends FormRequest
                 'in:jitsi,zoom',
             ],
 
+            // Jitsi rooms are created for us; a Zoom meeting is made in Zoom first.
+            'meeting_link' => ['nullable', 'required_if:meeting_provider,zoom', 'url:http,https', 'max:255'],
+            'meeting_id' => ['nullable', 'string', 'max:100'],
+            'meeting_password' => ['nullable', 'string', 'max:50'],
+
             'class_date' => [
                 'required',
                 'date',
@@ -62,5 +67,10 @@ class TeacherStoreLiveClassRequest extends FormRequest
             'duration' => ['nullable', 'integer', 'min:1'],
             'status' => ['required', 'in:scheduled,completed,canceled'],
         ];
+    }
+
+    public function messages(): array
+    {
+        return StoreLiveClassRequest::messageTexts();
     }
 }

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\JitsiMeetingSession;
 use App\Models\LiveClass;
+use Carbon\Carbon;
 use Firebase\JWT\JWT;
 use Illuminate\Support\Str;
 
@@ -48,7 +49,7 @@ class JitsiTokenService
         /*
          * JWT/session expiration.
          */
-        $expiresAt = now()->addHour();
+        $expiresAt = $this->expiresAt($liveClass);
 
         /*
          * Create the Laravel-side meeting session.
@@ -170,6 +171,18 @@ class JitsiTokenService
 
             'is_moderator' => $isModerator,
         ];
+    }
+
+    /**
+     * Jitsi checks the token again on every reconnect, so it has to outlast
+     * the class: until 30 minutes after it ends, but never less than an hour
+     * or more than six hours from now.
+     */
+    private function expiresAt(LiveClass $liveClass): Carbon
+    {
+        $expiresAt = $liveClass->endsAt()?->addMinutes(30)->utc() ?? now()->addHour();
+
+        return $expiresAt->max(now()->addHour())->min(now()->addHours(6));
     }
 
     /**

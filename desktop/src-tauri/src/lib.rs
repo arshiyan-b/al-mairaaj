@@ -127,7 +127,8 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<()> {
                 if let Some(win) = popup_app.get_webview_window("main") {
                     let _ = win.navigate(url);
                 }
-            } else {
+            } else if url.scheme() != "about" {
+                // The website opens a blank tab first and falls back to this window when denied.
                 open_in_browser(&popup_app, &url);
             }
             NewWindowResponse::Deny

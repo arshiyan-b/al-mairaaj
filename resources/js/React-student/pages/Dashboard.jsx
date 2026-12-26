@@ -16,41 +16,19 @@ import {
   Video,
   Sparkles,
   Calendar as CalendarIcon,
-  Loader2,
   X,
 } from "lucide-react";
+import JoinButton from "../components/live/JoinButton";
+import { classState, formatTime, relativeDay, useNow } from "../lib/classTime";
 
 const fadeUp = { hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0 } };
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.08 } } };
 
-const ENROLL_CUTOFF_MINUTES = 30;
-
-// Sessions from this endpoint may come back either as class_date + start_time +
-// end_time (like the live-classes pages) or as starts_at/ends_at timestamps.
-// These helpers normalize both shapes.
-function getSessionStart(session) {
-  if (session.class_date && session.start_time) {
-    return new Date(`${session.class_date}T${session.start_time}`);
-  }
-  return session.starts_at ? new Date(session.starts_at) : null;
-}
-function getSessionEnd(session) {
-  if (session.class_date && session.end_time) {
-    return new Date(`${session.class_date}T${session.end_time}`);
-  }
-  return session.ends_at ? new Date(session.ends_at) : null;
-}
-function formatSessionTime(session) {
-  const start = getSessionStart(session);
-  if (!start) return "Schedule TBA";
-  return start.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-}
-
 const Dashboard = ({ user }) => {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
-  const [joiningId, setJoiningId] = useState(null);
   const [modalClass, setModalClass] = useState(null);
+  const now = useNow();
 
   useEffect(() => {
     let cancelled = false;
@@ -72,41 +50,6 @@ const Dashboard = ({ user }) => {
     };
   }, []);
 
-  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
-
-  const handleJoin = async (liveClassId) => {
-    if (joiningId) return; // guard against double clicks
-    setJoiningId(liveClassId);
-    try {
-      const response = await fetch("/jitsi/token", {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-          "X-CSRF-TOKEN": csrfToken,
-        },
-        body: JSON.stringify({
-          live_class_id: liveClassId,
-        }),
-      });
-
-      const responseData = await response.json();
-
-      if (!response.ok) {
-        throw new Error(responseData.message || "Unable to join the class.");
-      }
-
-      const meetingUrl = `https://${responseData.domain}/${responseData.room}?jwt=${encodeURIComponent(responseData.token)}`;
-
-      window.open(meetingUrl, "_blank", "noopener,noreferrer");
-    } catch (err) {
-      console.error("Jitsi join error:", err);
-      alert(err.message || "Unable to join the class.");
-    } finally {
-      setJoiningId(null);
-    }
-  };
-
   if (error) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-900">
@@ -123,11 +66,9 @@ const Dashboard = ({ user }) => {
   const walletCurrency = data.wallet?.currency || "PKR";
   const recentBooks = data.recent_books || [];
 
-  // Drop any session whose end time has already passed.
-  const upcomingClasses = (data.upcoming_classes || []).filter((session) => {
-    const end = getSessionEnd(session);
-    return !end || Date.now() <= end.getTime();
-  });
+  const upcomingClasses = (data.upcoming_classes || [])
+    .map((session) => ({ ...session, state: classState(session, now) }))
+    .filter((session) => !session.state.past && !session.state.canceled);
 
   return (
     <div className="flex-1 p-6 bg-gray-50 dark:bg-gray-900 min-h-screen relative z-0">
@@ -240,11 +181,6 @@ const Dashboard = ({ user }) => {
                 ) : (
                   <div className="space-y-4">
                     {upcomingClasses.map((session) => {
-                      const start = getSessionStart(session);
-                      const minutesUntilStart = start ? (start.getTime() - Date.now()) / 60000 : Infinity;
-                      const withinCutoff = minutesUntilStart <= ENROLL_CUTOFF_MINUTES;
-                      const isJoining = joiningId === session.id;
-
                       return (
                         <div
                           key={session.id}
@@ -256,31 +192,16 @@ const Dashboard = ({ user }) => {
                             </div>
                             <div className="min-w-0">
                               <p className="font-medium truncate">
-                                {session.subject?.name || session.title || "Live Session"}
+                                {session.title || "Live Session"}
                               </p>
                               <p className="text-xs text-gray-500">
-                                {formatSessionTime(session)}
+                                {relativeDay(session.starts_at, now)}, {formatTime(session.starts_at)}
                               </p>
                             </div>
                           </div>
 
-                          {withinCutoff ? (
-                            <Button
-                              size="sm"
-                              disabled={isJoining}
-                              onClick={() => handleJoin(session.id)}
-                              className="bg-teal-600 text-white hover:bg-teal-700 flex-shrink-0"
-                            >
-                              {isJoining ? (
-                                <>
-                                  <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> Joining...
-                                </>
-                              ) : (
-                                <>
-                                  <Video className="mr-2 h-3.5 w-3.5" /> Join
-                                </>
-                              )}
-                            </Button>
+                          {session.state.canJoin ? (
+                            <JoinButton classId={session.id} label="Join" className="flex-shrink-0" />
                           ) : (
                             <button
                               onClick={() => setModalClass(session)}
@@ -373,8 +294,8 @@ const Dashboard = ({ user }) => {
                 </button>
               </div>
               <p className="mt-2 text-sm text-gray-500">
-                The Join button activates {ENROLL_CUTOFF_MINUTES} minutes before the class starts, at{" "}
-                {formatSessionTime(modalClass)}.
+                The Join button appears 30 minutes before the class starts:{" "}
+                {relativeDay(modalClass.state.joinOpensAt, now)}, {formatTime(modalClass.state.joinOpensAt)}.
               </p>
               <Button size="sm" className="mt-4 w-full" onClick={() => setModalClass(null)}>
                 Got it

@@ -253,10 +253,18 @@ class StudentController extends Controller
             ], 403);
         }
 
+        if ($liveClass->isClosed()) {
+            return response()->json([
+                'message' => $liveClass->status === 'canceled'
+                    ? 'This class was canceled.'
+                    : 'This class has ended.',
+            ], 403);
+        }
+
         /*
          * Check meeting details
          */
-        if (!$liveClass->meetingDetail) {
+        if (!$liveClass->meetingDetail?->link) {
             return response()->json([
                 'message' => 'Meeting is not available for this class.',
             ], 404);
@@ -268,7 +276,7 @@ class StudentController extends Controller
         if ($liveClass->meeting_provider === 'jitsi') {
             $tokenData = $jitsiTokenService->createTokenForStudent(
                 liveClass: $liveClass,
-                userId: $user->student->id,
+                userId: $user->id,
                 userName: $user->student->full_name,
                 userEmail: $user->email,
             );
@@ -285,7 +293,7 @@ class StudentController extends Controller
         if ($liveClass->meeting_provider === 'zoom') {
             return response()->json([
                 'provider' => 'zoom',
-                'meeting_url' => $liveClass->meetingDetail->meeting_url,
+                'meeting_url' => $liveClass->meetingDetail->link,
             ]);
         }
 

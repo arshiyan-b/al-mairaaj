@@ -39,6 +39,14 @@ class JitsiController extends Controller
             ], 403);
         }
 
+        if ($liveClass->isClosed()) {
+            return response()->json([
+                'message' => $liveClass->status === 'canceled'
+                    ? 'This class was canceled.'
+                    : 'This class has ended.',
+            ], 403);
+        }
+
         if (
             !$liveClass->meetingDetail ||
             $liveClass->meeting_provider !== 'jitsi'
@@ -213,6 +221,13 @@ class JitsiController extends Controller
             abort(403, 'Teacher access required.');
         }
 
+        // Joining makes you the moderator, so only the class's own teacher may.
+        abort_unless($liveClass->isTaughtBy($user->teacher), 403, 'You do not teach this class.');
+
+        if ($liveClass->meeting_provider === 'zoom' && $liveClass->meetingDetail?->link) {
+            return redirect()->away($liveClass->meetingDetail->link);
+        }
+
         if (
             !$liveClass->meetingDetail ||
             $liveClass->meeting_provider !== 'jitsi'
@@ -235,6 +250,10 @@ class JitsiController extends Controller
         JitsiTokenService $jitsiTokenService
     ) {
         $user = request()->user();
+
+        if ($liveClass->meeting_provider === 'zoom' && $liveClass->meetingDetail?->link) {
+            return redirect()->away($liveClass->meetingDetail->link);
+        }
 
         if (
             !$liveClass->meetingDetail ||

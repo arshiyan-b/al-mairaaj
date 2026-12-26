@@ -52,6 +52,14 @@ class LiveClassesService
             ->orderBy('start_time')
             ->get();
     }
+    /** The next classes a student can still go to. */
+    public function studentUpcomingClasses(Student $student, int $limit)
+    {
+        return $this->studentClasses($student)
+            ->reject(fn ($class) => $class->isClosed() || $class->hasEnded())
+            ->take($limit)
+            ->values();
+    }
     /**
      * What a student's screen shows for a class. Built by hand because
      * LiveClass::toArray() runs several queries for every class.
@@ -133,12 +141,12 @@ class LiveClassesService
 
             $liveClass = LiveClass::create([
                 'title' => $data['title'],
-                'description' => $data['description'],
+                'description' => $data['description'] ?? null,
                 'meeting_provider' => $data['meeting_provider'],
                 'class_date' => $data['class_date'],
                 'start_time' => $data['start_time'],
                 'end_time' => $data['end_time'],
-                'duration' => $data['duration'],
+                'duration' => $data['duration'] ?? null,
                 'status' => $data['status'],
                 'price' => $data['price'],
             ]);

@@ -14,6 +14,9 @@ const emptyForm = {
   title: "",
   description: "",
   meeting_provider: "",
+  meeting_link: "",
+  meeting_id: "",
+  meeting_password: "",
   class_date: "",
   start_time: "",
   end_time: "",
@@ -311,6 +314,28 @@ export default function LiveClassesBatch() {
                     </select>
                   </div>
                 </div>
+
+                {form.meeting_provider === "zoom" && (
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      ["meeting_link", "Zoom Link", "url", "https://zoom.us/j/...", "col-span-2"],
+                      ["meeting_id", "Meeting ID (optional)", "text", "", ""],
+                      ["meeting_password", "Password (optional)", "text", "", ""],
+                    ].map(([key, label, type, placeholder, className]) => (
+                      <div key={key} className={className}>
+                        <label htmlFor={key} className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
+                        <input
+                          id={key}
+                          type={type}
+                          value={form[key]}
+                          placeholder={placeholder}
+                          onChange={(e) => updateField(key, e.target.value)}
+                          className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Class Date</label>

@@ -29,7 +29,6 @@ use App\Models\Board;
 use App\Models\Grade;
 use App\Models\StudentWallet;
 use App\Models\Book;
-use App\Models\LiveClass;
 use App\Models\Subject;
 use App\Models\Simulator;
 use App\Models\TeacherProfile;
@@ -81,13 +80,10 @@ class ApiController extends Controller
             ->take(4)
             ->get();
 
-        // Upcoming live class batches — ASSUMPTION: a LiveClassBatch model exists
-        // with a student pivot/relation and a starts_at column. Adjust to match
-        // your actual live-classes schema.
-        $upcomingClasses = LiveClass::where('start_time', '>=', now())
-            ->orderBy('start_time')
-            ->take(4)
-            ->get();
+        // Only classes this student is enrolled in, so every Join button works.
+        $this->liveClassEnrollmentService->addIncludedClasses($student);
+        $upcomingClasses = $this->liveClassesService->studentUpcomingClasses($student, 4)
+            ->map(fn ($class) => $this->liveClassesService->forStudent($class));
 
         return response()->json([
             'student' => [
