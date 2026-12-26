@@ -20,6 +20,8 @@
         You can use it to pay for live classes and batches.
         @if ($rewardsLeft > 0)
             You can still earn a reward for {{ $rewardsLeft }} more {{ $rewardsLeft === 1 ? 'friend' : 'friends' }}.
+        @else
+            You have now earned every referral reward, so your code can no longer be used by new friends.
         @endif
     </p>
     <a href="{{ route('student.wallet') }}" style="display:inline-block; background-color:#0f766e; color:#ffffff; text-decoration:none; font-weight:600; padding:13px 26px; border-radius:8px;">Open my wallet</a>

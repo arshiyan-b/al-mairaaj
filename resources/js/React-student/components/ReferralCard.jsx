@@ -17,7 +17,7 @@ export default function ReferralCard({ data }) {
     }
   };
 
-  const { amount, limit, earned_count: earnedCount, earned_total: earnedTotal } = data.reward;
+  const { amount, limit, earned_count: earnedCount, earned_total: earnedTotal, used_up: usedUp } = data.reward;
   const rewarding = amount > 0 && limit > 0;
 
   const message = `Join me on Al Mairaaj! Register with my referral code ${data.code}: ${data.link}`;
@@ -30,30 +30,34 @@ export default function ReferralCard({ data }) {
         <Gift className="h-4 w-4 text-teal-700" aria-hidden="true" /> Invite friends
       </h2>
       <p className="mt-1 text-sm text-gray-600">
-        {!rewarding
+        {usedUp
+          ? "You have earned every referral reward, so your code can no longer be used by new friends."
+          : !rewarding
           ? "Share your code with friends to use when they register."
-          : earnedCount >= limit
-          ? "You have earned the most rewards you can get."
           : `Get ${rupees(amount)} when a friend registers with your code and pays for their first class or batch.`}
       </p>
 
-      <button
-        type="button"
-        onClick={() => copy("code", data.code)}
-        className="mt-3 flex w-full items-center justify-between rounded-lg border border-dashed border-teal-600 bg-teal-50 px-3 py-2 text-teal-900 hover:bg-teal-100"
-        aria-label={`Copy referral code ${data.code}`}
-      >
-        <span className="select-all font-mono font-bold tracking-widest">{data.code}</span>
-        {copied === "code" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-      </button>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <button type="button" className={button} onClick={() => copy("link", data.link)}>
-          {copied === "link" ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />} {copied === "link" ? "Copied" : "Copy link"}
-        </button>
-        <a className={button} href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
-          <MessageCircle className="h-4 w-4" /> WhatsApp
-        </a>
-      </div>
+      {!usedUp && (
+        <>
+          <button
+            type="button"
+            onClick={() => copy("code", data.code)}
+            className="mt-3 flex w-full items-center justify-between rounded-lg border border-dashed border-teal-600 bg-teal-50 px-3 py-2 text-teal-900 hover:bg-teal-100"
+            aria-label={`Copy referral code ${data.code}`}
+          >
+            <span className="select-all font-mono font-bold tracking-widest">{data.code}</span>
+            {copied === "code" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+          </button>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button type="button" className={button} onClick={() => copy("link", data.link)}>
+              {copied === "link" ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />} {copied === "link" ? "Copied" : "Copy link"}
+            </button>
+            <a className={button} href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
+              <MessageCircle className="h-4 w-4" /> WhatsApp
+            </a>
+          </div>
+        </>
+      )}
       <p className="sr-only" aria-live="polite">
         {copied === "code" && "Code copied"}
         {copied === "link" && "Link copied"}

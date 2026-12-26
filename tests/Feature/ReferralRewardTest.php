@@ -92,7 +92,7 @@ class ReferralRewardTest extends TestCase
         $this->assertEquals(4400, $friend->wallet->fresh()->balance);
 
         $this->actingAs($this->referrer->user)->getJson('/api/student/wallet-data')->assertOk()
-            ->assertJsonPath('referral.reward', ['amount' => 1000, 'limit' => 3, 'earned_count' => 1, 'earned_total' => 1000])
+            ->assertJsonPath('referral.reward', ['amount' => 1000, 'limit' => 3, 'earned_count' => 1, 'earned_total' => 1000, 'used_up' => false])
             ->assertJsonPath('referral.friends.0.earned', 1000)
             ->assertJsonPath('transactions.items.0.title', 'Referral reward: Omar A.');
     }
@@ -109,15 +109,47 @@ class ReferralRewardTest extends TestCase
         $this->assertEquals(3500, $this->balance());
     }
 
-    public function test_friends_from_before_launch_count_only_when_switched_on(): void
+    public function test_friends_from_before_launch_do_not_count(): void
     {
         $old = $this->friend('2026-01-01 00:00:00');
         $this->pays($old);
         $this->assertSame(0, ReferralReward::count());
+    }
 
-        ReferralSetting::current()->update(['include_past' => true]);
-        $this->pays($old);
-        $this->assertEquals(1000, $this->balance());
+    private function registerWithCode(string $email)
+    {
+        auth()->logout();
+
+        return $this->postJson('/register-auth', [
+            'first_name' => 'New', 'last_name' => 'Student', 'father_name' => 'Father',
+            'email' => $email, 'phone' => '+923001234567', 'whatsapp' => '+923001234567',
+            'password' => 'Secret@123', 'password_confirmation' => 'Secret@123',
+            'referral_code' => strtolower($this->referrer->referral_code),
+        ]);
+    }
+
+    public function test_a_code_stops_working_once_its_owner_has_every_reward(): void
+    {
+        foreach (range(1, 2) as $i) {
+            $this->pays($this->friend());
+        }
+        $this->registerWithCode('third@example.test')->assertOk();
+
+        $this->pays($this->friend());
+        $this->registerWithCode('late@example.test')->assertStatus(422)
+            ->assertJsonPath('errors.referral_code.0', 'This referral code has already been used. Please enter another code, or leave the field empty.');
+        $this->assertDatabaseMissing('students', ['email' => 'late@example.test']);
+        $this->actingAs($this->referrer->user)->getJson('/api/student/wallet-data')->assertJsonPath('referral.reward.used_up', true);
+
+        // Raising the limit opens the code again.
+        ReferralSetting::current()->update(['max_rewards' => 4]);
+        $this->registerWithCode('late@example.test')->assertOk();
+    }
+
+    public function test_codes_keep_working_when_the_limit_is_zero(): void
+    {
+        ReferralSetting::current()->update(['max_rewards' => 0]);
+        $this->registerWithCode('new@example.test')->assertOk();
     }
 
     public function test_no_reward_without_a_referrer_or_when_set_to_zero(): void
@@ -132,17 +164,17 @@ class ReferralRewardTest extends TestCase
 
     public function test_only_admins_can_change_the_settings(): void
     {
-        $data = ['reward_amount' => 750, 'max_rewards' => 5, 'include_past' => 1];
+        $data = ['reward_amount' => 750, 'max_rewards' => 5];
         $this->actingAs($this->referrer->user)->put('/admin/referrals', $data);
         $this->assertEquals(1000, ReferralSetting::current()->reward_amount);
 
         $admin = $this->makeUser('admin', 'Admin');
         $this->pays($this->friend());
-        $this->actingAs($admin)->get('/admin/referrals')->assertOk()->assertSee('Referral settings')->assertSee('Sara Malik');
+        $this->actingAs($admin)->get('/admin/referrals')->assertOk()->assertSee('Referral settings')->assertDontSee('Which friends count')->assertSee('Sara Malik');
         $this->put('/admin/referrals', ['reward_amount' => -1] + $data)->assertSessionHasErrors('reward_amount');
         $this->put('/admin/referrals', $data)->assertSessionHas('success');
         $settings = ReferralSetting::current();
-        $this->assertEquals([750, 5, true], [$settings->reward_amount, $settings->max_rewards, $settings->include_past]);
+        $this->assertEquals([750, 5], [$settings->reward_amount, $settings->max_rewards]);
     }
 
     private function wholeBatch(int $price = 2000): Batch

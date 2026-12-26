@@ -128,7 +128,9 @@ export default function Register() {
         return;
       }
 
-      if (data.errors) fail("Please check the highlighted fields.", data.errors);
+      // A refused referral code gets its own error card, next to the field.
+      const onlyCode = Object.keys(data.errors ?? {}).join() === "referral_code";
+      if (data.errors) fail(onlyCode ? "" : "Please check the highlighted fields.", data.errors);
       else if (response.status === 419) fail("Your session had expired. Please try again.");
       else fail(data.message || "We couldn't create your account. Please try again.");
     } catch (err) {
@@ -211,18 +213,26 @@ export default function Register() {
           </div>
         </Section>
 
-        <TextField
-          {...text("referral_code")}
-          label="Referral code"
-          optional
-          hint="If a friend at Al Mairaaj invited you, enter their code here."
-          placeholder="AMK7P2XQ"
-          maxLength={30}
-          autoComplete="off"
-          autoCapitalize="characters"
-          className="tracking-wider"
-          onChange={(e) => set("referral_code", e.target.value.toUpperCase())}
-        />
+        <div>
+          <TextField
+            {...text("referral_code")}
+            error={undefined}
+            aria-invalid={error("referral_code") ? true : undefined}
+            aria-describedby="referral_code-alert"
+            label="Referral code"
+            optional
+            hint="If a friend at Al Mairaaj invited you, enter their code here."
+            placeholder="AMK7P2XQ"
+            maxLength={30}
+            autoComplete="off"
+            autoCapitalize="characters"
+            className={`tracking-wider ${error("referral_code") ? "!border-[#b3261e]" : ""}`}
+            onChange={(e) => set("referral_code", e.target.value.toUpperCase())}
+          />
+          <div id="referral_code-alert">
+            <FormAlert message={error("referral_code")} />
+          </div>
+        </div>
 
         <div>
           {/* Small screens only see the staircase, so say what is left here too. */}
