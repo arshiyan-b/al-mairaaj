@@ -18,7 +18,7 @@ export default function Wallet() {
   const [message, setMessage] = useState(null);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-5xl">
       <h1 className="mb-6 text-2xl font-semibold text-gray-900 md:text-3xl">My wallet</h1>
       <FlashMessage message={message} />
 
@@ -27,65 +27,69 @@ export default function Wallet() {
       ) : !data ? (
         <PageSkeleton />
       ) : (
-        <>
-          <section className="flex flex-wrap items-end justify-between gap-6 rounded-2xl bg-[#0b2f31] p-6 text-white md:p-8">
-            <div className="min-w-0">
-              <p className="text-sm text-teal-100">Balance</p>
-              <p className="mt-1 break-words text-4xl font-semibold tabular-nums md:text-5xl">{rupees(data.wallet.balance)}</p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Button size="lg" asChild className="bg-amber-400 text-gray-950 hover:bg-amber-300">
-                <Link to="/top-up">
-                  <Plus className="h-4 w-4" /> Top up
-                </Link>
-              </Button>
-              <Button
-                size="lg"
-                variant="ghost"
-                aria-expanded={redeeming}
-                onClick={() => { setRedeeming(!redeeming); setMessage(null); }}
-                className="border border-teal-600 text-white hover:bg-teal-900 hover:text-white"
-              >
-                <Ticket className="h-4 w-4" /> Use a voucher
-              </Button>
-            </div>
-          </section>
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_20rem] lg:grid-rows-[auto_1fr]">
+          <div className="min-w-0">
+            <section className="flex flex-wrap items-end justify-between gap-6 rounded-2xl bg-[#0b2f31] p-6 text-white md:p-8">
+              <div className="min-w-0">
+                <p className="text-sm text-teal-100">Balance</p>
+                <p className="mt-1 break-words text-4xl font-semibold tabular-nums md:text-5xl">{rupees(data.wallet.balance)}</p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Button size="lg" asChild className="bg-amber-400 text-gray-950 hover:bg-amber-300">
+                  <Link to="/top-up">
+                    <Plus className="h-4 w-4" /> Top up
+                  </Link>
+                </Button>
+                <Button
+                  size="lg"
+                  variant="ghost"
+                  aria-expanded={redeeming}
+                  onClick={() => { setRedeeming(!redeeming); setMessage(null); }}
+                  className="border border-teal-600 text-white hover:bg-teal-900 hover:text-white"
+                >
+                  <Ticket className="h-4 w-4" /> Use a voucher
+                </Button>
+              </div>
+            </section>
 
-          {redeeming && (
-            <VoucherForm
-              onClose={() => setRedeeming(false)}
-              onDone={(amount) => {
-                setRedeeming(false);
-                setMessage({ success: `${rupees(amount)} from your voucher is now in your wallet.` });
-                refresh();
-              }}
-            />
-          )}
-
-          <div className="mt-10">
-            <ReferralCard data={data.referral} />
+            {redeeming && (
+              <VoucherForm
+                onClose={() => setRedeeming(false)}
+                onDone={(amount) => {
+                  setRedeeming(false);
+                  setMessage({ success: `${rupees(amount)} from your voucher is now in your wallet.` });
+                  refresh();
+                }}
+              />
+            )}
           </div>
 
-          {data.topups.length > 0 && (
-            <section className="mt-10">
-              <h2 className="mb-3 text-lg font-semibold text-gray-900">Top-up requests</h2>
-              <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">
-                {data.topups.map((r) => (
-                  <TopupRow key={r.id} item={r} />
-                ))}
-              </ul>
-            </section>
-          )}
+          <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <ReferralCard data={data.referral} />
+          </aside>
 
-          <section className="mt-10">
-            <h2 className="mb-3 text-lg font-semibold text-gray-900">Transactions</h2>
-            {data.transactions.items.length === 0 ? (
-              <Notice title="No transactions yet" text="Your top-ups and the classes you pay for will be listed here." />
-            ) : (
-              <Transactions key={data.transactions.items[0].id} first={data.transactions} />
+          <div className="min-w-0 space-y-8 lg:col-start-1">
+            {data.topups.length > 0 && (
+              <section>
+                <h2 className="mb-3 text-lg font-semibold text-gray-900">Top-up requests</h2>
+                <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">
+                  {data.topups.map((r) => (
+                    <TopupRow key={r.id} item={r} />
+                  ))}
+                </ul>
+              </section>
             )}
-          </section>
-        </>
+
+            <section>
+              <h2 className="mb-3 text-lg font-semibold text-gray-900">Transactions</h2>
+              {data.transactions.items.length === 0 ? (
+                <Notice title="No transactions yet" text="Your top-ups and the classes you pay for will be listed here." />
+              ) : (
+                <Transactions key={data.transactions.items[0].id} first={data.transactions} />
+              )}
+            </section>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -228,10 +232,13 @@ function Transactions({ first }) {
 
 function PageSkeleton() {
   return (
-    <div role="status" aria-label="Loading your wallet">
-      <Skeleton className="h-40 rounded-2xl" />
-      <Skeleton className="mb-3 mt-10 h-7 w-36" />
-      <Skeleton className="h-96 rounded-xl" />
+    <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]" role="status" aria-label="Loading your wallet">
+      <div>
+        <Skeleton className="h-40 rounded-2xl" />
+        <Skeleton className="mb-3 mt-6 h-7 w-36" />
+        <Skeleton className="h-96 rounded-xl" />
+      </div>
+      <Skeleton className="h-64 rounded-xl" />
     </div>
   );
 }
