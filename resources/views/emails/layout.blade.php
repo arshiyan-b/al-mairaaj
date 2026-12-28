@@ -18,7 +18,7 @@
                     <tr>
                         <td style="padding:0 8px 20px;">
                             <a href="{{ url('/') }}" style="color:#0f766e; font-size:22px; font-weight:700; text-decoration:none;">
-                                <img src="{{ asset('images/AlMairaaj_logo.png') }}" width="154" height="44" alt="Al Mairaaj" style="display:block; border:0;">
+                                <img src="{{ asset('images/book_logo.png') }}" width="61" height="44" alt="" style="display:inline-block; vertical-align:middle; border:0; margin-right:10px;"><img src="{{ asset('images/AlMairaaj_logo.png') }}" width="154" height="44" alt="Al Mairaaj" style="display:inline-block; vertical-align:middle; border:0;">
                             </a>
                         </td>
                     </tr>
