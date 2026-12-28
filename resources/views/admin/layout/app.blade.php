@@ -37,6 +37,7 @@
     $inApplications = request()->routeIs('admin.teacher.applications', 'admin.teacher.application.*');
     $inBatches = request()->routeIs('admin.live_class_batches.*', 'admin.live_classes.*');
     $inWallets = request()->routeIs('admin.wallet.*', 'admin.top-up.*', 'admin.vouchers.*', 'admin.referrals.*');
+    $inEmails = request()->routeIs('admin.emails.*');
     // The board/grade of the batch page being viewed, whether bound as models or slugs.
     $openBoard = data_get(request()->route('board'), 'slug', request()->route('board'));
     $openGrade = data_get(request()->route('grade'), 'slug', request()->route('grade'));
@@ -75,6 +76,19 @@
                     <ul id="navTeachers" class="side-sub collapse {{ $inTeachers ? 'show' : '' }}">
                         <li><a href="{{ route('admin.teacher.index') }}" class="side-link {{ $inTeachers && ! $inApplications ? 'active' : '' }}">All teachers</a></li>
                         <li><a href="{{ route('admin.teacher.applications') }}" class="side-link {{ $inApplications ? 'active' : '' }}">Applications</a></li>
+                    </ul>
+                </li>
+
+                <li>
+                    <button type="button" title="Emails" class="side-link {{ $inEmails ? '' : 'collapsed' }}" data-bs-toggle="collapse"
+                        data-bs-target="#navEmails" aria-expanded="{{ $inEmails ? 'true' : 'false' }}" aria-controls="navEmails">
+                        <i class="bi bi-envelope"></i><span>Emails</span>
+                        <i class="bi bi-chevron-down chevron"></i>
+                    </button>
+                    <ul id="navEmails" class="side-sub collapse {{ $inEmails ? 'show' : '' }}">
+                        @foreach (['students', 'teachers'] as $navAudience)
+                            <li><a href="{{ route('admin.emails.create', $navAudience) }}" class="side-link {{ $inEmails && request()->route('audience') === $navAudience ? 'active' : '' }}">Email {{ $navAudience }}</a></li>
+                        @endforeach
                     </ul>
                 </li>
 

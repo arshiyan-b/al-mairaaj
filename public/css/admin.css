@@ -324,3 +324,16 @@ div.stat:hover { border-color: var(--line); }
 
 .main .table .badge { white-space: normal; text-align: left; }
 .list-group { --bs-list-group-bg: var(--surface); }
+
+/* ---------- Emails ---------- */
+.mail-people { max-height: 460px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+.mail-person { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.mail-person[hidden] { display: none; }
+.mail-person:hover { background: #f8fbfb; }
+.mail-person .form-check-input { flex-shrink: 0; margin: 0; }
+.mail-person .form-check-input:not(:checked, :indeterminate, :disabled) { background-color: #fff; border-color: #8fa3a6; }
+.mail-person .who { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.mail-person small { display: block; color: var(--muted); }
+.mail-person .result:empty { display: none; }
+.mail-all { border-bottom: 0; font-weight: 500; }
+.form-check-input[type="checkbox"]:indeterminate { background-color: var(--teal); border-color: var(--teal); }

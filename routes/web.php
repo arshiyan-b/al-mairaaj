@@ -2,6 +2,7 @@
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminEmailController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\ChatController;
@@ -71,6 +72,9 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/admin/dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard');
 
     Route::get('/admin/students', [AdminController::class, 'student'])->name('admin.student');
+
+    Route::get('/admin/emails/{audience}', [AdminEmailController::class, 'create'])->whereIn('audience', ['students', 'teachers'])->name('admin.emails.create');
+    Route::post('/admin/emails/{audience}', [AdminEmailController::class, 'send'])->whereIn('audience', ['students', 'teachers'])->name('admin.emails.send');
 
     Route::get('/admin/teacher/applications', [AdminController::class, 'teacher_applications'])->name('admin.teacher.applications');
     Route::get('/admin/teacher/application/{application}', [AdminController::class, 'teacher_application_show'])->name('admin.teacher.application.show');
