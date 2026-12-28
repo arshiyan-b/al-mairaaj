@@ -4,6 +4,10 @@ return [
     // Class dates and times are entered in this time zone.
     'timezone' => env('CLASS_TIMEZONE', 'Asia/Karachi'),
 
+    // Folder where Jibri (Jitsi's recorder) saves its videos on this server.
+    // Leave it unset if there is no Jibri: nothing is then imported.
+    'jibri_dir' => env('JIBRI_RECORDINGS_DIR'),
+
     // Largest recording, in bytes (4 GB).
     'max_bytes' => 4 * 1024 ** 3,
 
