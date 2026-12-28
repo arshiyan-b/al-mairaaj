@@ -75,7 +75,7 @@ class AdminEmailController extends Controller
                     'id' => $teacher->id,
                     'name' => $teacher->name,
                     'greeting' => $teacher->name,
-                    'email' => $teacher->profile?->email ?: $teacher->user?->email,
+                    'email' => $teacher->contactEmail(),
                     'ready' => $teacher->isActive(),
                 ]);
 

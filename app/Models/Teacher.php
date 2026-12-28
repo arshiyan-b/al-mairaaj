@@ -58,6 +58,12 @@ class Teacher extends Model
         return $this->is_active !== false;
     }
 
+    /** Where to write to them: their profile's address, or else their login's. */
+    public function contactEmail(): ?string
+    {
+        return $this->profile?->email ?: $this->user?->email;
+    }
+
     public function scopeActive($query)
     {
         return $query->where('is_active', true);

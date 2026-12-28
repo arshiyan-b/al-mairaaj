@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use App\Mail\TeacherPasswordReset;
 use App\Models\AllowedClass;
 use App\Models\CurriculumSubject;
 use App\Models\Role;
@@ -348,6 +350,7 @@ class AdminController extends Controller
             'password' => [
                 'required','string','min:8','confirmed',
             ],
+            'email_teacher' => 'nullable|boolean',
         ]);
 
         $teacher = Teacher::findOrFail($id);
@@ -364,9 +367,21 @@ class AdminController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
-        return redirect()
-            ->back()
-            ->with('success', 'Teacher password reset successfully.');
+        if (! $request->boolean('email_teacher')) {
+            return back()->with('success', 'Teacher password reset successfully.');
+        }
+
+        // Sent right away, not later, so the admin knows whether it worked.
+        $address = $teacher->contactEmail();
+        $sent = rescue(function () use ($address, $teacher, $user, $request) {
+            Mail::to($address)->send(new TeacherPasswordReset($teacher->name, $user->email, $request->password));
+
+            return true;
+        }, false);
+
+        return $sent
+            ? back()->with('success', "Password reset and emailed to {$address}.")
+            : back()->with('error', "The password was reset, but the email to {$address} could not be sent. Give {$teacher->name} the new password yourself.");
     }
     public function teacher_user(Request $request)
     {

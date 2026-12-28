@@ -20,6 +20,11 @@
                             <label for="password_confirmation{{ $teacher->id }}" class="form-label">Confirm new password</label>
                             <input type="password" name="password_confirmation" id="password_confirmation{{ $teacher->id }}" class="form-control" required minlength="8" autocomplete="new-password">
                         </div>
+                        <div class="form-check mt-3">
+                            <input type="checkbox" name="email_teacher" value="1" id="emailTeacher{{ $teacher->id }}" class="form-check-input">
+                            <label for="emailTeacher{{ $teacher->id }}" class="form-check-label">Email the new password to the teacher</label>
+                            <div class="form-text mt-0 text-break">Goes to {{ $teacher->contactEmail() }}</div>
+                        </div>
                     @else
                         <div class="mb-3">
                             <label for="loginEmail{{ $teacher->id }}" class="form-label">Email</label>
