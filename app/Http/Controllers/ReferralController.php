@@ -4,16 +4,34 @@ namespace App\Http\Controllers;
 
 use App\Models\ReferralReward;
 use App\Models\ReferralSetting;
+use App\Services\ReferralService;
 use Illuminate\Http\Request;
 
 class ReferralController extends Controller
 {
-    public function index()
+    public function index(ReferralService $referrals)
     {
+        $incomplete = $referrals->incompleteFriends(); // first, as it adds rewards that became due
+
         return view('admin.wallet.referrals', [
             'settings' => ReferralSetting::current(),
-            'rewards' => ReferralReward::with(['referrer', 'friend'])->latest('id')->get(),
+            // What needs an admin comes first.
+            'rewards' => ReferralReward::with(['referrer', 'friend'])->latest('id')->get()
+                ->sortBy(fn ($reward) => $reward->status !== 'pending')->values(),
+            'incomplete' => $incomplete,
         ]);
+    }
+
+    public function approve(ReferralReward $reward, ReferralService $referrals)
+    {
+        $approved = $referrals->approve($reward);
+
+        return redirect()->route('admin.referrals.index')->with(
+            $approved ? 'success' : 'error',
+            $approved
+                ? 'Rs. '.number_format($reward->amount)." was added to {$reward->referrer?->full_name}'s wallet."
+                : 'This reward was already approved.'
+        );
     }
 
     public function update(Request $request)

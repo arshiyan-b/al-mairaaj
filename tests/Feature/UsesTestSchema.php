@@ -109,7 +109,7 @@ trait UsesTestSchema
         // A student from before referral codes existed.
         DB::table('students')->insert(['first_name' => 'Early', 'last_name' => 'Bird', 'email' => 'early@example.test', 'otp_verified' => 1]);
 
-        foreach (['2026_12_24_000000_add_referral_codes_to_students', '2026_12_24_000001_create_chat_tables', '2026_12_25_100000_add_is_active_and_tidy_names_of_teachers', '2026_12_26_000000_create_referral_rewards_tables'] as $file) {
+        foreach (['2026_12_24_000000_add_referral_codes_to_students', '2026_12_24_000001_create_chat_tables', '2026_12_25_100000_add_is_active_and_tidy_names_of_teachers', '2026_12_26_000000_create_referral_rewards_tables', '2026_12_30_100000_add_status_to_referral_rewards'] as $file) {
             (require database_path("migrations/{$file}.php"))->up();
         }
 

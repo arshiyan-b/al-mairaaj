@@ -94,11 +94,19 @@ class ReferralRewardTest extends TestCase
 
     private function openWallet(): void
     {
-        $this->actingAs($this->referrer->user)->getJson('/api/student/wallet-data')->assertOk()->assertJsonPath('wallet.balance', (int) $this->balance());
+        $this->actingAs($this->referrer->user)->getJson('/api/student/wallet-data')->assertOk();
     }
 
+    private function approveAll(): void
+    {
+        ReferralReward::where('status', 'pending')->get()->each(fn ($reward) => app(\App\Services\ReferralService::class)->approve($reward));
+    }
+
+    /** The referrer's balance once an admin has approved whatever is waiting. */
     private function balance(): float
     {
+        $this->approveAll();
+
         return (float) StudentWallet::where('student_id', $this->referrer->id)->value('balance');
     }
 
@@ -114,7 +122,7 @@ class ReferralRewardTest extends TestCase
         $this->assertEquals(4400, $friend->wallet->fresh()->balance);
 
         $this->actingAs($this->referrer->user)->getJson('/api/student/wallet-data')->assertOk()
-            ->assertJsonPath('referral.reward', ['amount' => 1000, 'limit' => 3, 'earned_count' => 1, 'earned_total' => 1000, 'used_up' => false])
+            ->assertJsonPath('referral.reward', ['amount' => 1000, 'limit' => 3, 'earned_count' => 1, 'earned_total' => 1000, 'pending_total' => 0, 'used_up' => false])
             ->assertJsonPath('referral.friends.0.earned', 1000)
             ->assertJsonPath('transactions.items.0.title', 'Referral reward: Omar A.');
     }
@@ -292,7 +300,10 @@ class ReferralRewardTest extends TestCase
         Mail::assertNothingSent();
 
         $this->pays($friend);
+        Mail::assertNothingSent();
+        $this->approveAll();
         $this->pays($friend);
+        $this->approveAll();
         Mail::assertSent(ReferralRewardAdded::class, 1);
         Mail::assertSent(ReferralRewardAdded::class, function ($mail) {
             $mail->assertHasSubject('Rs. 1,000 has been added to your wallet');
@@ -304,11 +315,12 @@ class ReferralRewardTest extends TestCase
         });
     }
 
-    public function test_a_broken_mail_server_does_not_undo_the_payment(): void
+    public function test_a_broken_mail_server_does_not_undo_the_reward(): void
     {
         \Illuminate\Support\Sleep::fake();
         Mail::shouldReceive('to')->twice()->andThrow(new \RuntimeException('Mail server down'));
         $this->pays($friend = $this->friend());
+        $this->actingAs($this->makeUser('admin', 'Admin'))->patch('/admin/referrals/'.ReferralReward::sole()->id.'/approve')->assertSessionHas('success');
         $this->assertEquals(1000, $this->balance());
         $this->assertEquals(4700, $friend->wallet->fresh()->balance);
     }
@@ -357,7 +369,7 @@ class ReferralRewardTest extends TestCase
 
         // The second class never came.
         $this->batch->update(['end_date' => now()->subDays(2)->toDateString()]);
-        $this->actingAs($this->referrer->user)->getJson('/api/student/wallet-data')->assertJsonPath('wallet.balance', 1000);
+        $this->actingAs($this->referrer->user)->getJson('/api/student/wallet-data')->assertJsonPath('wallet.balance', 0)->assertJsonPath('referral.reward.pending_total', 1000);
         $this->openWallet();
         $this->assertSame(1, ReferralReward::count());
     }
@@ -368,8 +380,8 @@ class ReferralRewardTest extends TestCase
         [$one, $two] = [$this->addClass('One'), $this->addClass('Two')];
         $this->buy($friend, $one);
         $two->update(['status' => 'canceled']);
-        $this->openWallet();
-        $this->actingAs($this->referrer->user)->getJson('/api/student/wallet-data')->assertJsonPath('wallet.balance', 1000);
+        $this->actingAs($this->referrer->user)->getJson('/api/student/wallet-data')->assertJsonPath('referral.friends.0.pending', true);
+        $this->assertEquals(1000, $this->balance());
     }
 
     public function test_classes_from_different_batches_do_not_add_up(): void
@@ -443,5 +455,54 @@ class ReferralRewardTest extends TestCase
         $class->update(['is_free' => true]);
         $this->putJson("/api/teacher/live-class-update/{$class->id}", ['is_free' => 0] + $form)->assertOk();
         $this->assertTrue($class->fresh()->is_free);
+    }
+
+    public function test_a_reward_reaches_the_wallet_only_after_an_admin_approves_it(): void
+    {
+        $friend = $this->friend();
+        $admin = $this->makeUser('admin', 'Admin');
+        $money = fn () => (float) StudentWallet::where('student_id', $this->referrer->id)->value('balance');
+
+        $this->actingAs($admin)->get('/admin/referrals')->assertOk()->assertSee('bg-secondary">Incomplete', false)->assertDontSee('btn-primary">Approve', false);
+
+        $this->pays($friend);
+        $reward = ReferralReward::sole();
+        $this->assertSame('pending', $reward->status);
+        $this->assertEquals(0, $money());
+        $this->actingAs($this->referrer->user)->getJson('/api/student/wallet-data')
+            ->assertJsonPath('referral.friends.0.pending', true)->assertJsonPath('referral.friends.0.waiting', false)
+            ->assertJsonPath('referral.friends.0.earned', null)->assertJsonPath('referral.reward.earned_count', 0);
+
+        // Students can't approve their own.
+        $this->patch("/admin/referrals/{$reward->id}/approve");
+        $this->assertSame('pending', $reward->fresh()->status);
+
+        // A later change of the amount doesn't touch what was already earned.
+        ReferralSetting::current()->update(['reward_amount' => 50]);
+        $this->actingAs($admin)->get('/admin/referrals')->assertSee('bg-warning">Pending', false)->assertSee('btn-primary">Approve', false)
+            ->assertDontSee('bg-secondary">Incomplete', false)->assertSee('Referrals (1)');
+        $this->patch("/admin/referrals/{$reward->id}/approve")->assertSessionHas('success');
+        $this->patch("/admin/referrals/{$reward->id}/approve")->assertSessionHas('error');
+        $this->assertEquals(1000, $money());
+        $this->assertNotNull($reward->fresh()->approved_at);
+        $this->get('/admin/referrals')->assertSee('bg-success">Approved', false)->assertDontSee('btn-primary">Approve', false);
+    }
+
+    public function test_pending_rewards_count_towards_the_limit(): void
+    {
+        ReferralSetting::current()->update(['max_rewards' => 1]);
+        $this->paysForABatch($this->friend());
+        $this->paysForABatch($this->friend());
+        $this->assertSame(1, ReferralReward::count());
+        $this->registerWithCode('late@example.test')->assertStatus(422);
+    }
+
+    public function test_the_admin_page_adds_rewards_that_became_due(): void
+    {
+        $friend = $this->friend();
+        [$one, $two] = [$this->addClass('One'), $this->addClass('Two')];
+        $this->buy($friend, $one);
+        $two->update(['status' => 'canceled']);
+        $this->actingAs($this->makeUser('admin', 'Admin'))->get('/admin/referrals')->assertSee('btn-primary">Approve', false);
     }
 }

@@ -136,16 +136,16 @@
                     <button type="button" title="Wallets" class="side-link {{ $inWallets ? '' : 'collapsed' }}" data-bs-toggle="collapse"
                         data-bs-target="#navWallets" aria-expanded="{{ $inWallets ? 'true' : 'false' }}" aria-controls="navWallets">
                         <i class="bi bi-wallet2"></i><span>Wallets</span>
-                        @if ($pendingTopups)
-                            <span class="count">{{ $pendingTopups }}</span>
+                        @if ($pendingTopups + $pendingReferrals)
+                            <span class="count">{{ $pendingTopups + $pendingReferrals }}</span>
                         @endif
                         <i class="bi bi-chevron-down chevron"></i>
                     </button>
                     <ul id="navWallets" class="side-sub collapse {{ $inWallets ? 'show' : '' }}">
                         <li><a href="{{ route('admin.wallet.index') }}" class="side-link {{ request()->routeIs('admin.wallet.*') ? 'active' : '' }}">Student wallets</a></li>
-                        <li><a href="{{ route('admin.top-up.requests') }}" class="side-link {{ request()->routeIs('admin.top-up.*') ? 'active' : '' }}">Top-up requests</a></li>
+                        <li><a href="{{ route('admin.top-up.requests') }}" class="side-link {{ request()->routeIs('admin.top-up.*') ? 'active' : '' }}">Top-up requests{{ $pendingTopups ? " ({$pendingTopups})" : '' }}</a></li>
                         <li><a href="{{ route('admin.vouchers.index') }}" class="side-link {{ request()->routeIs('admin.vouchers.*') ? 'active' : '' }}">Vouchers</a></li>
-                        <li><a href="{{ route('admin.referrals.index') }}" class="side-link {{ request()->routeIs('admin.referrals.*') ? 'active' : '' }}">Referrals</a></li>
+                        <li><a href="{{ route('admin.referrals.index') }}" class="side-link {{ request()->routeIs('admin.referrals.*') ? 'active' : '' }}">Referrals{{ $pendingReferrals ? " ({$pendingReferrals})" : '' }}</a></li>
                     </ul>
                 </li>
             </ul>

@@ -3,6 +3,7 @@
     Referrals
 @endsection
 @include('scripts.table')
+@include('scripts.disable_submit_button')
 @section('content')
     <div class="container">
         @include('admin.layout.alerts')
@@ -15,7 +16,7 @@
                 <p class="text-muted">
                     A student earns the reward when someone registers with their code and then pays for their first whole batch: either the batch price in one go, or every class of a batch that charges for each class.
                     Free and canceled classes don't need to be paid for. If a batch has fewer classes than its "Total Classes", the reward waits until the rest are added and paid for, or the batch ends.
-                    The money goes straight into the student's wallet. Changes apply to future rewards only.
+                    You then approve the reward below, which adds the money to the student's wallet. Changes apply to future rewards only.
                 </p>
                 <form action="{{ route('admin.referrals.update') }}" method="POST">
                     @csrf
@@ -41,27 +42,68 @@
 
         <div class="card">
             <div class="card-header">
-                <h2>Rewards given (Rs. {{ number_format($rewards->sum('amount')) }})</h2>
+                <h2>Referrals (Rs. {{ number_format($rewards->where('status', 'approved')->sum('amount')) }} given)</h2>
             </div>
             <div class="card-body">
+                <p class="text-muted">
+                    <strong>Incomplete:</strong> the friend joined but hasn't paid for a whole batch yet.
+                    <strong>Pending:</strong> the friend has paid, and the reward is waiting for your approval.
+                    <strong>Approved:</strong> the money is in the student's wallet.
+                </p>
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <select data-filter-column="4" class="form-select" aria-label="Filter by status">
+                            <option value="">All Statuses</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Approved">Approved</option>
+                            <option value="Incomplete">Incomplete</option>
+                        </select>
+                    </div>
+                </div>
                 <table class="table datatable">
                     <thead>
                         <tr>
                             <th>#</th>
-                            <th>Student rewarded</th>
+                            <th>Student to reward</th>
                             <th>Friend who joined</th>
                             <th>Amount</th>
+                            <th>Status</th>
                             <th>Date</th>
+                            <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($rewards as $reward)
+                            @php $date = $reward->approved_at ?? $reward->created_at; @endphp
                             <tr>
                                 <td>{{ $loop->iteration }}</td>
                                 <td>{{ $reward->referrer?->full_name }}</td>
                                 <td>{{ $reward->friend?->full_name }}</td>
-                                <td>Rs. {{ number_format($reward->amount) }}</td>
-                                <td data-order="{{ $reward->created_at->timestamp }}">{{ $reward->created_at->format('d M Y, h:i A') }}</td>
+                                <td data-order="{{ $reward->amount }}">Rs. {{ number_format($reward->amount) }}</td>
+                                <td>@include('admin.partials.status', ['status' => $reward->status])</td>
+                                <td data-order="{{ $date->timestamp }}">{{ $date->format('d M Y, h:i A') }}</td>
+                                <td>
+                                    @if ($reward->status === 'pending')
+                                        <form action="{{ route('admin.referrals.approve', $reward) }}" method="POST"
+                                            onsubmit="return confirm(this.dataset.question)"
+                                            data-question="Add Rs. {{ number_format($reward->amount) }} to {{ $reward->referrer?->full_name }}'s wallet?">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="btn btn-sm btn-primary">Approve</button>
+                                        </form>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                        @foreach ($incomplete as $friend)
+                            <tr>
+                                <td>{{ $rewards->count() + $loop->iteration }}</td>
+                                <td>{{ $friend->referrer?->full_name }}</td>
+                                <td>{{ $friend->full_name }}</td>
+                                <td data-order="0">-</td>
+                                <td>@include('admin.partials.status', ['status' => 'incomplete'])</td>
+                                <td data-order="{{ $friend->created_at->timestamp }}">{{ $friend->created_at->format('d M Y, h:i A') }}</td>
+                                <td></td>
                             </tr>
                         @endforeach
                     </tbody>
