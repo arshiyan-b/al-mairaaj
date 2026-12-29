@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import React, { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { ArrowLeft, CalendarDays, GraduationCap, Play, VideoOff } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { lectureApi } from "@/lib/lectures";
+import { materialsUrl, usePageData } from "@/lib/pageData";
+import BatchMaterials from "../components/BatchMaterials";
 
-// Watch the recording of a live class. Long classes can have several parts.
+// The recording of a live class, and the files shared for it. Long classes can have several parts.
 export default function ClassRecording() {
   const { id } = useParams();
   const [data, setData] = useState(null);
@@ -29,6 +31,17 @@ export default function ClassRecording() {
     setFailed(false);
   };
 
+  const owner = `live-classes/${id}`;
+  const files = usePageData(materialsUrl(owner));
+  const hasFiles = files.data?.materials.length > 0;
+  const { hash } = useLocation();
+  const materialsRef = useRef(null);
+
+  // The "Materials" button leads straight to the files, below the video.
+  useEffect(() => {
+    if (data && hasFiles && hash === "#materials") materialsRef.current?.scrollIntoView({ block: "start" });
+  }, [data, hasFiles, hash]);
+
   const recordings = data?.recordings ?? [];
   const recording = recordings[current];
   const back = data?.live_class.batch_id ? `/live-classes-batch/${data.live_class.batch_id}` : "/live-classes";
@@ -47,7 +60,9 @@ export default function ClassRecording() {
           </div>
         )}
 
-        {(error || (data && !recording)) && (
+        {data && !recording && hasFiles && <h1 className="break-words text-xl font-semibold text-gray-800 md:text-2xl">{data.live_class.title}</h1>}
+
+        {(error || (data && !recording && !hasFiles)) && (
           <div className="rounded-xl border border-dashed border-gray-200 bg-white/60 px-6 py-14 text-center">
             <VideoOff className="mx-auto h-8 w-8 text-gray-300" />
             <p className="mt-3 text-sm font-medium text-gray-600">{error || "The recording isn't uploaded yet"}</p>
@@ -113,6 +128,13 @@ export default function ClassRecording() {
               </div>
             )}
           </>
+        )}
+
+        {data && hasFiles && (
+          <section ref={materialsRef} id="materials" className="mt-8 scroll-mt-24">
+            <h2 className="mb-4 text-xl font-semibold text-gray-900">Class materials</h2>
+            <BatchMaterials owner={owner} />
+          </section>
         )}
       </div>
     </div>

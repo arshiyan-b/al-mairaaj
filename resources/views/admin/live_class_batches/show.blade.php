@@ -66,7 +66,7 @@
         </div>
     </div>
 
-    @include('admin.live_class_batches.materials')
+    @include('admin.live_class_batches.materials', ['owner' => "batches/{$batch->id}", 'kind' => 'batch'])
 
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
@@ -99,6 +99,9 @@
                                 <td>{{ $index + 1 }}</td>
                                 <td>
                                     {{ $liveClass->title }}
+                                    @if ($liveClass->is_free)
+                                        <span class="badge bg-success ms-1">Free</span>
+                                    @endif
                                     @foreach ($liveClass->batches->where('id', '!=', $batch->id) as $sharedBatch)
                                         <span class="badge bg-info text-dark ms-1">Shared with {{ $sharedBatch->title }}</span>
                                     @endforeach
@@ -114,11 +117,15 @@
                                             {{ $liveClass->recordings_count ? 'Recording uploaded' : 'Add recording' }}
                                         </a>
                                     @endif
+                                    <a class="d-block small mt-1 text-nowrap" href="{{ route('admin.live_classes.index', $liveClass->id) }}#materials">
+                                        {{ $liveClass->materials_count ? $liveClass->materials_count.' '.Str::plural('file', $liveClass->materials_count) : 'Add content' }}
+                                    </a>
                                 </td>
                                 <td>
                                     <a href="{{ route('admin.live_classes.index', $liveClass->id) }}" class="btn btn-sm btn-outline-secondary">
                                         View
                                     </a>
+                                    @include('admin.live_classes.free_button', ['class' => 'btn-sm'])
                                     @if ($liveClass->batches->count() >= 2)
                                         <button type="button" class="btn btn-sm btn-outline-primary" disabled title="Already connected to 2 batches">
                                             Connect Batch
@@ -234,6 +241,12 @@
                                 <div class="form-text">Students in this batch don't pay this. It only applies if you share the class with a batch that charges for each class.</div>
                             @endif
                         </div>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input type="checkbox" name="is_free" value="1" class="form-check-input" id="liveClassFree">
+                        <label class="form-check-label" for="liveClassFree">Free class</label>
+                        <div class="form-text">Anyone can enroll without paying{{ $batch->coversClasses() ? ', even without buying the batch' : '' }}. The price is only used if you charge for the class later.</div>
                     </div>
 
                     <div class="mb-3">

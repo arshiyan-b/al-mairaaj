@@ -40,6 +40,7 @@ class StoreLiveClassRequest extends FormRequest
 
             'title' => ['required', 'string', 'max:255'],
             'price' => ['required', 'integer', 'min:0'],
+            'is_free' => ['sometimes', 'boolean'],
 
             'description' => [
                 'nullable',

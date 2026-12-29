@@ -27,6 +27,8 @@
 
     @include('admin.live_classes.recordings')
 
+    @include('admin.live_class_batches.materials', ['owner' => "live-classes/{$liveClass->id}", 'kind' => 'class'])
+
     {{-- Main Information --}}
     <div class="row">
 
@@ -139,8 +141,14 @@
                         </div>
 
                         <h3 class="mb-0">
-                            {{ number_format((float) ($liveClass->price ?? 0), 2) }}
+                            {{ $liveClass->is_free ? 'Free' : number_format((float) ($liveClass->price ?? 0), 2) }}
                         </h3>
+                        @if ($liveClass->is_free)
+                            <div class="text-muted small mt-1">Price if you charge for it again: {{ number_format((float) $liveClass->price, 2) }}</div>
+                        @endif
+                        <div class="mt-3">
+                            @include('admin.live_classes.free_button', ['class' => 'btn-sm'])
+                        </div>
                     </div>
 
                 </div>

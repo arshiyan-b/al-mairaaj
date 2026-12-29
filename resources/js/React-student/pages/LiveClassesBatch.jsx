@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import BatchChat from "../components/BatchChat";
 import BatchMaterials from "../components/BatchMaterials";
 import ClassRow from "../components/live/ClassRow";
+import ClassMaterialsLink from "../components/live/ClassMaterialsLink";
 import JoinButton from "../components/live/JoinButton";
 import FlashMessage from "../components/shared/FlashMessage";
 import Notice from "../components/shared/Notice";
@@ -128,6 +129,7 @@ export default function LiveClassesBatch() {
           {!batch.is_enrolled && teacherActive && !batch.covers_classes && (
             <p className="mt-6 rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-900">
               Enroll in the batch first, then choose the classes you want to attend. You pay for each class from your wallet.
+              {classes.some((c) => c.is_free && c.state.canEnroll) && " You can enroll in the free classes right away."}
             </p>
           )}
 
@@ -153,7 +155,7 @@ export default function LiveClassesBatch() {
             {tab === "messages" ? (
               <BatchChat batchId={batch.id} onUnread={onUnread} />
             ) : tab === "materials" ? (
-              <BatchMaterials batchId={batch.id} />
+              <BatchMaterials owner={`batches/${batch.id}`} />
             ) : lists[tab].length === 0 ? (
               <Notice
                 title={tab === "past" ? "No past classes yet" : "No upcoming classes"}
@@ -168,6 +170,7 @@ export default function LiveClassesBatch() {
                   renderRow={(c) => (
                     <ClassRow key={c.id} item={c} state={c.state} note={c.description}>
                       <ClassAction item={c} batch={batch} teacherActive={teacherActive} balance={data.wallet_balance} />
+                      {c.is_enrolled && <ClassMaterialsLink item={c} />}
                     </ClassRow>
                   )}
                 />
@@ -217,10 +220,33 @@ function ClassAction({ item, batch, teacherActive, balance }) {
   }
 
   if (!state.canEnroll || !teacherActive) return <span className="text-gray-500">{state.ended ? "Ended" : "Enrollment closed"}</span>;
+  if (item.is_free) return <FreeEnrollButton item={item} />;
   if (batch.covers_classes) return <span className="text-gray-600">Included in the batch</span>;
   if (!batch.is_enrolled) return <span className="font-medium text-gray-900">{rupees(item.price)}</span>;
   return (
     <EnrollButton price={item.price} name={item.title} action={`/live-class-enroll/${item.id}`} balance={balance} showPrice />
+  );
+}
+
+/** Open to every student, whether or not they are in the batch. */
+function FreeEnrollButton({ item }) {
+  const [sending, setSending] = useState(false);
+
+  return (
+    <>
+      <span className="font-medium text-teal-800">Free</span>
+      <Button
+        size="sm"
+        disabled={sending}
+        aria-label={`Enroll in ${item.title} for free`}
+        onClick={() => {
+          setSending(true);
+          submitForm(`/live-class-enroll/${item.id}`);
+        }}
+      >
+        {sending ? "Enrolling..." : "Enroll"}
+      </Button>
+    </>
   );
 }
 

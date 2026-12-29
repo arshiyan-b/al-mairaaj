@@ -5,8 +5,9 @@ import { ACCEPTED_TEXT, deleteMaterial, formatSize, kindOf, loadMaterials, timeL
 
 const small = "inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50";
 
-// Videos and documents for the students of one batch.
-export default function BatchMaterials({ batchId, onCount }) {
+// Videos and documents for the students of one batch or one live class.
+// `owner` is "batches/4" or "live-classes/9"; `kind` is "batch" or "class".
+export default function BatchMaterials({ owner, kind = "batch", onCount }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -18,13 +19,13 @@ export default function BatchMaterials({ batchId, onCount }) {
 
   const load = useCallback(
     () =>
-      loadMaterials(batchId)
+      loadMaterials(owner)
         .then((result) => {
           setData(result);
           onCount?.(result.materials.length);
         })
         .catch((err) => setError(err.message)),
-    [batchId, onCount],
+    [owner, onCount],
   );
 
   useEffect(() => {
@@ -46,7 +47,9 @@ export default function BatchMaterials({ batchId, onCount }) {
   const choose = (files) => {
     setError(null);
     setNotice(null);
-    if (files.length) setItems((list) => [...list, ...toItems(files, data)]);
+    // Read now: the file input is emptied before React runs the update below.
+    const chosen = toItems(files, data);
+    if (chosen.length) setItems((list) => [...list, ...chosen]);
   };
 
   const upload = async (e) => {
@@ -58,7 +61,7 @@ export default function BatchMaterials({ batchId, onCount }) {
     const { signal } = abortRef.current;
     let done = 0;
 
-    await uploadItems(batchId, items, {
+    await uploadItems(owner, items, {
       signal,
       onChange: (key, values) => {
         if (values.status === "done") {
@@ -73,7 +76,7 @@ export default function BatchMaterials({ batchId, onCount }) {
 
     setUploading(false);
     if (signal.aborted) setNotice("Upload stopped. Press upload to continue from where it stopped.");
-    else if (done) setNotice(`${done === 1 ? "1 file" : `${done} files`} uploaded. Students in this batch can see ${done === 1 ? "it" : "them"} now.`);
+    else if (done) setNotice(`${done === 1 ? "1 file" : `${done} files`} uploaded. Students in this ${kind} can see ${done === 1 ? "it" : "them"} now.`);
   };
 
   const remove = async (material) => {
@@ -138,7 +141,7 @@ export default function BatchMaterials({ batchId, onCount }) {
         </form>
       )}
 
-      {data?.materials.length === 0 && <p className="mt-6 text-center text-gray-500">Nothing uploaded yet. Files you add here are seen by every student in this batch.</p>}
+      {data?.materials.length === 0 && <p className="mt-6 text-center text-gray-500">Nothing uploaded yet. Files you add here are seen by every student in this {kind}.</p>}
 
       {data?.materials.length > 0 && (
         <ul className="mt-5 divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">

@@ -109,6 +109,7 @@ class ApiController extends Controller
     }
     public function student_wallet_data(ReferralService $referrals)
     {
+        $referrals->rewardFor(auth()->user()->student); // before the balance is read
         $wallet = $this->walletService->walletFor(auth()->user()->student);
 
         return response()->json([
@@ -293,7 +294,8 @@ class ApiController extends Controller
             ],
             'live_classes' => $this->liveClassesService->getAuthenticatedStudentLiveClassesByBatchId($batch->id)
                 ->map(fn ($class) => $this->liveClassesService->forStudent($class) + [
-                    'price' => (float) $class->price,
+                    'price' => $class->cost(),
+                    'is_free' => (bool) $class->is_free,
                     'is_enrolled' => (bool) $class->is_enrolled,
                 ]),
             'wallet_balance' => (float) ($student->wallet?->balance ?? 0),
@@ -350,7 +352,7 @@ class ApiController extends Controller
             403
         );
 
-        $batch->load(['liveClasses' => fn ($q) => $q->withRecordingsCount()]);
+        $batch->load(['liveClasses' => fn ($q) => $q->withRecordingsCount()->withMaterialsCount()]);
         $batch->liveClasses->each(fn ($class) => $class->setAttribute('has_ended', $class->hasEnded()));
 
         return response()->json([

@@ -25,6 +25,7 @@ class LiveClass extends Model
         'duration',
         'status',
         'price',
+        'is_free',
     ];
 
     protected $hidden = [
@@ -43,6 +44,7 @@ class LiveClass extends Model
         'end_time' => 'datetime:H:i:s',
         'price' => 'decimal:2',
         'is_enrolled' => 'boolean',
+        'is_free' => 'boolean',
     ];
 
     protected $appends = [
@@ -54,6 +56,17 @@ class LiveClass extends Model
         'curriculum_subjects',
     ];
 
+    protected static function booted(): void
+    {
+        // One by one, so their files are deleted too.
+        static::deleting(fn (self $class) => $class->materials()->get()->each->delete());
+    }
+
+    /** What a student pays for this class on its own. */
+    public function cost(): float
+    {
+        return $this->is_free ? 0 : (float) $this->price;
+    }
     // A live class has no batch_id of its own - the batch_live_class pivot
     // links it to every batch (at most two) it belongs to.
     public function batches()
@@ -81,6 +94,10 @@ class LiveClass extends Model
     public function recordings()
     {
         return $this->hasMany(ClassRecording::class);
+    }
+    public function materials()
+    {
+        return $this->hasMany(BatchMaterial::class);
     }
     /** Canceled, or marked completed: students can no longer go in. */
     public function isClosed(): bool
@@ -118,6 +135,11 @@ class LiveClass extends Model
     public function scopeWithRecordingsCount($query)
     {
         return $query->withCount(['recordings' => fn ($q) => $q->ready()]);
+    }
+    /** Adds materials_count: how many videos and documents were shared for this class. */
+    public function scopeWithMaterialsCount($query)
+    {
+        return $query->withCount(['materials' => fn ($q) => $q->ready()]);
     }
     public function toArray()
     {

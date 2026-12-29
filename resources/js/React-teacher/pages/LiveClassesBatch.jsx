@@ -177,7 +177,7 @@ export default function LiveClassesBatch() {
 
           {/* Hidden rather than removed, so an upload carries on while looking at the classes. */}
           <div className={tab === "materials" ? "" : "hidden"}>
-            <BatchMaterials batchId={batch.id} onCount={setMaterialsCount} />
+            <BatchMaterials owner={`batches/${batch.id}`} onCount={setMaterialsCount} />
           </div>
 
           <div className={tab === "classes" ? "" : "hidden"}>
@@ -224,10 +224,16 @@ export default function LiveClassesBatch() {
                                 {lc.recordings_count > 0 ? "Recording uploaded" : "Add the recording"}
                               </div>
                             )}
+                            {lc.materials_count > 0 && (
+                              <div className="mt-0.5 text-xs font-medium text-teal-700">
+                                {lc.materials_count} {lc.materials_count === 1 ? "file" : "files"}
+                              </div>
+                            )}
                           </div>
                         </div>
 
                         <div className="flex items-center gap-3 flex-shrink-0">
+                          {lc.is_free && <Badge variant="secondary">Free</Badge>}
                           <Badge variant={lc.status === "scheduled" ? "default" : "secondary"}>
                             {lc.status}
                           </Badge>

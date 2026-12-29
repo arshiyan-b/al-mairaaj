@@ -1,6 +1,6 @@
 @extends('emails.layout')
 @section('title', "{$friendName} joined with your referral code")
-@section('preview', "You get {$amount} once they pay for their first class or batch.")
+@section('preview', "You get {$amount} once they pay for their first whole batch.")
 @section('content')
     <h1 style="margin:0 0 12px; font-size:24px; line-height:1.3;">Your friend has joined</h1>
     <p style="margin:0 0 20px;">
@@ -16,7 +16,7 @@
         </tr>
     </table>
     <p style="margin:20px 0 24px;">
-        Once {{ $friendName }} pays for their first class or batch, the reward is added to your wallet and we will email you.
+        Once {{ $friendName }} pays for their first whole batch, or for every class in it, the reward is added to your wallet and we will email you.
         Free classes don't count.
     </p>
     <a href="{{ route('student.wallet') }}" style="display:inline-block; background-color:#0f766e; color:#ffffff; text-decoration:none; font-weight:600; padding:13px 26px; border-radius:8px;">See my referrals</a>

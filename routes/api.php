@@ -85,10 +85,12 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::delete('/class-recordings/{recording}', [ClassRecordingController::class, 'destroy'])->name('class_recordings.destroy');
 });
 
-// Videos and documents of a batch, the same way; BatchMaterialService decides.
+// Videos and documents of a batch or of one live class, the same way; BatchMaterialService decides.
 Route::middleware(['web', 'auth'])->group(function () {
     Route::get('/batches/{batch}/materials', [BatchMaterialController::class, 'index'])->name('batch_materials.index');
     Route::post('/batches/{batch}/materials', [BatchMaterialController::class, 'start'])->name('batch_materials.start');
+    Route::get('/live-classes/{liveClass}/materials', [BatchMaterialController::class, 'classIndex'])->name('class_materials.index');
+    Route::post('/live-classes/{liveClass}/materials', [BatchMaterialController::class, 'classStart'])->name('class_materials.start');
     Route::post('/batch-materials/{material}/chunk', [BatchMaterialController::class, 'chunk'])->name('batch_materials.chunk');
     Route::delete('/batch-materials/{material}', [BatchMaterialController::class, 'destroy'])->name('batch_materials.destroy');
 });

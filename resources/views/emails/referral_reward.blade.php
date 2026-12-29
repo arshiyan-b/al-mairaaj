@@ -4,7 +4,7 @@
 @section('content')
     <h1 style="margin:0 0 12px; font-size:24px; line-height:1.3;">Your referral reward is here</h1>
     <p style="margin:0 0 20px;">
-        Dear {{ $name }}, your friend {{ $friend }} joined Al Mairaaj with your referral code and has made their first payment.
+        Dear {{ $name }}, your friend {{ $friend }} joined Al Mairaaj with your referral code and has paid for their first whole batch.
         Thank you for inviting them.
     </p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">

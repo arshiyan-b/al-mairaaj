@@ -1,6 +1,6 @@
 Dear {!! $name !!},
 
-Your friend {!! $friend !!} joined Al Mairaaj with your referral code and has made their first payment. Thank you for inviting them.
+Your friend {!! $friend !!} joined Al Mairaaj with your referral code and has paid for their first whole batch. Thank you for inviting them.
 
 Added to your wallet: {{ $amount }}
 New balance: {{ $newBalance }}

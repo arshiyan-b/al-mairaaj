@@ -6,9 +6,9 @@ import { formatSize, kindOf } from "../../shared/batchMaterials";
 import { Button } from "./shared/Button";
 import Notice from "./shared/Notice";
 
-// Videos and documents the teacher shared with this batch.
-export default function BatchMaterials({ batchId }) {
-  const { data, error, retry } = usePageData(materialsUrl(batchId));
+// Videos and documents the teacher shared with a batch ("batches/4") or a class ("live-classes/9").
+export default function BatchMaterials({ owner }) {
+  const { data, error, retry } = usePageData(materialsUrl(owner));
   const [playing, setPlaying] = useState(null);
 
   if (error) return <Notice title={error} onRetry={retry} />;
