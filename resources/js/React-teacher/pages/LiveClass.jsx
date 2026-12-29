@@ -5,6 +5,7 @@ import { ArrowLeft, Calendar, Clock, Edit, ExternalLink, X } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import ClassList from "@/components/ClassList";
+import BatchMaterials from "../components/BatchMaterials";
 import ClassRecordings from "../components/ClassRecordings";
 import { Skeleton } from "@/components/ui/skeleton";
 import { withCsrfHeaders } from "@/lib/csrf";
@@ -200,7 +201,7 @@ export default function LiveClass() {
                   <div>
                     <div className="text-gray-500">Price</div>
                     <div className="font-medium text-gray-800 mt-0.5">
-                      {liveClass.price != null ? Number(liveClass.price).toFixed(2) : "-"}
+                      {liveClass.is_free ? "Free" : liveClass.price != null ? Number(liveClass.price).toFixed(2) : "-"}
                     </div>
                   </div>
                 </div>
@@ -242,6 +243,11 @@ export default function LiveClass() {
           </div>
 
           <ClassRecordings classId={liveClass.id} classTitle={liveClass.title} classStatus={`${liveClass.status} ${liveClass.class_date} ${liveClass.end_time}`} />
+
+          <section className="mt-6">
+            <h2 className="mb-3 text-lg font-semibold text-gray-800">Videos and documents for this class</h2>
+            <BatchMaterials owner={`live-classes/${liveClass.id}`} kind="class" />
+          </section>
         </>
       )}
 

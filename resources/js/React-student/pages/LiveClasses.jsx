@@ -4,6 +4,7 @@ import { Compass, MessageCircle, PlayCircle } from "lucide-react";
 import { Button } from "../components/shared/Button";
 import { Skeleton } from "@/components/ui/skeleton";
 import ClassRow from "../components/live/ClassRow";
+import ClassMaterialsLink from "../components/live/ClassMaterialsLink";
 import JoinButton from "../components/live/JoinButton";
 import Notice from "../components/shared/Notice";
 import Schedule from "../components/live/Schedule";
@@ -102,6 +103,7 @@ export default function LiveClasses() {
                   renderRow={(c) => (
                     <ClassRow key={c.id} item={c} state={c.state} note={[c.batch, c.teacher].filter(Boolean).join(", ")}>
                       <ClassAction item={c} />
+                      <ClassMaterialsLink item={c} />
                     </ClassRow>
                   )}
                 />

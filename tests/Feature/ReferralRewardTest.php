@@ -75,12 +75,34 @@ class ReferralRewardTest extends TestCase
             ->assertSessionHas('success');
     }
 
+    /** Each friend buys a batch of their own, with a single class. */
+    private function paysForABatch(Student $student): void
+    {
+        $this->batch = $this->newBatch();
+        $this->pays($student);
+    }
+
+    private function newBatch(array $data = []): Batch
+    {
+        return Batch::createForClasses($data + ['title' => 'Physics', 'teacher_id' => $this->batch->teacher_id], [$this->batch->curriculum_subject_id], $this->batch->grade_id);
+    }
+
+    private function buy(Student $student, LiveClass $class): void
+    {
+        $this->actingAs($student->user->fresh())->post("/live-class-enroll/{$class->id}")->assertSessionHas('success');
+    }
+
+    private function openWallet(): void
+    {
+        $this->actingAs($this->referrer->user)->getJson('/api/student/wallet-data')->assertOk()->assertJsonPath('wallet.balance', (int) $this->balance());
+    }
+
     private function balance(): float
     {
         return (float) StudentWallet::where('student_id', $this->referrer->id)->value('balance');
     }
 
-    public function test_the_referrer_is_paid_once_after_the_friends_first_paid_class(): void
+    public function test_the_referrer_is_paid_once_after_the_friends_first_paid_batch(): void
     {
         $friend = $this->friend();
         $this->pays($friend, 0);
@@ -100,7 +122,7 @@ class ReferralRewardTest extends TestCase
     public function test_the_limit_is_three_by_default_and_can_be_raised(): void
     {
         foreach (range(1, 4) as $i) {
-            $this->pays($last = $this->friend());
+            $this->paysForABatch($last = $this->friend());
         }
         $this->assertEquals(3000, $this->balance());
 
@@ -131,11 +153,11 @@ class ReferralRewardTest extends TestCase
     public function test_a_code_stops_working_once_its_owner_has_every_reward(): void
     {
         foreach (range(1, 2) as $i) {
-            $this->pays($this->friend());
+            $this->paysForABatch($this->friend());
         }
         $this->registerWithCode('third@example.test')->assertOk();
 
-        $this->pays($this->friend());
+        $this->paysForABatch($this->friend());
         $this->registerWithCode('late@example.test')->assertStatus(422)
             ->assertJsonPath('errors.referral_code.0', 'This referral code has already been used. Please enter another code, or leave the field empty.');
         $this->assertDatabaseMissing('students', ['email' => 'late@example.test']);
@@ -294,9 +316,13 @@ class ReferralRewardTest extends TestCase
     public function test_no_email_when_the_enrollment_is_undone(): void
     {
         $friend = $this->friend();
+        ReferralSetting::current()->update(['reward_amount' => 0]);
+        $this->pays($friend);
+        ReferralSetting::current()->update(['reward_amount' => 1000]);
         try {
             \Illuminate\Support\Facades\DB::transaction(function () use ($friend) {
                 app(\App\Services\ReferralService::class)->rewardReferrerOf($friend);
+                $this->assertSame(1, ReferralReward::count());
                 throw new \RuntimeException('Payment failed');
             });
         } catch (\RuntimeException) {
@@ -304,5 +330,118 @@ class ReferralRewardTest extends TestCase
         app(\Illuminate\Support\Defer\DeferredCallbackCollection::class)->invoke();
         Mail::assertNothingSent();
         $this->assertSame(0, ReferralReward::count());
+    }
+
+    public function test_paying_for_some_classes_of_a_batch_is_not_enough(): void
+    {
+        $friend = $this->friend();
+        [$one, $two] = [$this->addClass('One'), $this->addClass('Two')];
+        $this->addClass('Free one')->update(['is_free' => true]);
+        $this->addClass('Called off')->update(['status' => 'canceled']);
+
+        $this->buy($friend, $one);
+        $this->assertEquals(0, $this->balance());
+        $this->actingAs($this->referrer->user)->getJson('/api/student/wallet-data')->assertJsonPath('referral.friends.0.waiting', true);
+
+        $this->buy($friend, $two);
+        $this->assertEquals(1000, $this->balance());
+    }
+
+    public function test_classes_still_to_be_added_count_until_the_batch_ends(): void
+    {
+        $this->batch->update(['total_classes' => 2, 'end_date' => now()->addMonth()->toDateString()]);
+        $friend = $this->friend();
+        $this->buy($friend, $this->addClass('One'));
+        $this->openWallet();
+        $this->assertEquals(0, $this->balance());
+
+        // The second class never came.
+        $this->batch->update(['end_date' => now()->subDays(2)->toDateString()]);
+        $this->actingAs($this->referrer->user)->getJson('/api/student/wallet-data')->assertJsonPath('wallet.balance', 1000);
+        $this->openWallet();
+        $this->assertSame(1, ReferralReward::count());
+    }
+
+    public function test_the_reward_comes_when_the_last_unpaid_class_is_canceled(): void
+    {
+        $friend = $this->friend();
+        [$one, $two] = [$this->addClass('One'), $this->addClass('Two')];
+        $this->buy($friend, $one);
+        $two->update(['status' => 'canceled']);
+        $this->openWallet();
+        $this->actingAs($this->referrer->user)->getJson('/api/student/wallet-data')->assertJsonPath('wallet.balance', 1000);
+    }
+
+    public function test_classes_from_different_batches_do_not_add_up(): void
+    {
+        $friend = $this->friend();
+        foreach ([1, 2] as $i) {
+            $this->batch = $this->newBatch();
+            $class = $this->addClass('Paid');
+            $this->addClass('Not paid');
+            $this->buy($friend, $class);
+        }
+        $this->assertSame(0, ReferralReward::count());
+    }
+
+    public function test_an_admin_makes_a_class_free_and_charges_for_it_again(): void
+    {
+        $class = $this->addClass();
+        $friend = $this->friend();
+        $admin = $this->makeUser('admin', 'Admin');
+        $this->actingAs($friend->user)->put("/admin/live_class/{$class->id}/free", ['is_free' => 1]);
+        $this->assertFalse($class->fresh()->is_free);
+
+        $this->actingAs($admin)->put("/admin/live_class/{$class->id}/free", ['is_free' => 1])->assertSessionHas('success');
+        $page = "/admin/live_class_batches/caie/o-level/{$this->batch->id}";
+        $this->get($page)->assertOk()->assertSee('Stop free');
+        $this->get("/admin/live_class/{$class->id}")->assertOk()->assertSee('live-classes/'.$class->id)->assertSee('Stop free');
+
+        $this->actingAs($friend->user)->getJson("/api/student/live-class-batch/{$this->batch->id}")
+            ->assertJsonPath('live_classes.0.is_free', true)->assertJsonPath('live_classes.0.price', 0);
+        $this->buy($friend, $class);
+        $this->assertEquals(5000, $friend->wallet->fresh()->balance);
+        $this->assertDatabaseCount('student_wallet_transactions', 0);
+        $this->assertSame(0, ReferralReward::count());
+
+        $this->actingAs($admin)->put("/admin/live_class/{$class->id}/free", ['is_free' => 0]);
+        $this->get($page)->assertSee('Make free');
+        $this->assertEquals(300, $class->fresh()->cost());
+        $this->assertSame(1, LiveClassEnrollment::count());
+    }
+
+    public function test_a_free_class_of_a_whole_batch_is_open_without_buying_the_batch(): void
+    {
+        $batch = $this->wholeBatch();
+        $class = $this->addClass('Trial', 0);
+        $class->update(['is_free' => true]);
+        $paid = $this->addClass('Rest', 0);
+        $poor = $this->makeStudent('Zain', 'Shah'); // has no wallet yet
+
+        $this->buy($poor, $class);
+        $this->post("/live-class-enroll/{$paid->id}")->assertSessionHas('error');
+        $this->getJson("/api/student/live-class-batch/{$batch->id}")->assertJsonPath('batch.is_enrolled', false)
+            ->assertJsonPath('live_classes.*.is_enrolled', [true, false]);
+
+        // Buying the batch afterwards adds the rest.
+        $friend = $this->friend();
+        $this->buy($friend, $class);
+        $this->post("/live-class-batch-enroll/{$batch->id}")->assertSessionHas('success');
+        $this->assertSame(2, LiveClassEnrollment::where('student_id', $friend->id)->count());
+        $this->assertEquals(1000, $this->balance());
+    }
+
+    public function test_a_teachers_edit_keeps_a_class_free_but_cannot_make_one_free(): void
+    {
+        $this->batch->update(['price' => 300]);
+        $class = $this->addClass();
+        $teacher = \App\Models\Teacher::find($this->batch->teacher_id)->user;
+        $form = ['title' => 'Forces', 'class_date' => '2027-01-10', 'start_time' => '17:00', 'end_time' => '18:00', 'status' => 'scheduled', 'is_free' => 1];
+        $this->actingAs($teacher)->putJson("/api/teacher/live-class-update/{$class->id}", $form)->assertOk();
+        $this->assertFalse($class->fresh()->is_free);
+
+        $class->update(['is_free' => true]);
+        $this->putJson("/api/teacher/live-class-update/{$class->id}", ['is_free' => 0] + $form)->assertOk();
+        $this->assertTrue($class->fresh()->is_free);
     }
 }

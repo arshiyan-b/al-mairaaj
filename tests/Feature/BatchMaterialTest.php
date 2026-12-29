@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Batch;
 use App\Models\BatchEnrollment;
 use App\Models\BatchMaterial;
+use App\Models\LiveClass;
+use App\Models\LiveClassEnrollment;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
@@ -145,6 +147,42 @@ class BatchMaterialTest extends TestCase
 
         $this->batch->delete();
         Storage::disk('private')->assertMissing($two->path);
+        $this->assertSame(0, BatchMaterial::count());
+    }
+
+    public function test_files_for_one_class_are_only_for_its_students(): void
+    {
+        $class = LiveClass::create(['title' => 'Forces', 'class_date' => '2027-01-10', 'start_time' => '17:00', 'end_time' => '18:00', 'status' => 'scheduled', 'price' => 300]);
+        $class->batches()->attach($this->batch->id);
+        $url = "/api/live-classes/{$class->id}/materials";
+        $pdf = '%PDF-1.7 worksheet';
+        $form = ['filename' => 'sheet.pdf', 'size' => strlen($pdf), 'title' => 'Worksheet'];
+
+        $this->actingAs($this->makeTeacher('Sir Hamza')->user)->postJson($url, $form)->assertForbidden();
+        $this->actingAs($this->student->user)->postJson($url, $form)->assertForbidden();
+        $id = $this->actingAs($this->teacher->user)->postJson($url, $form)->assertOk()->json('id');
+        $this->piece($id, $pdf, 0)->assertOk()->assertJson(['done' => true]);
+        $this->getJson($url)->assertOk()->assertJsonPath('materials.0.title', 'Worksheet')->assertJsonPath('materials.0.uploaded_by', 'Sir Bilal');
+        $this->getJson("/api/teacher/live-class-batch-data/{$this->batch->id}")->assertJsonPath('batch.live_classes.0.materials_count', 1);
+        $this->actingAs($this->makeUser('admin', 'Admin'))->getJson($url)->assertOk();
+
+        // In the batch but not in this class.
+        $file = route('batch_materials.file', $id);
+        $this->actingAs($this->student->user)->getJson($url)->assertForbidden();
+        $this->get($file)->assertForbidden();
+        $this->materials($this->student->user)->assertJsonCount(0, 'materials');
+
+        LiveClassEnrollment::create(['live_class_id' => $class->id, 'student_id' => $this->student->id, 'status' => 'enrolled']);
+        $this->getJson($url)->assertOk()->assertJsonCount(1, 'materials');
+        $this->get($file)->assertOk();
+        $this->getJson("/api/student/live-class-batch/{$this->batch->id}")
+            ->assertJsonPath('live_classes.0.materials_count', 1)->assertJsonPath('batch.materials_count', 0);
+
+        // Deleting the batch leaves the class's files; deleting the class removes them.
+        $this->batch->delete();
+        $path = BatchMaterial::sole()->path;
+        $class->delete();
+        Storage::disk('private')->assertMissing($path);
         $this->assertSame(0, BatchMaterial::count());
     }
 }

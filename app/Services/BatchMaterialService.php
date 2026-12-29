@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Models\Batch;
 use App\Models\BatchMaterial;
+use App\Models\LiveClass;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
+/** Videos and documents of a batch, or of a single live class. */
 class BatchMaterialService extends PiecewiseUploadService
 {
     public const VIDEOS = ['mp4', 'mov', 'm4v', 'webm'];
@@ -30,24 +32,32 @@ class BatchMaterialService extends PiecewiseUploadService
     /** What browsers show themselves; anything else is downloaded. */
     private const VIEWABLE = ['application/pdf', 'image/jpeg', 'image/png'];
 
-    public function __construct(private BatchEnrollmentService $enrollments) {}
+    public function __construct(
+        private BatchEnrollmentService $enrollments,
+        private LiveClassEnrollmentService $classEnrollments,
+    ) {}
 
-    public function canManage(User $user, Batch $batch): bool
+    public function canManage(User $user, Batch|LiveClass $owner): bool
     {
         return match ($user->role?->slug) {
             'admin' => true,
-            'teacher' => $user->teacher && $user->teacher->id === $batch->teacher_id,
+            'teacher' => $owner instanceof LiveClass
+                ? $owner->isTaughtBy($user->teacher)
+                : $user->teacher && $user->teacher->id === $owner->teacher_id,
             default => false,
         };
     }
 
-    public function canView(User $user, Batch $batch): bool
+    /** What is shared for one class is only for the students enrolled in that class. */
+    public function canView(User $user, Batch|LiveClass $owner): bool
     {
         if ($user->role?->slug === 'student') {
-            return $user->student && $this->enrollments->isStudentEnrolled($user->student->id, $batch->id);
+            return $user->student && ($owner instanceof LiveClass
+                ? $this->classEnrollments->isEnrolled($owner->id, $user->student->id)
+                : $this->enrollments->isStudentEnrolled($user->student->id, $owner->id));
         }
 
-        return $this->canManage($user, $batch);
+        return $this->canManage($user, $owner);
     }
 
     public static function extensions(): array
@@ -60,7 +70,7 @@ class BatchMaterialService extends PiecewiseUploadService
         return in_array($material->mime_type, self::VIEWABLE, true);
     }
 
-    public function start(Batch $batch, User $user, array $data): BatchMaterial
+    public function start(Batch|LiveClass $owner, User $user, array $data): BatchMaterial
     {
         $extension = strtolower(pathinfo($data['filename'], PATHINFO_EXTENSION));
 
@@ -74,7 +84,9 @@ class BatchMaterialService extends PiecewiseUploadService
             $this->fail('A document can be up to '.(config('recordings.document_max_bytes') / 1024 ** 2).' MB.');
         }
 
-        return $this->begin(BatchMaterial::class, ['batch_id' => $batch->id], $user, $data, ['type' => $type]);
+        $column = $owner instanceof LiveClass ? 'live_class_id' : 'batch_id';
+
+        return $this->begin(BatchMaterial::class, [$column => $owner->id], $user, $data, ['type' => $type]);
     }
 
     protected function mimeType(Model $upload, string $start): ?string

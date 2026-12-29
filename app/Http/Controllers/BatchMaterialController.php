@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Batch;
 use App\Models\BatchMaterial;
+use App\Models\LiveClass;
 use App\Services\BatchMaterialService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -15,12 +16,23 @@ class BatchMaterialController extends Controller
     /** For the teacher, admin and enrolled students alike. */
     public function index(Request $request, Batch $batch)
     {
-        abort_unless($this->materials->canView($request->user(), $batch), 403, 'Only students enrolled in this batch can see its materials.');
+        return $this->list($request, $batch);
+    }
 
-        $canManage = $this->materials->canManage($request->user(), $batch);
+    public function classIndex(Request $request, LiveClass $liveClass)
+    {
+        return $this->list($request, $liveClass);
+    }
+
+    private function list(Request $request, Batch|LiveClass $owner)
+    {
+        $kind = $owner instanceof LiveClass ? 'class' : 'batch';
+        abort_unless($this->materials->canView($request->user(), $owner), 403, "Only students enrolled in this {$kind} can see its materials.");
+
+        $canManage = $this->materials->canManage($request->user(), $owner);
 
         return response()->json([
-            'materials' => $batch->materials()->ready()->latest('id')
+            'materials' => $owner->materials()->ready()->latest('id')
                 ->when($canManage, fn ($q) => $q->with('uploader:id,name'))
                 ->get()
                 ->map(fn ($material) => [
@@ -45,9 +57,19 @@ class BatchMaterialController extends Controller
 
     public function start(Request $request, Batch $batch)
     {
-        $this->authorizeManage($request, $batch);
+        return $this->begin($request, $batch);
+    }
 
-        $material = $this->materials->start($batch, $request->user(), $request->validate([
+    public function classStart(Request $request, LiveClass $liveClass)
+    {
+        return $this->begin($request, $liveClass);
+    }
+
+    private function begin(Request $request, Batch|LiveClass $owner)
+    {
+        $this->authorizeManage($request, $owner);
+
+        $material = $this->materials->start($owner, $request->user(), $request->validate([
             'title' => 'required|string|max:255',
             'filename' => 'required|string|max:255',
             'size' => ['required', 'integer', 'min:1', 'max:'.config('recordings.max_bytes')],
@@ -67,7 +89,7 @@ class BatchMaterialController extends Controller
     /** One piece of the file as the raw request body. */
     public function chunk(Request $request, BatchMaterial $material)
     {
-        $this->authorizeManage($request, $material->batch);
+        $this->authorizeManage($request, $material->owner());
         abort_unless($material->uploaded_by === $request->user()->id, 403);
 
         if ($material->status === 'uploading') {
@@ -82,7 +104,7 @@ class BatchMaterialController extends Controller
 
     public function destroy(Request $request, BatchMaterial $material)
     {
-        $this->authorizeManage($request, $material->batch);
+        $this->authorizeManage($request, $material->owner());
 
         $material->delete();
 
@@ -93,7 +115,7 @@ class BatchMaterialController extends Controller
     public function file(Request $request, BatchMaterial $material)
     {
         abort_unless($material->status === 'ready', 404);
-        abort_unless($this->materials->canView($request->user(), $material->batch), 403);
+        abort_unless($this->materials->canView($request->user(), $material->owner()), 403);
 
         $disk = BatchMaterial::disk();
         abort_unless($disk->exists($material->path), 404);
@@ -116,8 +138,8 @@ class BatchMaterialController extends Controller
         return response()->download($disk->path($material->path), $name, $headers, $inline ? 'inline' : 'attachment');
     }
 
-    private function authorizeManage(Request $request, Batch $batch): void
+    private function authorizeManage(Request $request, Batch|LiveClass $owner): void
     {
-        abort_unless($this->materials->canManage($request->user(), $batch), 403, 'Only this batch\'s teacher or an admin can do that.');
+        abort_unless($this->materials->canManage($request->user(), $owner), 403, 'Only its teacher or an admin can do that.');
     }
 }

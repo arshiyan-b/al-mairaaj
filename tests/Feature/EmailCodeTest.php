@@ -186,7 +186,7 @@ class EmailCodeTest extends TestCase
         Mail::assertSent(ReferralFriendJoined::class, 1);
         Mail::assertSent(ReferralFriendJoined::class, function ($mail) use ($referrer) {
             $mail->assertHasSubject('New S. joined with your referral code');
-            $mail->assertSeeInHtml('Rs. 1,000')->assertSeeInHtml('pays for their first class or batch')->assertSeeInText('first class or batch');
+            $mail->assertSeeInHtml('Rs. 1,000')->assertSeeInHtml('pays for their first whole batch')->assertSeeInText('first whole batch');
 
             return $mail->hasTo($referrer->email);
         });

@@ -3,7 +3,8 @@ import { formatSize, request, uploadFile } from "./uploads";
 
 export { formatSize, timeLeft } from "./uploads";
 
-export const loadMaterials = (batchId) => request(`/api/batches/${batchId}/materials`);
+// `owner` is what the files are shared with: "batches/4" or "live-classes/9".
+export const loadMaterials = (owner) => request(`/api/${owner}/materials`);
 export const deleteMaterial = (id) => request(`/api/batch-materials/${id}`, { method: "DELETE" });
 
 const extensionOf = (name) => (name.includes(".") ? name.split(".").pop().toLowerCase() : "");
@@ -42,7 +43,7 @@ export const toItems = (files, limits) =>
   });
 
 /** Upload the waiting items one after another. A failed one doesn't stop the rest. */
-export async function uploadItems(batchId, items, { signal, onChange }) {
+export async function uploadItems(owner, items, { signal, onChange }) {
   for (const item of items.filter((i) => i.status === "waiting" || i.status === "failed")) {
     if (signal.aborted) return;
     const begun = {};
@@ -50,7 +51,7 @@ export async function uploadItems(batchId, items, { signal, onChange }) {
 
     try {
       await uploadFile(
-        { startUrl: `/api/batches/${batchId}/materials`, pieceUrl: (id) => `/api/batch-materials/${id}/chunk` },
+        { startUrl: `/api/${owner}/materials`, pieceUrl: (id) => `/api/batch-materials/${id}/chunk` },
         item.file,
         item.title.trim() || item.file.name,
         {

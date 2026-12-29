@@ -1,7 +1,7 @@
 import { ACCEPTED_TEXT, deleteMaterial, formatSize, kindOf, loadMaterials, timeLeft, toItems, uploadItems } from "./shared/batchMaterials";
 
 const $ = (id) => document.getElementById(id);
-const batchId = $("materials").dataset.batchId;
+const { owner, kind } = $("materials").dataset; // e.g. "batches/4" and "batch"
 const show = (element, visible) => element.classList.toggle("d-none", !visible);
 
 let data;
@@ -21,7 +21,7 @@ function message(text, type = "danger") {
   show($("matMessage"), Boolean(text));
 }
 
-// ---- What is already in the batch
+// ---- What is already uploaded
 
 function materialRow(material) {
   const row = make("li", "list-group-item");
@@ -71,14 +71,14 @@ function materialRow(material) {
 
 async function refresh() {
   try {
-    data = await loadMaterials(batchId);
+    data = await loadMaterials(owner);
   } catch (error) {
     $("matNote").textContent = "";
     return message(error.message);
   }
   $("matList").replaceChildren(...data.materials.map(materialRow));
   show($("matList"), data.materials.length > 0);
-  $("matNote").textContent = "Nothing uploaded yet. Files you add here are seen by every student in this batch.";
+  $("matNote").textContent = `Nothing uploaded yet. Files you add here are seen by every student in this ${kind}.`;
   show($("matNote"), data.materials.length === 0);
   $("matFiles").accept = data.accept;
   $("matHint").textContent = ACCEPTED_TEXT(data);
@@ -173,7 +173,7 @@ $("matForm").addEventListener("submit", async (e) => {
   drawForm();
   window.addEventListener("beforeunload", warnBeforeLeaving);
 
-  await uploadItems(batchId, items, {
+  await uploadItems(owner, items, {
     signal,
     onChange(key, values) {
       const item = Object.assign(items.find((i) => i.key === key), values);
@@ -189,7 +189,7 @@ $("matForm").addEventListener("submit", async (e) => {
   stop = null;
   drawForm();
   if (signal.aborted) message("Upload stopped. Press upload to continue from where it stopped.", "secondary");
-  else if (done) message(`${done === 1 ? "1 file" : `${done} files`} uploaded. Students in this batch can see ${done === 1 ? "it" : "them"} now.`, "success");
+  else if (done) message(`${done === 1 ? "1 file" : `${done} files`} uploaded. Students in this ${kind} can see ${done === 1 ? "it" : "them"} now.`, "success");
 });
 
 refresh();

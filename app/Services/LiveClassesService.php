@@ -48,6 +48,7 @@ class LiveClassesService
         return LiveClass::whereHas('enrollments', fn ($q) => $q->where('student_id', $student->id)->where('status', 'enrolled'))
             ->with(['batches:batches.id,title,teacher_id', 'batches.teacher:id,name,is_active'])
             ->withRecordingsCount()
+            ->withMaterialsCount()
             ->orderBy('class_date')
             ->orderBy('start_time')
             ->get();
@@ -74,12 +75,14 @@ class LiveClassesService
             'starts_at' => $class->startsAt()?->toIso8601String(),
             'ends_at' => $class->endsAt()?->toIso8601String(),
             'recordings_count' => (int) $class->recordings_count,
+            'materials_count' => (int) $class->materials_count,
         ];
     }
     public function getAuthenticatedStudentLiveClassesByBatchId($batchId)
     {
         return LiveClass::forBatches($batchId)
             ->withRecordingsCount()
+            ->withMaterialsCount()
             ->withExists([
                 'enrollments as is_enrolled' => function ($query) {
                     $query->where('student_id', auth()->user()->student->id)
@@ -94,6 +97,7 @@ class LiveClassesService
     {
         return LiveClass::forBatches($batchId)
             ->withRecordingsCount()
+            ->withMaterialsCount()
             ->orderBy('class_date')
             ->orderBy('start_time')
             ->get();
@@ -110,7 +114,7 @@ class LiveClassesService
     public function checkAuthenticatedStudentWalletBalanceForLiveClass($id)
     {
         $liveClass = LiveClass::findOrFail($id);
-        return auth()->user()->student->wallet->balance >= $liveClass->price;
+        return $liveClass->cost() <= (auth()->user()->student->wallet?->balance ?? 0);
     }
     public function update(LiveClass $liveClass, array $data)
     {
@@ -149,6 +153,7 @@ class LiveClassesService
                 'duration' => $data['duration'] ?? null,
                 'status' => $data['status'],
                 'price' => $data['price'],
+                'is_free' => $data['is_free'] ?? false,
             ]);
 
             // The batch side holds the link: attach this batch plus the optional shared batch.

@@ -13,7 +13,8 @@
             </div>
             <div class="card-body">
                 <p class="text-muted">
-                    A student earns the reward when someone registers with their code and then pays for a live class or a batch.
+                    A student earns the reward when someone registers with their code and then pays for their first whole batch: either the batch price in one go, or every class of a batch that charges for each class.
+                    Free and canceled classes don't need to be paid for. If a batch has fewer classes than its "Total Classes", the reward waits until the rest are added and paid for, or the batch ends.
                     The money goes straight into the student's wallet. Changes apply to future rewards only.
                 </p>
                 <form action="{{ route('admin.referrals.update') }}" method="POST">

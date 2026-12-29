@@ -136,6 +136,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/admin/live_class/{live_class}', [LiveClassController::class, 'show'])->name('admin.live_classes.index');
     Route::post('/admin/live_class/store', [LiveClassController::class, 'store'])->name('admin.live_classes.store');
     Route::put('/admin/live_class/{live_class}', [LiveClassController::class, 'update'])->name('admin.live_classes.update');
+    Route::put('/admin/live_class/{live_class}/free', [LiveClassController::class, 'updateFree'])->name('admin.live_classes.free');
     Route::post('/admin/live_class/{live_class}/connect-batch', [LiveClassController::class, 'connectBatch'])->name('admin.live_classes.connect_batch');
 
     Route::get('/admin/jitsi/{liveClass}/join', [JitsiController::class, 'adminJoin'])->name('admin.jitsi.join');
@@ -165,7 +166,7 @@ Route::middleware('auth')->get('/recorded-lectures/{video}/stream', [RecordedLec
 Route::middleware('auth')->get('/class-recordings/{recording}/stream', [ClassRecordingController::class, 'stream'])
     ->name('class_recordings.stream');
 
-// Videos and documents of a batch, for its teacher, admins and enrolled students.
+// Videos and documents of a batch or a live class, for its teacher, admins and enrolled students.
 Route::middleware('auth')->get('/batch-materials/{material}/file', [BatchMaterialController::class, 'file'])
     ->name('batch_materials.file');
 

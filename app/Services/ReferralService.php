@@ -4,11 +4,16 @@ namespace App\Services;
 
 use App\Mail\ReferralFriendJoined;
 use App\Mail\ReferralRewardAdded;
+use App\Models\Batch;
+use App\Models\LiveClassEnrollment;
 use App\Models\ReferralReward;
 use App\Models\ReferralSetting;
 use App\Models\Student;
 use App\Models\StudentWallet;
+use App\Models\StudentWalletTransaction;
 use App\Support\MailLater;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class ReferralService
@@ -98,8 +103,9 @@ class ReferralService
     }
 
     /**
-     * Called when a student pays for a class: the friend who referred them
-     * gets the reward, once per student and up to the admin's limit.
+     * Called when a student pays for a batch or a class. Once they have paid
+     * for a whole batch, the friend who referred them gets the reward, once
+     * per student and up to the admin's limit.
      */
     public function rewardReferrerOf(Student $friend): ?ReferralReward
     {
@@ -107,6 +113,9 @@ class ReferralService
         $referrer = $friend->referrer;
 
         if (! $referrer || $referrer->is($friend) || $settings->reward_amount <= 0 || ! $this->counts($friend, $settings)) {
+            return null;
+        }
+        if (ReferralReward::where('friend_id', $friend->id)->exists() || ! $this->hasPaidForABatch($friend)) {
             return null;
         }
 
@@ -137,6 +146,59 @@ class ReferralService
 
             return $reward;
         });
+    }
+
+    /**
+     * Pays what became due without a payment, e.g. when the one class a friend
+     * had not paid for was canceled. Run when the student opens their wallet.
+     */
+    public function rewardFor(Student $referrer): void
+    {
+        $settings = ReferralSetting::current();
+
+        if ($settings->reward_amount <= 0 || ReferralReward::where('referrer_id', $referrer->id)->count() >= $settings->max_rewards) {
+            return;
+        }
+
+        $referrer->referrals()->where('otp_verified', 1)
+            ->whereNotIn('id', ReferralReward::where('referrer_id', $referrer->id)->select('friend_id'))
+            ->get()
+            ->each(fn ($friend) => $this->rewardReferrerOf($friend));
+    }
+
+    /** Paid for a batch in one go, or for every class of a batch that charges by class. */
+    private function hasPaidForABatch(Student $student): bool
+    {
+        $payments = StudentWalletTransaction::whereIn('wallet_id', StudentWallet::where('student_id', $student->id)->select('id'))
+            ->where('transaction_type', 'debit')
+            ->where('amount', '>', 0)
+            ->whereIn('type', ['batch_enrollment', 'live_class_enrollment'])
+            ->get(['type', 'enrollment_id']);
+
+        if ($payments->contains('type', 'batch_enrollment')) {
+            return true;
+        }
+
+        $paid = LiveClassEnrollment::whereIn('id', $payments->pluck('enrollment_id'))->pluck('live_class_id');
+        $enrolled = LiveClassEnrollment::where('student_id', $student->id)->where('status', 'enrolled')->pluck('live_class_id');
+
+        return Batch::where('charge_per', 'class')
+            ->whereHas('liveClasses', fn ($q) => $q->whereIn('live_classes.id', $paid))
+            ->with('liveClasses')
+            ->get()
+            ->contains(fn ($batch) => $this->ownsAllClasses($batch, $enrolled));
+    }
+
+    /** Free and canceled classes need no payment. */
+    private function ownsAllClasses(Batch $batch, Collection $enrolled): bool
+    {
+        // Classes are often added week by week: paying for the first one isn't paying for the batch.
+        $complete = $batch->liveClasses->count() >= (int) $batch->total_classes
+            || ($batch->end_date && Carbon::parse($batch->end_date)->endOfDay()->isPast());
+
+        return $complete && $batch->liveClasses
+            ->reject(fn ($class) => $class->status === 'canceled' || $class->cost() <= 0)
+            ->every(fn ($class) => $enrolled->contains($class->id));
     }
 
     private function emailReward(ReferralReward $reward, float $balance, int $left): void
@@ -180,7 +242,7 @@ class ReferralService
                 'name' => ChatService::shortName($friend->first_name, $friend->last_name),
                 'joined' => $friend->created_at?->format('d M Y'),
                 'earned' => isset($rewards[$friend->id]) ? (float) $rewards[$friend->id] : null,
-                // Still to come once this friend pays for a class.
+                // Still to come once this friend has paid for a whole batch.
                 'waiting' => $open && ! isset($rewards[$friend->id]) && $this->counts($friend, $settings),
             ]),
         ];

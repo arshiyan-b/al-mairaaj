@@ -192,6 +192,8 @@ trait UsesTestSchema
         (require database_path('migrations/2026_12_25_000000_create_class_recordings_table.php'))->up();
         (require database_path('migrations/2026_12_25_100001_move_chat_into_batches.php'))->up();
         (require database_path('migrations/2026_12_25_200000_create_batch_materials_table.php'))->up();
+        (require database_path('migrations/2026_12_30_000000_add_is_free_to_live_classes.php'))->up();
+        (require database_path('migrations/2026_12_30_000001_let_materials_belong_to_a_class.php'))->up();
     }
 
     protected function enroll(Student $student, Batch $batch): void

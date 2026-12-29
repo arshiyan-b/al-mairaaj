@@ -1,7 +1,7 @@
-{{-- Videos and documents of the batch; filled in by resources/js/admin-materials.js --}}
-<div class="card mb-4" id="materials" data-batch-id="{{ $batch->id }}">
+{{-- $owner ("batches/4" or "live-classes/9"), $kind ("batch" or "class"): videos and documents; filled in by resources/js/admin-materials.js --}}
+<div class="card mb-4" id="materials" data-owner="{{ $owner }}" data-kind="{{ $kind }}">
     <div class="card-header">
-        <h5 class="mb-0">Videos and documents</h5>
+        <h5 class="mb-0">Videos and documents for this {{ $kind }}</h5>
     </div>
     <div class="card-body">
         <div class="alert d-none" id="matMessage" role="alert"></div>

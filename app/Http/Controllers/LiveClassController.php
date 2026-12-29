@@ -12,6 +12,7 @@ use App\Services\LiveClassesService;
 use App\Http\Requests\StoreLiveClassRequest;
 use App\Http\Requests\UpdateLiveClassRequest;
 use App\Http\Requests\ConnectLiveClassBatchRequest;
+use Illuminate\Http\Request;
 
 class LiveClassController extends Controller
 {
@@ -42,6 +43,19 @@ class LiveClassController extends Controller
         return redirect()
             ->back()
             ->with('success', 'Live class updated successfully.');
+    }
+    /** Make a class free, or charge for it again. */
+    public function updateFree(Request $request, $live_class)
+    {
+        $free = $request->validate(['is_free' => 'required|boolean'])['is_free'];
+        $liveClass = $this->liveClassesService->getLiveClass($live_class);
+        $liveClass->update(['is_free' => $free]);
+
+        return redirect()
+            ->back()
+            ->with('success', $free
+                ? "\"{$liveClass->title}\" is now free."
+                : "\"{$liveClass->title}\" is no longer free. Students who already enrolled keep their place.");
     }
     public function connectBatch(ConnectLiveClassBatchRequest $request, $live_class)
     {

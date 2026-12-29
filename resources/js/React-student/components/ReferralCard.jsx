@@ -34,7 +34,7 @@ export default function ReferralCard({ data }) {
           ? "You have earned every referral reward, so your code can no longer be used by new friends."
           : !rewarding
           ? "Share your code with friends to use when they register."
-          : `Get ${rupees(amount)} when a friend registers with your code and pays for their first class or batch.`}
+          : `Get ${rupees(amount)} when a friend registers with your code and pays for their first whole batch, or for every class in it.`}
       </p>
 
       {!usedUp && (
@@ -93,7 +93,7 @@ export default function ReferralCard({ data }) {
                 {friend.earned !== null ? (
                   <span className="flex-shrink-0 font-semibold tabular-nums text-teal-800">+ {rupees(friend.earned)}</span>
                 ) : (
-                  friend.waiting && <span className="flex-shrink-0 text-gray-600">No payment yet</span>
+                  friend.waiting && <span className="flex-shrink-0 text-gray-600">No full batch yet</span>
                 )}
               </li>
             ))}

@@ -85,8 +85,9 @@ class StudentController extends Controller
             return redirect()->back()->with('success', 'You are already enrolled in "' . $liveClassTitle . '".');
         }
 
-        // A class that only belongs to whole-batch batches isn't sold on its own.
-        if (! LiveClass::findOrFail($id)->batches()->where('charge_per', 'class')->exists()) {
+        // A class that only belongs to whole-batch batches isn't sold on its own, but a free one is open to all.
+        $liveClass = LiveClass::findOrFail($id);
+        if (! $liveClass->is_free && ! $liveClass->batches()->where('charge_per', 'class')->exists()) {
             return redirect()->back()->with('error', '"' . $liveClassTitle . '" is part of a batch. Please enroll in the batch to attend it.');
         }
 
@@ -99,20 +100,21 @@ class StudentController extends Controller
         }
 
         // Enrolled and paid, or neither.
-        DB::transaction(function () use ($id, $liveClassTitle, $referrals) {
+        DB::transaction(function () use ($id, $liveClass, $liveClassTitle, $referrals) {
             $liveClassEnrollment = $this->liveClassEnrollmentService->create($id, auth()->user()->student->id);
+            if ($liveClass->cost() <= 0) {
+                return;
+            }
             $this->walletTransactionService->debitForAuthenticatedStudentLiveClassEnrollment(
                 auth()->user()->student->wallet,
                 $liveClassEnrollment->id,
-                $liveClassEnrollment->liveClass->price,
+                $liveClass->cost(),
                 'live_class_enrollment',
                 'wallet',
                 'completed',
                 'Live class enrollment: ' . $liveClassTitle
             );
-            if ($liveClassEnrollment->liveClass->price > 0) {
-                $referrals->rewardReferrerOf(auth()->user()->student);
-            }
+            $referrals->rewardReferrerOf(auth()->user()->student);
         });
 
         return redirect()
