@@ -1,129 +1,120 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { GraduationCap, ChevronRight, PlayCircle } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { ChevronLeft, ChevronRight, FolderUp, UploadCloud, Video } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useNow } from "@/lib/classTime";
-import MeetingCard from "../components/MeetingCard";
-import { useMeetings } from "../lib/meetings";
+import { countdown, formatDate, formatTime, isOutsidePakistan, relativeDay, useNow } from "@/lib/classTime";
+import WeekTimetable, { addDays } from "../components/WeekTimetable";
+import { PageHead, Problem, SectionTitle, smallButton } from "../components/ui";
+import { useLoad } from "../lib/load";
+
+const MEETING_OPENS = 30 * 60000;
 
 export default function Dashboard() {
-  const [data, setData] = useState(null);
-  const [error, setError] = useState(null);
-  const upcoming = useMeetings().data?.upcoming ?? [];
+  const [week, setWeek] = useState("");
+  const { data, error } = useLoad(`/api/teacher/overview${week ? `?week=${week}` : ""}`, "Your week");
   const now = useNow();
-
-  useEffect(() => {
-    let cancelled = false;
-
-    fetch("/api/teacher/dashboard-data", {
-      headers: { Accept: "application/json" },
-      credentials: "same-origin",
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error(`Failed to load dashboard (${res.status})`);
-        return res.json();
-      })
-      .then((json) => {
-        if (!cancelled) setData(json);
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err.message);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const shown = data?.week.start;
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">
-          Welcome{data?.teacher?.name ? `, ${data.teacher.name}` : ""}
-        </h1>
-        <p className="text-gray-500 mt-1">
-          Select one of your assigned classes below to manage its batches and live classes.
-        </p>
-      </div>
-
-      {upcoming.length > 0 && (
-        <section className="mb-6">
-          <div className="mb-3 flex items-baseline justify-between gap-3">
-            <h2 className="text-lg font-semibold text-gray-800">{upcoming.length === 1 ? "Your next meeting" : "Your next meetings"}</h2>
-            <Link to="/teacher/meetings" className="text-sm font-medium text-teal-700 hover:underline">All meetings</Link>
-          </div>
-          <div className="space-y-3">
-            {upcoming.slice(0, 2).map((m) => <MeetingCard key={m.id} meeting={m} now={now} />)}
-          </div>
-        </section>
-      )}
-
-      <Link to="/teacher/recorded-courses" className="block mb-6">
-        <Card className="hover:shadow-md hover:border-teal-600 transition-all cursor-pointer">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-lg bg-teal-700 text-white flex items-center justify-center flex-shrink-0">
-                <PlayCircle className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="font-semibold text-gray-800">Recorded Courses</div>
-                <div className="text-sm text-gray-500">Upload lectures and add in-video MCQs</div>
-              </div>
-            </div>
-            <ChevronRight className="h-5 w-5 text-gray-400" />
-          </CardContent>
-        </Card>
-      </Link>
-
-      {error && (
-        <div className="bg-red-50 text-red-700 border border-red-200 rounded-lg px-4 py-3 mb-4">
-          {error}
-        </div>
-      )}
+      <PageHead title="My week" />
+      <Problem>{error}</Problem>
 
       {!data && !error && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-28 w-full rounded-xl" />
-          ))}
+        <div role="status" aria-label="Loading your week">
+          <Skeleton className="h-32 w-full rounded-xl" />
+          <Skeleton className="mt-8 h-64 w-full rounded-xl" />
         </div>
       )}
 
-      {data && data.classes.length === 0 && (
-        <Card>
-          <CardContent className="py-10 text-center text-gray-500">
-            You don't have any assigned classes yet. Once the academy assigns you a
-            board and grade, they'll show up here.
-          </CardContent>
-        </Card>
-      )}
+      {data && (
+        <>
+          <NextUp item={data.next} now={now} />
 
-      {data && data.classes.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {data.classes.map((c) => (
-            <Link
-              key={`${c.board_slug}-${c.grade_slug}`}
-              to={`/teacher/${c.board_slug}/${c.grade_slug}/batches`}
-            >
-              <Card className="hover:shadow-md hover:border-teal-600 transition-all cursor-pointer h-full">
-                <CardContent className="p-5 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center flex-shrink-0">
-                      <GraduationCap className="h-5 w-5" />
+          <section className="mt-8" aria-labelledby="timetable">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <h2 id="timetable" className="text-lg font-semibold text-gray-900">
+                {formatDate(`${shown}T07:00:00Z`)} to {formatDate(`${addDays(shown, 6)}T07:00:00Z`)}
+              </h2>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setWeek(addDays(shown, -7))} aria-label="Week before" className={`${smallButton} px-2!`}><ChevronLeft className="h-5 w-5" /></button>
+                <button type="button" onClick={() => setWeek("")} disabled={!week} className={smallButton}>This week</button>
+                <button type="button" onClick={() => setWeek(addDays(shown, 7))} aria-label="Week after" className={`${smallButton} px-2!`}><ChevronRight className="h-5 w-5" /></button>
+              </div>
+            </div>
+            <WeekTimetable start={shown} items={data.week.items} now={now} />
+            {isOutsidePakistan && <p className="mt-2 text-sm text-gray-600">All times are Pakistan time.</p>}
+          </section>
+
+          {data.missing_recordings.length > 0 && (
+            <section className="mt-10">
+              <SectionTitle title="Recordings to add" text="These classes have ended, and their students can't watch them again yet." />
+              <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">
+                {data.missing_recordings.map((c) => (
+                  <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 border-l-4 border-(--marigold) px-4 py-3.5 first:rounded-t-xl last:rounded-b-xl sm:px-5">
+                    <div className="min-w-0">
+                      <p className="break-words font-medium text-gray-900">{c.title}</p>
+                      <p className="break-words text-sm text-gray-600">{formatDate(c.starts_at)}, {c.batch}</p>
                     </div>
-                    <div>
-                      <div className="font-semibold text-gray-800">{c.grade_name}</div>
-                      <div className="text-sm text-gray-500">{c.board_name}</div>
-                    </div>
-                  </div>
-                  <ChevronRight className="h-5 w-5 text-gray-400" />
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
-        </div>
+                    <Link to={`/teacher/live-class/${c.id}#recording`} className={smallButton}><UploadCloud className="h-4 w-4" /> Add recording</Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
       )}
+    </div>
+  );
+}
+
+/** What the teacher most likely came for: the class or meeting that is on, or the next one. */
+function NextUp({ item, now }) {
+  if (!item) {
+    return (
+      <div className="rounded-xl bg-(--deep) px-6 py-7 text-white">
+        <p className="text-xl font-semibold">No classes coming up</p>
+        <p className="mt-1 text-white/80">Open a batch to add its next live class.</p>
+        <Link to="/teacher/batches" className="mt-4 inline-flex rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-(--deep) hover:bg-(--mist) focus-visible:outline-white!">Open my batches</Link>
+      </div>
+    );
+  }
+
+  const start = Date.parse(item.starts_at);
+  const on = now >= start;
+  const meeting = item.kind === "meeting";
+  const canJoin = !meeting || now >= start - MEETING_OPENS;
+
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5 rounded-xl bg-(--deep) px-6 py-7 text-white">
+      <div className="min-w-0 flex-1 basis-72">
+        <p className={on ? "inline-block rounded-md bg-(--marigold) px-2 py-0.5 text-sm font-medium text-(--ink)" : "text-(--marigold)"}>
+          {on ? "On now" : `Next, in ${countdown(start - now)}`}
+        </p>
+        <h2 className="mt-2 break-words text-2xl font-semibold md:text-3xl">{item.title}</h2>
+        <p className="mt-1.5 break-words text-white/85">
+          {relativeDay(item.starts_at, now)}, {formatTime(item.starts_at)} to {formatTime(item.ends_at)}. {meeting ? "Meeting with the academy" : item.batch}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {!meeting && (
+          <Link to={`/teacher/live-class/${item.id}#materials`} className="inline-flex items-center gap-2 rounded-lg border border-white/40 px-4 py-2.5 text-sm font-medium hover:bg-white/10 focus-visible:outline-white!">
+            <FolderUp className="h-4 w-4" /> Add materials
+          </Link>
+        )}
+        {canJoin ? (
+          <a
+            href={meeting ? `/teacher/meetings/${item.id}/join` : `/teacher/jitsi/${item.id}/join`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-medium text-(--deep) hover:bg-(--mist) focus-visible:outline-white!"
+          >
+            <Video className="h-4 w-4" /> {meeting ? "Join meeting" : "Join class"}
+          </a>
+        ) : (
+          <p className="py-2.5 text-sm text-white/80">You can join 30 minutes before.</p>
+        )}
+      </div>
     </div>
   );
 }

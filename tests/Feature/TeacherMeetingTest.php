@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Mail\TeacherMeetingNotice;
+use App\Models\Batch;
+use App\Models\LiveClass;
 use App\Models\Teacher;
 use App\Models\TeacherMeeting;
 use App\Models\User;
@@ -178,5 +180,45 @@ class TeacherMeetingTest extends TestCase
         $this->actingAs($this->bilal->user)->post('/admin/meetings', $this->form());
         $this->assertSame(0, TeacherMeeting::count());
         Mail::assertNothingSent();
+    }
+
+    public function test_the_teachers_week_shows_classes_and_meetings_in_order(): void
+    {
+        (require database_path('migrations/2026_12_24_100000_create_batch_curriculum_subject_table.php'))->up();
+        $subject = $this->makeSubject('CAIE', 'O Level', '5054');
+        $batch = Batch::createForClasses(['title' => 'Physics', 'teacher_id' => $this->bilal->id, 'start_date' => '2026-12-01', 'end_date' => '2027-03-01', 'total_classes' => 9], [$subject->id], $subject->grade_id);
+        $twin = Batch::createForClasses(['title' => 'Physics 2', 'teacher_id' => $this->bilal->id], [$subject->id], $subject->grade_id);
+        $other = Batch::createForClasses(['title' => 'Other', 'teacher_id' => $this->sana->id], [$subject->id], $subject->grade_id);
+        $add = function (string $title, string $date, string $start, string $end, Batch ...$batches) {
+            $class = LiveClass::create(['title' => $title, 'class_date' => $date, 'start_time' => $start, 'end_time' => $end, 'status' => 'scheduled']);
+            $class->batches()->attach(collect($batches)->pluck('id'));
+
+            return $class;
+        };
+        // Now is Sunday 10 January, 16:00 in Pakistan.
+        $add('Last week', '2027-01-03', '10:00', '11:00', $batch);
+        $add('Monday', '2027-01-04', '10:00', '11:00', $batch);
+        $add('Late tonight', '2027-01-10', '22:00', '23:30', $batch, $twin);
+        $add('Next week', '2027-01-11', '00:30', '01:30', $batch);
+        $add('Not mine', '2027-01-10', '18:00', '19:00', $other);
+        $this->schedule();
+
+        $data = $this->actingAs($this->bilal->user)->getJson('/api/teacher/overview')->assertOk()->json();
+        $this->assertSame('2027-01-04', $data['week']['start']);
+        $this->assertSame(['Monday', 'Term planning', 'Late tonight'], array_column($data['week']['items'], 'title'));
+        $this->assertSame('Term planning', $data['next']['title']);
+        $this->assertSame(['Monday', 'Last week'], array_column($data['missing_recordings'], 'title'));
+
+        $this->assertSame(['Next week'], array_column($this->getJson('/api/teacher/overview?week=2027-01-13')->json('week.items'), 'title'));
+        $this->getJson('/api/teacher/overview?week=nonsense')->assertOk()->assertJsonPath('week.start', '2027-01-04');
+
+        $list = collect($this->getJson('/api/teacher/batches')->assertOk()->json('batches'));
+        $this->assertEqualsCanonicalizing(['Physics', 'Physics 2'], $list->pluck('title')->all());
+        $this->assertSame(4, $list->firstWhere('title', 'Physics')['classes_count']);
+        $this->assertArrayNotHasKey('status', $list->first());
+        $this->get('/teacher/batches')->assertOk();
+        $this->getJson("/api/teacher/live-class-batch-data/{$batch->id}")->assertOk()->assertJsonPath('batch.live_classes.0.title', 'Last week')->assertJsonMissingPath('batch.status');
+        $this->getJson("/api/teacher/live-class-batch-data/{$other->id}")->assertForbidden();
+        $this->actingAs($this->makeStudent()->user)->getJson('/api/teacher/overview')->assertForbidden();
     }
 }

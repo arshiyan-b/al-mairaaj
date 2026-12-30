@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { motion } from "framer-motion";
 import { getCsrfToken } from "@/lib/csrf";
 import { CheckCircle2, AlertCircle, Loader2, Save, FileText, User } from "lucide-react";
 
@@ -193,17 +192,12 @@ export default function Profile() {
 
   return (
     <div>
-      <motion.div
-        className="mb-6"
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-      >
-        <h1 className="text-2xl font-bold text-gray-800">Profile</h1>
+      <div className="mb-6">
+        <h1 className="text-2xl font-semibold text-gray-900 md:text-3xl">Profile</h1>
         <p className="text-gray-500 mt-1 text-sm">
           Keep your identity, contact and academic details up to date.
         </p>
-      </motion.div>
+      </div>
 
       <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-1 h-fit">
@@ -281,7 +275,7 @@ export default function Profile() {
         <Card className="lg:col-span-2">
           <CardContent className="p-6 space-y-6">
             <div>
-              <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">
                 Identity Details
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -293,7 +287,7 @@ export default function Profile() {
             </div>
 
             <div>
-              <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">
                 Contact Details
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -305,7 +299,7 @@ export default function Profile() {
             </div>
 
             <div>
-              <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">
                 Academic Details
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

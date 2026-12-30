@@ -1,8 +1,10 @@
+import "@fontsource-variable/lexend";
 import React, { Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import "@/app.css";
+import "./teacher.css";
 
 import MainLayout from "./layouts/MainLayout";
 
@@ -13,7 +15,7 @@ const Meetings = lazy(() => import("./pages/Meetings"));
 const Wallet = lazy(() => import("./pages/Wallet"));
 const Simulators = lazy(() => import("./pages/Simulators"));
 const SimulatorsBySubject = lazy(() => import("./pages/SimulatorsBySubject"));
-const LiveClassBatches = lazy(() => import("./pages/LiveClassBatches"));
+const Batches = lazy(() => import("./pages/Batches"));
 const LiveClassesBatch = lazy(() => import("./pages/LiveClassesBatch"));
 const LiveClass = lazy(() => import("./pages/LiveClass"));
 const RecordedCourses = lazy(() => import("./pages/RecordedCourses"));
@@ -52,7 +54,8 @@ function App() {
             <Route path="/teacher/wallet" element={<Wallet />} />
             <Route path="/teacher/simulators" element={<Simulators />} />
             <Route path="/teacher/simulators/:subjectId" element={<SimulatorsBySubject />} />
-            <Route path="/teacher/:board/:grade/batches" element={<LiveClassBatches />} />
+            <Route path="/teacher/batches" element={<Batches />} />
+            <Route path="/teacher/:board/:grade/batches" element={<Navigate to="/teacher/batches" replace />} />
             <Route path="/teacher/live-class-batch/:id" element={<LiveClassesBatch />} />
             <Route path="/teacher/live-class/:id" element={<LiveClass />} />
             <Route path="/teacher/recorded-courses" element={<RecordedCourses />} />

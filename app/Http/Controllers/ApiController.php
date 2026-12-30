@@ -352,12 +352,23 @@ class ApiController extends Controller
             403
         );
 
-        $batch->load(['liveClasses' => fn ($q) => $q->withRecordingsCount()->withMaterialsCount()]);
-        $batch->liveClasses->each(fn ($class) => $class->setAttribute('has_ended', $class->hasEnded()));
-
-        return response()->json([
-            'batch' => $batch,
-        ]);
+        return response()->json(['batch' => [
+            'id' => $batch->id,
+            'title' => $batch->title,
+            'description' => $batch->description,
+            'for_classes' => $batch->curriculumSubjects->map->student_label,
+            'date_range' => $batch->date_range,
+            'total_classes' => $batch->total_classes,
+            'price' => $batch->price,
+            'covers_classes' => $batch->coversClasses(),
+            'students_count' => $batch->enrollments()->count(),
+            'materials_count' => $batch->materials()->ready()->count(),
+            'live_classes' => $this->liveClassesService->getLiveClassesByBatchId($batch->id)
+                ->map(fn ($class) => $this->liveClassesService->forStudent($class) + [
+                    'is_free' => (bool) $class->is_free,
+                    'has_ended' => $class->hasEnded(),
+                ]),
+        ]]);
     }
 
     public function teacher_live_class_data($id)
@@ -380,6 +391,8 @@ class ApiController extends Controller
         $data['meeting_link'] = $liveClass->meetingDetail->link ?? null;
         $data['meeting_id'] = $liveClass->meetingDetail->meeting_id ?? null;
         $data['meeting_password'] = $liveClass->meetingDetail->password ?? null;
+        $data['starts_at'] = $liveClass->startsAt()?->toIso8601String();
+        $data['ends_at'] = $liveClass->endsAt()?->toIso8601String();
 
         return response()->json([
             'live_class' => $data,

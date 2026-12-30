@@ -14,6 +14,11 @@ class TeacherController extends Controller
         return view('teacher.profile');
     }
 
+    public function batches()
+    {
+        return view('teacher.batches');
+    }
+
     public function meetings()
     {
         return view('teacher.meetings');

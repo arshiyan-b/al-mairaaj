@@ -1,146 +1,105 @@
-import React, { useState, useEffect } from "react";
-import { Outlet, Link } from "react-router-dom";
-import { User, LogOut, Menu, Wallet as WalletIcon, FlaskConical, PlayCircle, MessageCircle, Video } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import React, { useEffect, useState } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { CalendarDays, FlaskConical, Layers, LogOut, Menu, MessageCircle, PlayCircle, UserRound, Video, Wallet, X } from "lucide-react";
 import { useUnreadMessages } from "@/lib/chat";
 import logo from "@/assets/logo.png";
 
-const MainLayout = ({ user }) => {
-  const [logoutRoute, setLogoutRoute] = useState("");
-  const [csrfToken, setCsrfToken] = useState("");
-  const [loading, setLoading] = useState(false);
+const LINKS = [
+  { to: "/teacher/dashboard", label: "My week", icon: CalendarDays },
+  { to: "/teacher/batches", label: "My batches", icon: Layers, also: ["/teacher/live-class-batch/", "/teacher/live-class/"] },
+  { to: "/teacher/messages", label: "Messages", icon: MessageCircle },
+  { to: "/teacher/meetings", label: "Meetings", icon: Video },
+  { to: "/teacher/recorded-courses", label: "Recorded courses", icon: PlayCircle },
+  { to: "/teacher/simulators", label: "Simulators", icon: FlaskConical },
+  { to: "/teacher/wallet", label: "Wallet", icon: Wallet },
+];
+
+function logOut() {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = window.logoutRoute || "/logout";
+  const token = document.createElement("input");
+  token.type = "hidden";
+  token.name = "_token";
+  token.value = window.csrfToken || "";
+  form.appendChild(token);
+  document.body.appendChild(form);
+  form.submit();
+}
+
+export default function MainLayout({ user }) {
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
   const unread = useUnreadMessages();
 
+  useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
-    if (window.logoutRoute && window.csrfToken) {
-      setLogoutRoute(window.logoutRoute);
-      setCsrfToken(window.csrfToken);
-    }
-  }, []);
+    if (!open) return;
+    const close = (e) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [open]);
 
-  const handleLogout = () => {
-    if (!logoutRoute || !csrfToken) {
-      window.location.href = "/login";
-      return;
-    }
-
-    setLoading(true);
-
-    const form = document.createElement("form");
-    form.method = "POST";
-    form.action = logoutRoute;
-
-    const csrfInput = document.createElement("input");
-    csrfInput.type = "hidden";
-    csrfInput.name = "_token";
-    csrfInput.value = csrfToken;
-    form.appendChild(csrfInput);
-
-    document.body.appendChild(form);
-    form.submit();
-  };
+  const item = "flex items-center gap-3 rounded-lg px-3 py-2.5 text-[0.95rem] focus-visible:outline-white!";
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <Link to="/teacher/dashboard" className="flex items-center gap-2 hover:opacity-80 transition">
-              <img src={logo} alt="Al Mairaaj" className="w-44 sm:w-56 h-auto" />
-            </Link>
+    <div className="min-h-screen lg:pl-64">
+      <a href="#main" className="sr-only z-50 rounded-lg bg-white px-4 py-2 focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to the page</a>
 
-            <div className="flex items-center gap-3">
-              <Link
-                to="/teacher/messages"
-                className="relative rounded-full p-2 text-gray-700 hover:bg-gray-100"
-                aria-label={unread ? `Messages, ${unread} unread` : "Messages"}
-              >
-                <MessageCircle className="h-5 w-5" />
-                {unread > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">
-                    {unread > 99 ? "99+" : unread}
-                  </span>
-                )}
-              </Link>
-              <p className="hidden md:block text-sm text-gray-700">
-                {user?.name || "Teacher"}
-              </p>
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-9 w-9 rounded-full" aria-label="Account menu">
-                    <Avatar className="h-9 w-9">
-                      <AvatarFallback className="bg-teal-700 text-white text-sm">
-                        {user?.name?.charAt(0)?.toUpperCase() || "T"}
-                      </AvatarFallback>
-                    </Avatar>
-                  </Button>
-                </DropdownMenuTrigger>
-
-                <DropdownMenuContent className="w-56" align="end">
-                  <Link to="/teacher/dashboard" className="w-full">
-                    <DropdownMenuItem className="cursor-pointer">
-                      <User className="h-4 w-4 mr-2" /> Dashboard
-                    </DropdownMenuItem>
-                  </Link>
-                  <Link to="/teacher/profile" className="w-full">
-                    <DropdownMenuItem className="cursor-pointer">
-                      <User className="h-4 w-4 mr-2" /> Profile
-                    </DropdownMenuItem>
-                  </Link>
-                  <Link to="/teacher/messages" className="w-full">
-                    <DropdownMenuItem className="cursor-pointer">
-                      <MessageCircle className="h-4 w-4 mr-2" /> Messages
-                    </DropdownMenuItem>
-                  </Link>
-                  <Link to="/teacher/meetings" className="w-full">
-                    <DropdownMenuItem className="cursor-pointer">
-                      <Video className="h-4 w-4 mr-2" /> Meetings
-                    </DropdownMenuItem>
-                  </Link>
-                  <Link to="/teacher/wallet" className="w-full">
-                    <DropdownMenuItem className="cursor-pointer">
-                      <WalletIcon className="h-4 w-4 mr-2" /> Wallet
-                    </DropdownMenuItem>
-                  </Link>
-                  <Link to="/teacher/recorded-courses" className="w-full">
-                    <DropdownMenuItem className="cursor-pointer">
-                      <PlayCircle className="h-4 w-4 mr-2" /> Recorded Courses
-                    </DropdownMenuItem>
-                  </Link>
-                  <Link to="/teacher/simulators" className="w-full">
-                    <DropdownMenuItem className="cursor-pointer">
-                      <FlaskConical className="h-4 w-4 mr-2" /> Simulators
-                    </DropdownMenuItem>
-                  </Link>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    className="text-red-600 cursor-pointer"
-                    onClick={handleLogout}
-                    disabled={loading}
-                  >
-                    <LogOut className="h-4 w-4 mr-2" /> {loading ? "Logging out..." : "Logout"}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
-        </div>
+      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-gray-200 bg-white px-4 lg:hidden">
+        <Link to="/teacher/dashboard"><img src={logo} alt="Al Mairaaj" className="h-auto w-40" /></Link>
+        <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-controls="menu" className="relative rounded-lg p-2 text-gray-800">
+          <Menu className="h-6 w-6" />
+          <span className="sr-only">Open menu{unread > 0 && `, ${unread} unread messages`}</span>
+          {unread > 0 && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-(--marigold)" />}
+        </button>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      {open && <div className="fixed inset-0 z-40 bg-(--ink)/50 lg:hidden" onClick={() => setOpen(false)} />}
+
+      <aside
+        id="menu"
+        className={`fixed inset-y-0 left-0 z-50 w-64 flex-col overflow-y-auto bg-(--deep) p-4 text-white lg:flex ${open ? "flex" : "hidden"}`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <Link to="/teacher/dashboard" className="block rounded-lg bg-white px-3 py-2.5"><img src={logo} alt="Al Mairaaj" className="h-auto w-36" /></Link>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="rounded-lg p-2 lg:hidden"><X className="h-5 w-5" /></button>
+        </div>
+
+        <nav aria-label="Teacher portal" className="mt-6 flex-1 space-y-1">
+          {LINKS.map(({ to, label, icon: Icon, also = [] }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                `${item} ${isActive || also.some((path) => pathname.startsWith(path)) ? "bg-white font-medium text-(--deep)" : "text-white/85 hover:bg-white/10 hover:text-white"}`
+              }
+            >
+              <Icon className="h-5 w-5 flex-shrink-0" />
+              <span className="flex-1">{label}</span>
+              {to === "/teacher/messages" && unread > 0 && (
+                <span className="rounded-full bg-(--marigold) px-2 text-xs font-semibold leading-5 text-(--ink)">
+                  {unread > 99 ? "99+" : unread}<span className="sr-only"> unread</span>
+                </span>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="mt-6 space-y-1 border-t border-white/15 pt-4">
+          <NavLink to="/teacher/profile" className={({ isActive }) => `${item} ${isActive ? "bg-white font-medium text-(--deep)" : "text-white/85 hover:bg-white/10 hover:text-white"}`}>
+            <UserRound className="h-5 w-5 flex-shrink-0" />
+            <span className="min-w-0 break-words">{user?.name || "My profile"}</span>
+          </NavLink>
+          <button type="button" onClick={logOut} className={`${item} w-full text-left text-white/85 hover:bg-white/10 hover:text-white`}>
+            <LogOut className="h-5 w-5" /> Log out
+          </button>
+        </div>
+      </aside>
+
+      <main id="main" className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
         <Outlet />
       </main>
     </div>
   );
-};
-
-export default MainLayout;
+}

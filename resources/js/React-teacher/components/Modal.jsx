@@ -18,6 +18,9 @@ export default function Modal({ open, title, onClose, busy = false, maxWidth = "
           onClick={close}
         >
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
             className={`w-full ${maxWidth} rounded-xl bg-white p-6 shadow-lg max-h-[90vh] overflow-y-auto`}
             initial={{ opacity: 0, scale: 0.95, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -25,8 +28,8 @@ export default function Modal({ open, title, onClose, busy = false, maxWidth = "
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between mb-4">
-              <h3 className="text-base font-semibold text-gray-800">{title}</h3>
-              <button onClick={close} disabled={busy} className="text-gray-400 hover:text-gray-600 disabled:opacity-50">
+              <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
+              <button type="button" aria-label="Close" onClick={close} disabled={busy} className="rounded-lg p-1 text-gray-600 hover:text-gray-900 disabled:opacity-50">
                 <X className="h-4 w-4" />
               </button>
             </div>

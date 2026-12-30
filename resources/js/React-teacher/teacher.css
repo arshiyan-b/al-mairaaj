@@ -1,0 +1,51 @@
+/*
+ * The teacher portal's look. It shares its colors and typeface with the login
+ * and landing pages. Marigold is kept for one meaning: on now, or needs you.
+ */
+:root {
+  --ink: #12302f;
+  --deep: #0b3b3a;
+  --teal: #0f766e;
+  --mist: #eaf3f1;
+  --line: #d5e3e0;
+  --marigold: #f2b441;
+
+  --font-sans: "Lexend Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Greys lean towards the green, so nothing looks borrowed. */
+  --color-gray-50: #f5f9f8;
+  --color-gray-100: #ebf2f0;
+  --color-gray-200: #d5e3e0;
+  --color-gray-300: #b9cecb;
+  --color-gray-400: #7f9a97;
+  --color-gray-500: #55716e;
+  --color-gray-600: #446260;
+  --color-gray-700: #2c4a48;
+  --color-gray-800: #1b3937;
+  --color-gray-900: #12302f;
+}
+
+body {
+  background: var(--color-gray-50);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+[data-slot="card"] {
+  gap: 0;
+  padding-block: 0;
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
