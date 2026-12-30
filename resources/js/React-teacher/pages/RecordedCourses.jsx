@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ChevronRight, Lock, Plus, PlayCircle } from "lucide-react";
+import { ChevronRight, Lock, Plus, PlayCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -57,13 +57,10 @@ export default function RecordedCourses() {
 
   return (
     <div>
-      <Link to="/teacher/dashboard" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-teal-700 mb-4">
-        <ArrowLeft className="h-4 w-4" /> Back to Dashboard
-      </Link>
 
       <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Recorded Courses</h1>
+          <h1 className="text-2xl font-semibold text-gray-900 md:text-3xl">Recorded courses</h1>
           <p className="text-gray-500 mt-1">
             Courses assigned to you. Upload recorded lectures and add MCQs that pause the video.
           </p>
@@ -112,7 +109,7 @@ export default function RecordedCourses() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {data.courses.map((course) => (
             <Link key={course.id} to={`/teacher/recorded-courses/${course.id}`}>
-              <Card className="hover:shadow-md hover:border-teal-600 transition-all cursor-pointer h-full">
+              <Card className="hover:border-teal-700 transition-colors cursor-pointer h-full">
                 <CardContent className="p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">

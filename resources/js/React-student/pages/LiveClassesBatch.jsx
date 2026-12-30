@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, BookOpen, CalendarDays, CheckCircle2, GraduationCap, Layers, Loader2, PlayCircle } from "lucide-react";
+import { ArrowLeft, BookOpen, CalendarDays, CheckCircle2, GraduationCap, Layers, PlayCircle } from "lucide-react";
 import { Button } from "../components/shared/Button";
 import { Skeleton } from "@/components/ui/skeleton";
 import BatchChat from "../components/BatchChat";
@@ -35,7 +35,6 @@ export default function LiveClassesBatch() {
   const { data, error, retry } = usePageData(batchUrl(id));
   const [params, setParams] = useSearchParams();
   const [unread, setUnread] = useState(0);
-  const [joiningBatch, setJoiningBatch] = useState(false);
   const now = useNow();
 
   const batch = data?.batch;
@@ -92,19 +91,6 @@ export default function LiveClassesBatch() {
                 ))}
               </ul>
             </div>
-            {!batch.is_enrolled && teacherActive && !batch.covers_classes && (
-              <Button
-                size="lg"
-                disabled={joiningBatch}
-                onClick={() => {
-                  setJoiningBatch(true);
-                  submitForm(`/live-class-batch-enroll/${id}`);
-                }}
-              >
-                {joiningBatch && <Loader2 className="h-4 w-4 animate-spin" />}
-                {joiningBatch ? "Enrolling..." : "Enroll in batch"}
-              </Button>
-            )}
           </header>
 
           {!batch.is_enrolled && teacherActive && batch.covers_classes && (
@@ -128,8 +114,8 @@ export default function LiveClassesBatch() {
 
           {!batch.is_enrolled && teacherActive && !batch.covers_classes && (
             <p className="mt-6 rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-900">
-              Enroll in the batch first, then choose the classes you want to attend. You pay for each class from your wallet.
-              {classes.some((c) => c.is_free && c.state.canEnroll) && " You can enroll in the free classes right away."}
+              Choose a class below and pay for it to join this batch. That also opens the batch's materials and group chat, and you can add more classes whenever you like.
+              {classes.some((c) => c.is_free && c.state.canEnroll) && " Free classes can be attended without joining."}
             </p>
           )}
 
@@ -220,9 +206,8 @@ function ClassAction({ item, batch, teacherActive, balance }) {
   }
 
   if (!state.canEnroll || !teacherActive) return <span className="text-gray-500">{state.ended ? "Ended" : "Enrollment closed"}</span>;
-  if (item.is_free) return <FreeEnrollButton item={item} />;
+  if (item.is_free || (!batch.covers_classes && item.price === 0)) return <FreeEnrollButton item={item} />;
   if (batch.covers_classes) return <span className="text-gray-600">Included in the batch</span>;
-  if (!batch.is_enrolled) return <span className="font-medium text-gray-900">{rupees(item.price)}</span>;
   return (
     <EnrollButton price={item.price} name={item.title} action={`/live-class-enroll/${item.id}`} balance={balance} showPrice />
   );

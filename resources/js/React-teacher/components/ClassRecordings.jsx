@@ -98,10 +98,8 @@ export default function ClassRecordings({ classId, classTitle, classStatus }) {
   const percent = progress ? Math.floor((progress.sent / progress.total) * 100) : 0;
 
   return (
-    <Card className="mt-4">
+    <Card>
       <CardContent className="p-5">
-        <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Class Recording</h2>
-
         {error && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         {notice && <p role="status" className="mb-3 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-sm text-teal-800">{notice}</p>}
 

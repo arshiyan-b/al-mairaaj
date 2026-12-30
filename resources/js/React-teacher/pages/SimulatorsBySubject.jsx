@@ -39,7 +39,7 @@ export default function SimulatorsBySubject() {
       </Link>
 
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">
+        <h1 className="text-2xl font-semibold text-gray-900 md:text-3xl">
           {data?.subject?.name ? `${data.subject.name} Simulators` : "Simulators"}
         </h1>
       </div>
@@ -70,7 +70,7 @@ export default function SimulatorsBySubject() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {data.simulators.map((sim) => {
             const CardInner = (
-              <Card className="hover:shadow-md hover:border-teal-600 transition-all h-full overflow-hidden">
+              <Card className="hover:border-teal-700 transition-colors h-full overflow-hidden">
                 <div className="relative aspect-video bg-teal-50 flex items-center justify-center">
                   <FlaskConical className="h-8 w-8 text-teal-700" />
                   {sim.thumbnail && (

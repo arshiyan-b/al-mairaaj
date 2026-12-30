@@ -259,18 +259,42 @@ class ReferralRewardTest extends TestCase
         $this->assertEquals(5000, $friend->wallet->fresh()->balance);
     }
 
-    public function test_a_batch_charging_by_class_is_free_to_join(): void
+    public function test_paying_for_a_class_is_what_joins_a_batch_that_charges_by_class(): void
     {
-        $this->batch->update(['price' => 9000]);
-        $class = $this->addClass();
         $friend = $this->friend();
-        $this->actingAs($friend->user)->post("/live-class-batch-enroll/{$this->batch->id}")->assertSessionHas('success');
-        $this->assertEquals(5000, $friend->wallet->fresh()->balance);
-        $this->getJson("/api/student/live-class-batch/{$this->batch->id}")->assertJsonPath('live_classes.0.is_enrolled', false);
-        $this->assertSame(0, ReferralReward::count());
+        $free = $this->addClass('Free one');
+        $free->update(['is_free' => true]);
+        $class = $this->addClass('Paid one');
+        $whole = $this->newBatch(['charge_per' => 'batch', 'price' => 2000]);
+        $class->batches()->attach($whole->id); // shared with a batch that has to be bought
+        $in = fn () => BatchEnrollment::where('student_id', $friend->id)->pluck('batch_id')->all();
 
-        $this->post("/live-class-enroll/{$class->id}")->assertSessionHas('success');
-        $this->assertEquals(4700, $friend->wallet->fresh()->balance);
+        $this->actingAs($friend->user)->post("/live-class-batch-enroll/{$this->batch->id}")->assertSessionHas('error');
+        $this->buy($friend, $free);
+        $this->assertSame([], $in());
+        $this->getJson("/api/student/live-class-batch/{$this->batch->id}")->assertJsonPath('batch.is_enrolled', false);
+
+        $this->buy($friend, $class);
+        $this->assertSame([$this->batch->id], $in());
+        $this->getJson("/api/student/live-class-batch/{$this->batch->id}")->assertJsonPath('batch.is_enrolled', true);
+        $this->buy($friend, $this->addClass('Another'));
+        $this->assertCount(1, $in());
+    }
+
+    public function test_the_command_takes_out_students_who_never_paid_for_a_class(): void
+    {
+        $paid = $this->friend();
+        $this->buy($paid, $this->addClass());
+        $unpaid = $this->makeStudent('Zain', 'Shah');
+        $whole = $this->newBatch(['charge_per' => 'batch', 'price' => 2000]);
+        $this->enroll($unpaid, $this->batch);
+        $this->enroll($unpaid, $whole);
+
+        $this->artisan('batches:remove-unpaid-students')->expectsOutputToContain('Preview only')->assertSuccessful();
+        $this->assertSame(3, BatchEnrollment::count());
+        $this->artisan('batches:remove-unpaid-students', ['--force' => true])->assertSuccessful();
+        $this->assertEqualsCanonicalizing([[$paid->id, $this->batch->id], [$unpaid->id, $whole->id]],
+            BatchEnrollment::get()->map(fn ($e) => [$e->student_id, $e->batch_id])->all());
     }
 
     public function test_the_way_a_batch_charges_is_set_on_creation_and_fixed_once_someone_joins(): void

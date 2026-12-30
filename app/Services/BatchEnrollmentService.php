@@ -4,8 +4,12 @@ namespace App\Services;
 
 use App\Models\Batch;
 use App\Models\BatchEnrollment;
+use App\Models\LiveClass;
+use App\Models\LiveClassEnrollment;
 use App\Models\Student;
 use App\Models\StudentWallet;
+use App\Models\StudentWalletTransaction;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class BatchEnrollmentService
@@ -52,9 +56,40 @@ class BatchEnrollmentService
             ->get();
     }
     /**
-     * Join the batch. A batch that charges once takes its price from the
-     * wallet and opens all its classes; otherwise joining is free. False if
-     * the student was already in it.
+     * In a batch that charges by class, paying for a class is what gets a
+     * student in. Called once the payment is made, in the same transaction.
+     */
+    public function joinThroughClass(Student $student, LiveClass $class): void
+    {
+        foreach ($class->batches()->where('charge_per', 'class')->pluck('batches.id') as $batchId) {
+            BatchEnrollment::firstOrCreate(
+                ['batch_id' => $batchId, 'student_id' => $student->id],
+                ['payment_status' => 'paid', 'status' => 'active'],
+            );
+        }
+    }
+
+    /**
+     * Students of batches that charge by class who haven't paid for any of
+     * the batch's classes, from when joining was free.
+     */
+    public function unpaidEnrollments(): Collection
+    {
+        return BatchEnrollment::whereHas('batch', fn ($q) => $q->where('charge_per', 'class'))
+            ->with(['student', 'batch'])->get()
+            ->reject(fn ($enrollment) => LiveClassEnrollment::where('student_id', $enrollment->student_id)
+                ->whereHas('liveClass.batches', fn ($q) => $q->where('batches.id', $enrollment->batch_id))
+                ->whereIn('id', StudentWalletTransaction::where('type', 'live_class_enrollment')
+                    ->where('transaction_type', 'debit')->where('amount', '>', 0)
+                    ->whereIn('wallet_id', StudentWallet::where('student_id', $enrollment->student_id)->select('id'))
+                    ->select('enrollment_id'))
+                ->exists())
+            ->values();
+    }
+
+    /**
+     * Join a batch that charges once: its price is taken from the wallet and
+     * all its classes open. False if the student was already in it.
      */
     public function join(Student $student, Batch $batch): bool
     {
@@ -73,7 +108,7 @@ class BatchEnrollmentService
                 return false;
             }
 
-            if ($batch->coversClasses() && $batch->price > 0) {
+            if ($batch->price > 0) {
                 $this->transactions->debitForAuthenticatedStudentLiveClassEnrollment(
                     $wallet,
                     $enrollment->id,

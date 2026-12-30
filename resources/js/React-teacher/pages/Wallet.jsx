@@ -3,7 +3,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Wallet as WalletIcon, ArrowUpCircle, ArrowDownCircle } from "lucide-react";
-import { motion } from "framer-motion";
 
 export default function Wallet() {
   const [wallet, setWallet] = useState(null);
@@ -21,7 +20,7 @@ export default function Wallet() {
         return res.json();
       })
       .then((data) => {
-        if (!cancelled) setWallet(data.wallet);
+        if (!cancelled) setWallet(data.wallet || false);
       })
       .catch((err) => {
         if (!cancelled) setError(err.message);
@@ -62,19 +61,14 @@ export default function Wallet() {
 
   return (
     <div>
-      <motion.div
-        className="mb-6"
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-      >
-        <h1 className="text-2xl font-bold text-gray-800">Wallet</h1>
+      <div className="mb-6">
+        <h1 className="text-2xl font-semibold text-gray-900 md:text-3xl">Wallet</h1>
         <p className="text-gray-500 mt-1 text-sm">
           Your earnings balance from the academy.
         </p>
-      </motion.div>
+      </div>
 
-      <Card className="mb-6 bg-gradient-to-r from-teal-700 to-teal-800 border-none">
+      <Card className="mb-6 border-none bg-(--deep)">
         <CardContent className="p-6 text-white">
           <div className="flex items-center justify-between">
             <div>
@@ -99,7 +93,7 @@ export default function Wallet() {
 
       <Card>
         <CardContent className="p-5">
-          <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">
             Recent Transactions
           </h2>
 

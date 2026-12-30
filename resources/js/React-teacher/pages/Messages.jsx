@@ -49,7 +49,7 @@ export default function Messages() {
 
   return (
     <div>
-      <h1 className="mb-1 text-2xl font-bold text-gray-800">Messages</h1>
+      <h1 className="mb-1 text-2xl font-semibold text-gray-900 md:text-3xl">Messages</h1>
       <p className="mb-4 text-gray-500">Each batch has a group chat, and private chats with its students.</p>
 
       <div className="flex h-[calc(100vh-13rem)] min-h-[26rem] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">

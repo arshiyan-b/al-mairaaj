@@ -35,7 +35,7 @@ export default function Simulators() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Simulators</h1>
+        <h1 className="text-2xl font-semibold text-gray-900 md:text-3xl">Simulators</h1>
         <p className="text-gray-500 mt-1">
           Pick a subject to explore its interactive scientific simulators.
         </p>
@@ -68,7 +68,7 @@ export default function Simulators() {
           {subjects.map((subject) => (
             <Card
               key={subject.id}
-              className="hover:shadow-md hover:border-teal-600 transition-all cursor-pointer"
+              className="hover:border-teal-700 transition-colors cursor-pointer"
               onClick={() => navigate(`/teacher/simulators/${subject.id}`)}
             >
               <CardContent className="p-5 flex items-center justify-between">

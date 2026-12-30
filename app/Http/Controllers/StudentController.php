@@ -108,7 +108,7 @@ class StudentController extends Controller
         $walletId = $this->walletService->walletFor($student)->id;
 
         // Enrolled and paid, or neither.
-        $enrolled = DB::transaction(function () use ($id, $student, $walletId, $liveClassTitle, $referrals) {
+        $enrolled = DB::transaction(function () use ($id, $student, $walletId, $liveClass, $liveClassTitle, $referrals) {
             // Holding the wallet makes a double click wait here, then find the enrollment.
             $wallet = StudentWallet::lockForUpdate()->findOrFail($walletId);
             if ($this->liveClassEnrollmentService->isEnrolled($id, $student->id)) {
@@ -127,6 +127,7 @@ class StudentController extends Controller
                     'completed',
                     'Live class enrollment: ' . $liveClassTitle
                 );
+                $this->batchEnrollmentService->joinThroughClass($student, $liveClass);
                 $referrals->rewardReferrerOf($student);
             }
 
@@ -149,7 +150,11 @@ class StudentController extends Controller
             return $page->with('success', 'You are already enrolled in "' . $batch->title . '".');
         }
 
-        if ($batch->coversClasses() && $this->walletService->walletFor($student)->balance < $batch->price) {
+        if (! $batch->coversClasses()) {
+            return $page->with('error', 'Pay for at least one class to join "' . $batch->title . '".');
+        }
+
+        if ($this->walletService->walletFor($student)->balance < $batch->price) {
             return $page->with('error', 'Your wallet balance is too low to enroll in "' . $batch->title . '". Please top up your wallet.');
         }
 
