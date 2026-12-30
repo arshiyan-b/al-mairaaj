@@ -104,6 +104,12 @@ class LiveClass extends Model
     {
         return in_array($this->status, ['canceled', 'completed'], true);
     }
+    /** Open until 10 minutes after the start; classTime.js shows students the same. */
+    public function canEnroll(): bool
+    {
+        return ! $this->isClosed() && ! $this->hasEnded()
+            && ! $this->startsAt()?->addMinutes(10)->isPast();
+    }
     /** Over by the clock, or marked completed because it finished early. */
     public function hasEnded(): bool
     {

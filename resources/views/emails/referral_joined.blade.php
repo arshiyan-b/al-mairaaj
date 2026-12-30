@@ -16,7 +16,7 @@
         </tr>
     </table>
     <p style="margin:20px 0 24px;">
-        Once {{ $friendName }} pays for their first whole batch, or for every class in it, the reward is added to your wallet and we will email you.
+        Once {{ $friendName }} pays for their first whole batch, or for every class in it, we check the reward, add it to your wallet and email you.
         Free classes don't count.
     </p>
     <a href="{{ route('student.wallet') }}" style="display:inline-block; background-color:#0f766e; color:#ffffff; text-decoration:none; font-weight:600; padding:13px 26px; border-radius:8px;">See my referrals</a>

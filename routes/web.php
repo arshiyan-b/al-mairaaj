@@ -148,6 +148,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::patch('admin/wallet/top-up-request/{id}/status', [WalletController::class, 'topup_request_update_status'])->name('admin.top-up.request.update-status');
     Route::get('admin/referrals', [ReferralController::class, 'index'])->name('admin.referrals.index');
     Route::put('admin/referrals', [ReferralController::class, 'update'])->name('admin.referrals.update');
+    Route::patch('admin/referrals/{reward}/approve', [ReferralController::class, 'approve'])->name('admin.referrals.approve');
     Route::get('admin/vouchers', [WalletController::class, 'vouchers'])->name('admin.vouchers.index');
     Route::get('admin/voucher/{id}', [WalletController::class, 'voucher_show'])->name('admin.vouchers.show');
     Route::post('admin/voucher/store', [WalletController::class, 'voucher_store'])->name('admin.vouchers.store');

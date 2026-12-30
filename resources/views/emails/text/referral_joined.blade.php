@@ -4,6 +4,6 @@ Dear {!! $name !!},
 
 Your reward: {{ $amount }} (not in your wallet yet)
 
-Once {!! $friendName !!} pays for their first whole batch, or for every class in it, the reward is added to your wallet and we will email you. Free classes don't count.
+Once {!! $friendName !!} pays for their first whole batch, or for every class in it, we check the reward, add it to your wallet and email you. Free classes don't count.
 
 See your referrals: {!! route('student.wallet') !!}

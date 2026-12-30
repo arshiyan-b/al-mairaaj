@@ -17,7 +17,7 @@ export default function ReferralCard({ data }) {
     }
   };
 
-  const { amount, limit, earned_count: earnedCount, earned_total: earnedTotal, used_up: usedUp } = data.reward;
+  const { amount, limit, earned_count: earnedCount, earned_total: earnedTotal, pending_total: pendingTotal, used_up: usedUp } = data.reward;
   const rewarding = amount > 0 && limit > 0;
 
   const message = `Join me on Al Mairaaj! Register with my referral code ${data.code}: ${data.link}`;
@@ -31,7 +31,7 @@ export default function ReferralCard({ data }) {
       </h2>
       <p className="mt-1 text-sm text-gray-600">
         {usedUp
-          ? "You have earned every referral reward, so your code can no longer be used by new friends."
+          ? "You have reached the limit for referral rewards, so your code can no longer be used by new friends."
           : !rewarding
           ? "Share your code with friends to use when they register."
           : `Get ${rupees(amount)} when a friend registers with your code and pays for their first whole batch, or for every class in it.`}
@@ -64,12 +64,18 @@ export default function ReferralCard({ data }) {
       </p>
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
 
-      {(rewarding || earnedCount > 0) && (
+      {(rewarding || earnedCount > 0 || pendingTotal > 0) && (
         <dl className="mt-3 space-y-1 border-t border-gray-200 pt-3 text-sm">
           <div className="flex justify-between gap-3">
             <dt className="text-gray-600">Earned so far</dt>
             <dd className="font-semibold tabular-nums text-gray-900">{rupees(earnedTotal)}</dd>
           </div>
+          {pendingTotal > 0 && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-gray-600">Waiting for approval</dt>
+              <dd className="font-semibold tabular-nums text-gray-900">{rupees(pendingTotal)}</dd>
+            </div>
+          )}
           <div className="flex justify-between gap-3">
             <dt className="text-gray-600">Friends rewarded</dt>
             <dd className="font-semibold tabular-nums text-gray-900">{earnedCount < limit ? `${earnedCount} of ${limit}` : earnedCount}</dd>
@@ -92,6 +98,8 @@ export default function ReferralCard({ data }) {
                 </span>
                 {friend.earned !== null ? (
                   <span className="flex-shrink-0 font-semibold tabular-nums text-teal-800">+ {rupees(friend.earned)}</span>
+                ) : friend.pending ? (
+                  <span className="flex-shrink-0 text-amber-800">Pending approval</span>
                 ) : (
                   friend.waiting && <span className="flex-shrink-0 text-gray-600">No full batch yet</span>
                 )}

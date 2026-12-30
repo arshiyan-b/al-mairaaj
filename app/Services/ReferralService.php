@@ -58,7 +58,7 @@ class ReferralService
         return $this->isAcademyCode($code) || $this->findReferrer($code) !== null;
     }
 
-    /** Whether a student's code has already earned them every reward they can get. */
+    /** Whether a student's code has already earned them every reward they can get, pending ones included. */
     public function isUsedUp(string $code): bool
     {
         $referrer = $this->isAcademyCode($code) ? null : $this->findReferrer($code);
@@ -104,8 +104,8 @@ class ReferralService
 
     /**
      * Called when a student pays for a batch or a class. Once they have paid
-     * for a whole batch, the friend who referred them gets the reward, once
-     * per student and up to the admin's limit.
+     * for a whole batch, a reward for the friend who referred them waits for
+     * an admin's approval: once per student and up to the admin's limit.
      */
     public function rewardReferrerOf(Student $friend): ?ReferralReward
     {
@@ -121,35 +121,99 @@ class ReferralService
 
         return DB::transaction(function () use ($friend, $referrer, $settings) {
             // Holding the wallet stops two friends paying at once from passing the limit.
-            $wallet = StudentWallet::lockForUpdate()->findOrFail(app(WalletService::class)->walletFor($referrer)->id);
+            StudentWallet::lockForUpdate()->findOrFail(app(WalletService::class)->walletFor($referrer)->id);
 
             if (ReferralReward::where('friend_id', $friend->id)->exists()
                 || ReferralReward::where('referrer_id', $referrer->id)->count() >= $settings->max_rewards) {
                 return null;
             }
 
-            $reward = ReferralReward::create([
+            return ReferralReward::create([
                 'referrer_id' => $referrer->id,
                 'friend_id' => $friend->id,
                 'amount' => $settings->reward_amount,
+                'status' => 'pending',
             ]);
+        });
+    }
+
+    /** Adds a pending reward to the wallet and tells the student. False if it was already approved. */
+    public function approve(ReferralReward $reward): bool
+    {
+        return DB::transaction(function () use ($reward) {
+            // Approved once: a second click or tab must not pay it again.
+            $reward = ReferralReward::lockForUpdate()->findOrFail($reward->id);
+
+            if ($reward->status !== 'pending') {
+                return false;
+            }
+
+            $reward->update(['status' => 'approved', 'approved_at' => now()]);
+            $wallet = app(WalletService::class)->walletFor($reward->referrer);
             app(WalletTransactionService::class)->credit(
                 wallet: $wallet,
-                amount: $settings->reward_amount,
+                amount: $reward->amount,
                 type: 'referral',
                 paymentMethod: 'wallet',
-                description: 'Referral reward: '.ChatService::shortName($friend->first_name, $friend->last_name),
+                description: 'Referral reward: '.ChatService::shortName($reward->friend->first_name, $reward->friend->last_name),
             );
 
-            $left = $settings->max_rewards - ReferralReward::where('referrer_id', $referrer->id)->count();
+            $left = ReferralSetting::current()->max_rewards - ReferralReward::where('referrer_id', $reward->referrer_id)->count();
             $this->emailReward($reward, (float) $wallet->balance, max(0, $left));
 
-            return $reward;
+            return true;
         });
     }
 
     /**
-     * Pays what became due without a payment, e.g. when the one class a friend
+     * Friends who joined with a student's code but have not paid for a whole
+     * batch yet. Rewards that have become due in the meantime are added first.
+     */
+    public function incompleteFriends(): Collection
+    {
+        $settings = ReferralSetting::current();
+        $friends = fn () => Student::whereNotNull('referred_by_id')
+            ->where('otp_verified', 1)
+            ->where('created_at', '>=', $settings->started_at)
+            ->whereNotIn('id', ReferralReward::select('friend_id'));
+
+        // Only someone who has paid for something can have finished a batch.
+        $friends()->whereIn('id', StudentWallet::whereIn('id', StudentWalletTransaction::where('transaction_type', 'debit')->select('wallet_id'))->select('student_id'))
+            ->with('referrer')
+            ->get()
+            ->each(fn ($friend) => $this->rewardReferrerOf($friend));
+
+        return $friends()->with('referrer')->latest('id')->get();
+    }
+
+    /**
+     * Where each friend's money came from, for the admin deciding on a reward:
+     * [student id => ['paid' => , 'topped_up' => , 'free_credit' => ]].
+     */
+    public function paymentsOf(Collection $studentIds): Collection
+    {
+        $wallets = StudentWallet::whereIn('student_id', $studentIds)->pluck('student_id', 'id');
+
+        return StudentWalletTransaction::whereIn('wallet_id', $wallets->keys())
+            ->get(['wallet_id', 'type', 'transaction_type', 'amount'])
+            ->groupBy(fn ($t) => $wallets[$t->wallet_id])
+            ->map(fn ($all) => [
+                'paid' => (float) $all->where('transaction_type', 'debit')->whereIn('type', ['batch_enrollment', 'live_class_enrollment'])->sum('amount'),
+                'topped_up' => (float) $all->where('type', 'topup')->sum('amount'),
+                'free_credit' => (float) $all->where('transaction_type', 'credit')->whereIn('type', ['voucher', 'referral'])->sum('amount'),
+            ]);
+    }
+
+    /** Students whose code can't earn them any more rewards. */
+    public function referrersAtLimit(): Collection
+    {
+        return ReferralReward::groupBy('referrer_id')
+            ->havingRaw('count(*) >= ?', [ReferralSetting::current()->max_rewards])
+            ->pluck('referrer_id');
+    }
+
+    /**
+     * Adds what became due without a payment, e.g. when the one class a friend
      * had not paid for was canceled. Run when the student opens their wallet.
      */
     public function rewardFor(Student $referrer): void
@@ -224,8 +288,10 @@ class ReferralService
         // Only friends who finished registering (verified their email) count.
         $joined = $student->referrals()->where('otp_verified', 1);
         $settings = ReferralSetting::current();
-        $rewards = ReferralReward::where('referrer_id', $student->id)->pluck('amount', 'friend_id');
-        $open = $settings->reward_amount > 0 && $rewards->count() < $settings->max_rewards;
+        $all = ReferralReward::where('referrer_id', $student->id)->get();
+        $rewards = $all->where('status', 'approved')->pluck('amount', 'friend_id');
+        $pending = $all->where('status', 'pending')->pluck('amount', 'friend_id');
+        $open = $settings->reward_amount > 0 && $all->count() < $settings->max_rewards;
 
         return [
             'code' => $code,
@@ -236,14 +302,17 @@ class ReferralService
                 'limit' => $settings->max_rewards,
                 'earned_count' => $rewards->count(),
                 'earned_total' => (float) $rewards->sum(),
+                'pending_total' => (float) $pending->sum(),
                 'used_up' => $this->limitReached($student, $settings),
             ],
             'friends' => $joined->latest('id')->take(10)->get()->map(fn ($friend) => [
                 'name' => ChatService::shortName($friend->first_name, $friend->last_name),
                 'joined' => $friend->created_at?->format('d M Y'),
                 'earned' => isset($rewards[$friend->id]) ? (float) $rewards[$friend->id] : null,
+                // Paid for a batch; an admin has yet to approve the reward.
+                'pending' => isset($pending[$friend->id]),
                 // Still to come once this friend has paid for a whole batch.
-                'waiting' => $open && ! isset($rewards[$friend->id]) && $this->counts($friend, $settings),
+                'waiting' => $open && ! isset($rewards[$friend->id]) && ! isset($pending[$friend->id]) && $this->counts($friend, $settings),
             ]),
         ];
     }
