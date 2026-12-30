@@ -43,7 +43,8 @@ class AdminEmailTest extends TestCase
     {
         Mail::fake();
         $withProfile = $this->makeTeacher('Sana Tariq');
-        TeacherProfile::create(['teacher_id' => $withProfile->id, 'name' => 'Sana Tariq', 'email' => 'sana@example.test']);
+        // As before logins followed the profile.
+        TeacherProfile::withoutEvents(fn () => TeacherProfile::create(['teacher_id' => $withProfile->id, 'name' => 'Sana Tariq', 'email' => 'sana@example.test']));
         $loginOnly = $this->makeTeacher('Omar Ali');
         $noEmail = Teacher::create(['name' => 'No Email']);
 

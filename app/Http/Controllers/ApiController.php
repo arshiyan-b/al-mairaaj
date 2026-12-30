@@ -415,7 +415,7 @@ class ApiController extends Controller
             'city' => 'required|string|max:50',
             'phone_number' => 'required|string|max:15',
             'whatsapp_number' => 'required|string|max:15',
-            'email' => 'required|email|max:60|unique:teacher_profiles,email,' . $profile->id,
+            'email' => ['required', 'email', 'max:60', 'unique:teacher_profiles,email,' . $profile->id, $teacher->freeEmailRule()],
             'address' => 'required|string|max:120',
             'highest_degree' => 'required|string|max:45',
             'field_of_study' => 'required|string|max:65',

@@ -28,7 +28,10 @@
                     @else
                         <div class="mb-3">
                             <label for="loginEmail{{ $teacher->id }}" class="form-label">Email</label>
-                            <input type="email" name="email" id="loginEmail{{ $teacher->id }}" class="form-control" value="{{ $teacher->profile->email ?? '' }}" required>
+                            <input type="email" name="email" id="loginEmail{{ $teacher->id }}" class="form-control" value="{{ $teacher->profile->email ?? '' }}" required @readonly($teacher->profile?->email)>
+                            @if ($teacher->profile?->email)
+                                <div class="form-text">The email on their profile. To use another one, change it there first.</div>
+                            @endif
                         </div>
                         <div>
                             <label for="loginPassword{{ $teacher->id }}" class="form-label">Password</label>

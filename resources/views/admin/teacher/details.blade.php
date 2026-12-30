@@ -270,6 +270,7 @@
                                     <label class="form-label">Email</label>
                                     <input type="email" name="email" class="form-control @error('email') is-invalid @enderror"
                                         value="{{ old('email', $profile->email) }}" required>
+                                    <div class="form-text">Also the email they log in with. They are emailed if it changes.</div>
                                     @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-md-6">

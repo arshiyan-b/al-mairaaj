@@ -163,7 +163,7 @@ class LoginController extends Controller
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'father_name' => 'required|string|max:255',
-            'email' => 'required|email|unique:students,email',
+            'email' => 'required|email|unique:students,email|unique:users,email',
             'phone' => ['required', 'regex:/^\+[1-9]\d{7,14}$/'],
             'whatsapp' => ['required', 'regex:/^\+[1-9]\d{7,14}$/'],
             'password' => ['required', 'confirmed', self::PASSWORD_RULE],

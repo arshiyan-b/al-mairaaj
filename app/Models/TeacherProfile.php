@@ -40,6 +40,16 @@ class TeacherProfile extends Model
         'picture_url',
     ];
 
+    protected static function booted(): void
+    {
+        // Teachers log in with the email on their profile.
+        static::saved(function (self $profile) {
+            if ($profile->wasRecentlyCreated || $profile->wasChanged('email')) {
+                $profile->teacher?->setRelation('profile', $profile)->syncLoginEmail();
+            }
+        });
+    }
+
     /** Always stored as "Ahmed Ali", however it was typed. */
     protected function name(): Attribute
     {

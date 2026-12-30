@@ -299,7 +299,7 @@ export default function Profile() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {field("phone_number", "Phone Number")}
                 {field("whatsapp_number", "WhatsApp Number")}
-                {field("email", "Email", "email")}
+                {field("email", "Email (you also log in with this)", "email")}
               </div>
               <div className="mt-4">{field("address", "Address", "textarea")}</div>
             </div>

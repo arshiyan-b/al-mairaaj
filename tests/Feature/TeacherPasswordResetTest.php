@@ -51,7 +51,8 @@ class TeacherPasswordResetTest extends TestCase
     public function test_the_new_password_is_emailed_with_the_login_address(): void
     {
         Mail::fake();
-        TeacherProfile::create(['teacher_id' => $this->teacher->id, 'name' => 'Omar Ali', 'email' => 'omar@example.test']);
+        // As before logins followed the profile.
+        TeacherProfile::withoutEvents(fn () => TeacherProfile::create(['teacher_id' => $this->teacher->id, 'name' => 'Omar Ali', 'email' => 'omar@example.test']));
 
         $this->resetPassword(['email_teacher' => '1'])->assertSessionHas('success', 'Password reset and emailed to omar@example.test.');
 
@@ -67,7 +68,8 @@ class TeacherPasswordResetTest extends TestCase
 
     public function test_the_admin_is_told_when_the_email_fails(): void
     {
-        TeacherProfile::create(['teacher_id' => $this->teacher->id, 'name' => 'Omar Ali', 'email' => 'not an address']);
+        // As before logins followed the profile.
+        TeacherProfile::withoutEvents(fn () => TeacherProfile::create(['teacher_id' => $this->teacher->id, 'name' => 'Omar Ali', 'email' => 'not an address']));
 
         $this->resetPassword(['email_teacher' => '1'])->assertSessionHas('error')->assertSessionMissing('success');
         $this->assertPasswordIs(self::NEW);

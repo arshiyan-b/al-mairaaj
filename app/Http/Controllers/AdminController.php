@@ -213,7 +213,7 @@ class AdminController extends Controller
             'gender' => 'required|in:male,female,other',
             'phone_number' => 'required|string|max:15',
             'whatsapp_number' => 'required|string|max:15',
-            'email' => 'required|email|max:60|unique:teacher_profiles,email,' . $profile->id,
+            'email' => ['required', 'email', 'max:60', 'unique:teacher_profiles,email,' . $profile->id, $teacher->freeEmailRule()],
             'city' => 'required|string|max:50',
             'address' => 'required|string|max:120',
             'highest_degree' => 'required|string|max:45',
@@ -318,11 +318,16 @@ class AdminController extends Controller
     {
         $teacher = Teacher::findOrFail($id);
 
-        $validator = validator($request->all(), [
-            'email' => 'required|email|max:255|unique:users,email',
+        // They log in with the email on their profile, whatever was sent.
+        $email = $teacher->profile?->email ?: $request->email;
+
+        $validator = validator(['email' => $email] + $request->all(), [
+            'email' => ['required', 'email', 'max:255', function ($attribute, $value, $fail) use ($teacher) {
+                if ($teacher->emailTaken((string) $value)) {
+                    $fail('Another account already uses that email.');
+                }
+            }],
             'password' => 'required|string|min:8',
-        ], [
-            'email.unique' => 'Another account already uses that email.',
         ]);
 
         if ($teacher->user_id || $validator->fails()) {
@@ -333,7 +338,7 @@ class AdminController extends Controller
 
         $user = new User();
         $user->name = $teacher->name;
-        $user->email = $request->email;
+        $user->email = $email;
         $user->password = Hash::make($request->password);
         $user->role_id = $teacherRole->id;
         $user->save();

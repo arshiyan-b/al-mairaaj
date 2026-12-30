@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Mail\AcademyMessage;
+use App\Support\MailLater;
 use App\Support\PersonName;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
@@ -62,6 +64,51 @@ class Teacher extends Model
     public function contactEmail(): ?string
     {
         return $this->profile?->email ?: $this->user?->email;
+    }
+
+    /** Whether someone else already logs in, or registered, with this email. */
+    public function emailTaken(string $email): bool
+    {
+        return User::where('email', $email)->when($this->user_id, fn ($q) => $q->whereKeyNot($this->user_id))->exists()
+            || Student::where('email', $email)->exists();
+    }
+
+    /**
+     * Make the login email the one on the profile, and tell the teacher at
+     * both addresses. False if nothing changed, e.g. because it is taken.
+     */
+    public function syncLoginEmail(): bool
+    {
+        $user = $this->user;
+        $new = $this->profile?->email;
+
+        if (! $user || ! $new || strcasecmp($user->email, $new) === 0 || $this->emailTaken($new)) {
+            return false;
+        }
+
+        $old = $user->email;
+        $user->update(['email' => $new]);
+
+        foreach ([$new, $old] as $address) {
+            MailLater::to($address, new AcademyMessage(
+                'Your login email has changed',
+                "You now log in to the teacher portal with {$new} instead of {$old}. Your password is still the same.\n\nIf you didn't expect this, please contact the academy.",
+                $this->name,
+                'teacher',
+            ));
+        }
+
+        return true;
+    }
+
+    /** For forms that edit the profile: a new email must be free to log in with. */
+    public function freeEmailRule(): \Closure
+    {
+        return function ($attribute, $value, $fail) {
+            if (strcasecmp((string) $value, (string) $this->profile?->email) !== 0 && $this->emailTaken((string) $value)) {
+                $fail('Another account already uses that email.');
+            }
+        };
     }
 
     public function scopeActive($query)
