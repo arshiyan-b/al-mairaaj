@@ -8,7 +8,10 @@
         <div class="card">
             <div class="card-header d-flex align-items-center justify-content-between">
                 <h2>Teacher meetings</h2>
-                <a href="{{ route('admin.meetings.create') }}" class="btn btn-primary">New meeting</a>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ route('admin.meetings.start') }}" class="btn btn-primary">Start a meeting now</a>
+                    <a href="{{ route('admin.meetings.create') }}" class="btn btn-outline-primary">Schedule a meeting</a>
+                </div>
             </div>
             <div class="card-body">
                 <table class="table datatable">

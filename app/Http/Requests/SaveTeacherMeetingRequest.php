@@ -33,7 +33,7 @@ class SaveTeacherMeetingRequest extends FormRequest
                 return;
             }
 
-            if (Carbon::parse("{$this->date} {$this->end_time}", config('recordings.timezone'))->isPast()) {
+            if ($this->has('date') && Carbon::parse("{$this->date} {$this->end_time}", config('recordings.timezone'))->isPast()) {
                 $validator->errors()->add('date', 'This time has already passed. Please choose a later one.');
             }
 

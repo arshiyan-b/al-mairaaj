@@ -1,11 +1,15 @@
 @extends('admin.layout.app')
-@section('title', $meeting ? 'Edit meeting' : 'New teacher meeting')
+@php
+    $instant ??= false;
+    $heading = $meeting ? 'Edit meeting' : ($instant ? 'Start a meeting now' : 'New teacher meeting');
+@endphp
+@section('title', $heading)
 @include('scripts.disable_submit_button')
 @section('content')
     @php $picked = collect(old('teacher_ids', $invited))->map(fn ($id) => (int) $id); @endphp
     <div class="container">
         @include('admin.layout.alerts')
-        <form action="{{ $meeting ? route('admin.meetings.update', $meeting) : route('admin.meetings.store') }}" method="POST">
+        <form action="{{ $meeting ? route('admin.meetings.update', $meeting) : route($instant ? 'admin.meetings.start.store' : 'admin.meetings.store') }}" method="POST">
             @csrf
             @if ($meeting)
                 @method('PUT')
@@ -13,38 +17,54 @@
             <div class="row g-4">
                 <div class="col-lg-6">
                     <div class="card">
-                        <div class="card-header"><h2>{{ $meeting ? 'Edit meeting' : 'New teacher meeting' }}</h2></div>
+                        <div class="card-header"><h2>{{ $heading }}</h2></div>
                         <div class="card-body">
                             <div class="mb-3">
                                 <label for="title" class="form-label">Title</label>
-                                <input type="text" name="title" id="title" class="form-control" maxlength="150" required value="{{ old('title', $meeting?->title) }}">
+                                <input type="text" name="title" id="title" class="form-control" maxlength="150" required value="{{ old('title', $meeting?->title ?? ($instant ? 'Quick meeting' : '')) }}">
                             </div>
-                            <div class="row g-3 mb-3">
-                                <div class="col-sm-4">
-                                    <label for="date" class="form-label">Date</label>
-                                    <input type="date" name="date" id="date" class="form-control" required
-                                        min="{{ now(config('recordings.timezone'))->toDateString() }}" value="{{ old('date', $meeting?->localStart()->toDateString()) }}">
+                            @if ($instant)
+                                <div class="mb-3">
+                                    <label for="minutes" class="form-label">How long</label>
+                                    <select name="minutes" id="minutes" class="form-select">
+                                        @foreach (\App\Http\Requests\StartTeacherMeetingRequest::MINUTES as $minutes)
+                                            <option value="{{ $minutes }}" @selected((int) old('minutes', 60) === $minutes)>{{ $minutes }} minutes</option>
+                                        @endforeach
+                                    </select>
+                                    <div class="form-text">The room stays open {{ \App\Models\TeacherMeeting::OPEN_MINUTES }} minutes longer, in case you run over.</div>
                                 </div>
-                                <div class="col-sm-4">
-                                    <label for="start_time" class="form-label">Starts</label>
-                                    <input type="time" name="start_time" id="start_time" class="form-control" required value="{{ old('start_time', $meeting?->localStart()->format('H:i')) }}">
+                            @else
+                                <div class="row g-3 mb-3">
+                                    <div class="col-sm-4">
+                                        <label for="date" class="form-label">Date</label>
+                                        <input type="date" name="date" id="date" class="form-control" required
+                                            min="{{ now(config('recordings.timezone'))->toDateString() }}" value="{{ old('date', $meeting?->localStart()->toDateString()) }}">
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <label for="start_time" class="form-label">Starts</label>
+                                        <input type="time" name="start_time" id="start_time" class="form-control" required value="{{ old('start_time', $meeting?->localStart()->format('H:i')) }}">
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <label for="end_time" class="form-label">Ends</label>
+                                        <input type="time" name="end_time" id="end_time" class="form-control" required value="{{ old('end_time', $meeting?->localEnd()->format('H:i')) }}">
+                                    </div>
+                                    <div class="form-text mt-1">Pakistan time.</div>
                                 </div>
-                                <div class="col-sm-4">
-                                    <label for="end_time" class="form-label">Ends</label>
-                                    <input type="time" name="end_time" id="end_time" class="form-control" required value="{{ old('end_time', $meeting?->localEnd()->format('H:i')) }}">
-                                </div>
-                                <div class="form-text mt-1">Pakistan time.</div>
-                            </div>
+                            @endif
                             <div class="mb-3">
                                 <label for="description" class="form-label">What it is about (optional)</label>
                                 <textarea name="description" id="description" class="form-control" rows="4" maxlength="2000">{{ old('description', $meeting?->description) }}</textarea>
                             </div>
                             <p class="text-muted">
-                                The meeting room is created for you. Teachers get an email and can join from their portal
-                                {{ \App\Models\TeacherMeeting::OPEN_MINUTES }} minutes before the start.
-                                {{ $meeting ? 'If you change the title or time, everyone invited is emailed again.' : '' }}
+                                @if ($instant)
+                                    You go straight into the meeting. The teachers you choose get an email and see it in their portal, where they can join.
+                                @else
+                                    The meeting room is created for you. Teachers get an email and can join from their portal
+                                    {{ \App\Models\TeacherMeeting::OPEN_MINUTES }} minutes before the start.
+                                    {{ $meeting ? 'If you change the title or time, everyone invited is emailed again.' : '' }}
+                                @endif
                             </p>
-                            <button type="submit" class="btn btn-primary">{{ $meeting ? 'Save changes' : 'Schedule and send' }}</button>
+                            <button type="submit" class="btn btn-primary">{{ $meeting ? 'Save changes' : ($instant ? 'Start meeting' : 'Schedule and send') }}</button>
                             <a href="{{ route('admin.meetings.index') }}" class="btn btn-secondary">Back</a>
                         </div>
                     </div>

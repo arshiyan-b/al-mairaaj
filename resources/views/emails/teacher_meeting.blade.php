@@ -16,7 +16,7 @@
         </tr>
     </table>
     @if ($news !== 'canceled')
-        <p style="margin:16px 0 24px;">Join from your teacher portal. The Join button opens {{ $meeting::OPEN_MINUTES }} minutes before the start.</p>
+        <p style="margin:16px 0 24px;">Join from your teacher portal. {{ $news === 'started' ? 'You can join now.' : 'The Join button opens '.$meeting::OPEN_MINUTES.' minutes before the start.' }}</p>
         <a href="{{ route('teacher.meetings') }}" style="display:inline-block; background-color:#0f766e; color:#ffffff; text-decoration:none; font-weight:600; padding:13px 26px; border-radius:8px;">Open my meetings</a>
     @endif
 @endsection
