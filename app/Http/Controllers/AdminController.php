@@ -23,12 +23,13 @@ use App\Models\Grade;
 use App\Models\Subject;
 use App\Models\Course;
 use App\Models\TopupRequest;
+use App\Services\TeacherAccountService;
 
 class AdminController extends Controller
 {
     protected $grades;
     protected $subjects;
-    public function __construct()
+    public function __construct(private TeacherAccountService $accounts)
     {
         $this->middleware(function ($request, $next) {
 
@@ -107,57 +108,16 @@ class AdminController extends Controller
 
         if ($request->status === 'approved') {
 
-            $teacher = Teacher::where('application_id', $application->id)->first();
+            $teacher = $this->accounts->approve($application);
 
-            if (!$teacher) {
-                $teacher = Teacher::create([
-                    'application_id' => $application->id,
-                    'name' => $application->name,
-                ]);
-            } else {
-                $teacher->update([
-                    'status' => 'active',
-                ]);
+            if (! $teacher->user_id && $problem = $this->accounts->createLogin($teacher)) {
+                return back()->with('error', "{$teacher->name} is approved, but has no login yet. {$problem}");
             }
-
-            $this->syncTeacherProfile($teacher, $application);
         }
 
         return redirect()
             ->back()
             ->with('success', 'Teacher status updated successfully.');
-    }
-
-    /**
-     * Copy the approved application's (and its docs') data into a
-     * TeacherProfile row, creating it the first time a teacher is approved
-     * and refreshing it on every subsequent approval. This becomes the
-     * teacher's own editable profile going forward.
-     */
-    private function syncTeacherProfile(Teacher $teacher, TeacherApplication $application): void
-    {
-        $resume = $application->teacherDocs()->where('type', 'resume')->value('file_path');
-        $picture = $application->teacherDocs()->where('type', 'picture')->value('file_path');
-
-        TeacherProfile::updateOrCreate(
-            ['teacher_id' => $teacher->id],
-            [
-                'name' => $application->name,
-                'cnic' => $application->cnic,
-                'gender' => $application->gender,
-                'city' => $application->city,
-                'phone_number' => $application->phone_number,
-                'whatsapp_number' => $application->whatsapp_number,
-                'email' => $application->email,
-                'address' => $application->address,
-                'highest_degree' => $application->highest_degree,
-                'field_of_study' => $application->field_of_study,
-                'university' => $application->university,
-                'experience' => $application->experience,
-                'resume' => $resume,
-                'picture' => $picture,
-            ]
-        );
     }
 
     public function teacher()
@@ -170,7 +130,7 @@ class AdminController extends Controller
         $teacher = Teacher::with('application', 'profile')->findOrFail($id);
 
         if (!$teacher->profile) {
-            $this->syncTeacherProfile($teacher, $teacher->application);
+            $this->accounts->syncProfile($teacher, $teacher->application);
             $teacher->load('profile');
         }
 

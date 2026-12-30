@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\AcademyMessage;
 use App\Models\Teacher;
+use App\Models\TeacherApplication;
 use App\Models\TeacherProfile;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -19,6 +20,7 @@ class TeacherLoginEmailTest extends TestCase
         $this->setUpBatchSchema();
         $this->setUpClassSchema();
         \Illuminate\Support\Facades\Schema::create('subjects', fn ($t) => $t->id());
+        \Illuminate\Support\Facades\Schema::table('teacher_applications', fn ($t) => $t->string('email')->nullable());
         Mail::fake();
     }
 
@@ -103,5 +105,63 @@ class TeacherLoginEmailTest extends TestCase
         $this->assertSame('omar@example.test', $omar->user->fresh()->email);
         $this->assertSame($clashLogin, $clash->user->fresh()->email);
         $this->postJson('/login-auth', ['email' => 'omar@example.test', 'password' => 'secret'])->assertOk();
+    }
+
+    private function application(string $email, string $status = 'pending', string $name = 'Sir Usman'): TeacherApplication
+    {
+        \Illuminate\Support\Facades\DB::table('teacher_applications')->insert(['name' => $name, 'email' => $email, 'status' => $status]);
+
+        return TeacherApplication::latest('id')->first();
+    }
+
+    public function test_approving_an_application_creates_the_login(): void
+    {
+        $application = $this->application('usman@example.test');
+        $this->actingAs($this->makeUser('admin', 'Admin'))->put("/admin/teacher/application/update/status/{$application->id}", ['status' => 'approved'])->assertSessionHas('success');
+
+        $teacher = $application->teacher()->first();
+        $this->assertSame('usman@example.test', $teacher->user->email);
+        $this->assertSame('teacher', $teacher->user->role->slug);
+        Mail::assertSentCount(1);
+        Mail::assertSent(AcademyMessage::class, fn ($mail) => $mail->hasTo('usman@example.test') && str_contains($mail->body, route('forgot.password')));
+
+        // Approving again changes nothing about the login.
+        $password = $teacher->user->password;
+        $this->put("/admin/teacher/application/update/status/{$application->id}", ['status' => 'approved'])->assertSessionHas('success');
+        $this->assertSame($password, $teacher->user->fresh()->password);
+        Mail::assertSentCount(1);
+
+        // The email's instructions work.
+        auth()->logout();
+        $this->postJson('/forgot-password', ['email' => 'usman@example.test'])->assertOk();
+
+        $clash = $this->application($this->makeStudent()->email);
+        $this->actingAs($this->makeUser('admin', 'Admin'))->put("/admin/teacher/application/update/status/{$clash->id}", ['status' => 'approved'])->assertSessionHas('error');
+        $this->assertNull($clash->teacher()->first()->user_id);
+    }
+
+    public function test_the_command_gives_every_approved_teacher_a_login(): void
+    {
+        Teacher::query()->delete();
+        $approved = Teacher::create(['name' => 'Sir A', 'application_id' => $this->application('a@example.test', 'approved')->id]);
+        $rejected = Teacher::create(['name' => 'Sir B', 'application_id' => $this->application('b@example.test', 'rejected')->id]);
+        $off = $this->withProfile(Teacher::create(['name' => 'Sir C']), 'c@example.test');
+        $off->update(['is_active' => false]);
+        $lost = $this->application('d@example.test', 'approved');
+        $none = Teacher::create(['name' => 'Sir E']);
+
+        $this->artisan('teachers:create-missing-logins')->expectsOutputToContain('Preview only')->assertSuccessful();
+        $this->assertNull($approved->fresh()->user_id);
+        $this->assertNull($lost->teacher()->first());
+
+        $this->artisan('teachers:create-missing-logins', ['--force' => true])->expectsOutputToContain('There is no email on their profile.')->assertSuccessful();
+        $this->assertSame('a@example.test', $approved->fresh()->user->email);
+        $this->assertSame('c@example.test', $off->fresh()->user->email);
+        $this->assertSame('d@example.test', $lost->teacher()->first()->user->email);
+        $this->assertNull($rejected->fresh()->user_id);
+        $this->assertNull($none->fresh()->user_id);
+        // On the server these go out when the command ends; tests have to ask.
+        app(\Illuminate\Support\Defer\DeferredCallbackCollection::class)->invoke();
+        Mail::assertSentCount(2); // not the inactive one
     }
 }
