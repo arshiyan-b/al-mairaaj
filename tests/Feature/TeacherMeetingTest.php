@@ -31,6 +31,7 @@ class TeacherMeetingTest extends TestCase
         $this->setUpBatchSchema();
         $this->setUpClassSchema();
         (require database_path('migrations/2026_12_30_200000_create_teacher_meetings_tables.php'))->up();
+        (require database_path('migrations/2026_12_30_300000_create_teacher_meeting_recordings_table.php'))->up();
         config(['services.jitsi' => ['domain' => 'meet.example.test', 'app_id' => 'app', 'app_secret' => self::SECRET]]);
         Mail::fake();
 
@@ -131,7 +132,7 @@ class TeacherMeetingTest extends TestCase
         $token = $this->token($this->get("/admin/meetings/{$meeting->id}/join")->assertRedirect()->headers->get('Location'), $meeting);
         $this->assertSame('owner', $token->context->user->affiliation);
         $this->assertTrue($token->context->user->moderator);
-        $this->assertFalse($token->context->features->recording);
+        $this->assertTrue($token->context->features->recording);
     }
 
     public function test_changes_email_only_the_teachers_they_matter_to(): void

@@ -6,6 +6,7 @@ use App\Http\Requests\SaveTeacherMeetingRequest;
 use App\Http\Requests\StartTeacherMeetingRequest;
 use App\Models\Teacher;
 use App\Models\TeacherMeeting;
+use App\Models\TeacherMeetingRecording;
 use App\Services\JitsiTokenService;
 use App\Services\TeacherMeetingService;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ class TeacherMeetingController extends Controller
 
     public function index()
     {
-        $all = TeacherMeeting::with('teachers')->orderByDesc('starts_at')->get();
+        $all = TeacherMeeting::with('teachers')->withCount('recordings')->orderByDesc('starts_at')->get();
 
         return view('admin.meetings.index', [
             // The next one first, then the past ones, newest first.
@@ -96,6 +97,32 @@ class TeacherMeetingController extends Controller
         }
 
         return redirect()->away($jitsi->teacherMeetingUrl($meeting, $request->user(), $request->user()->name, isHost: true));
+    }
+
+    public function recordings(TeacherMeeting $meeting)
+    {
+        return view('admin.meetings.recordings', ['meeting' => $meeting->load('recordings')]);
+    }
+
+    /** BinaryFileResponse answers Range requests, so skipping ahead works. */
+    public function streamRecording(TeacherMeetingRecording $recording)
+    {
+        $disk = TeacherMeetingRecording::disk();
+        abort_unless($disk->exists($recording->path), 404);
+
+        return response()->file($disk->path($recording->path), [
+            'Content-Type' => $recording->mime_type,
+            'Content-Disposition' => 'inline',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function destroyRecording(TeacherMeetingRecording $recording)
+    {
+        $recording->delete();
+
+        return redirect()->route('admin.meetings.recordings', $recording->teacher_meeting_id)->with('success', "\"{$recording->title}\" was deleted.");
     }
 
     private function closed()

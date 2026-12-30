@@ -192,14 +192,14 @@ class JitsiTokenService
     }
 
     /**
-     * The link into a meeting with teachers. The admin hosts it. Recording is
-     * off: recordings are filed by class, and these meetings have none.
+     * The link into a meeting with teachers. The admin hosts it, and only the
+     * host can record.
      */
     public function teacherMeetingUrl(TeacherMeeting $meeting, User $user, string $name, bool $isHost): string
     {
         $expiresAt = $meeting->closesAt()->max(now()->addHour())->min(now()->addHours(6));
 
-        return $this->sign($meeting->room, $user->id, $name, $user->email, (string) Str::uuid(), $expiresAt, $isHost, false)[1];
+        return $this->sign($meeting->room, $user->id, $name, $user->email, (string) Str::uuid(), $expiresAt, $isHost, $isHost)[1];
     }
 
     /**

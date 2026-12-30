@@ -7,6 +7,8 @@ use App\Models\ClassRecording;
 use App\Models\LiveClass;
 use App\Models\MeetingDetail;
 use App\Models\Teacher;
+use App\Models\TeacherMeeting;
+use App\Models\TeacherMeetingRecording;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -28,6 +30,8 @@ class ImportJibriRecordingsTest extends TestCase
         $this->setUpBatchSchema();
         (require database_path('migrations/2026_12_24_100000_create_batch_curriculum_subject_table.php'))->up();
         $this->setUpClassSchema();
+        (require database_path('migrations/2026_12_30_200000_create_teacher_meetings_tables.php'))->up();
+        (require database_path('migrations/2026_12_30_300000_create_teacher_meeting_recordings_table.php'))->up();
         Storage::fake('private');
 
         $this->dir = sys_get_temp_dir().'/jibri-'.uniqid();
@@ -82,6 +86,34 @@ class ImportJibriRecordingsTest extends TestCase
         $url = $this->actingAs($this->teacher->user)->getJson("/api/live-classes/{$this->class->id}/recordings")->assertOk()->json('recordings.0.stream_url');
         $this->get($url)->assertOk()->assertHeader('Content-Type', 'video/mp4');
         $this->actingAs($this->makeTeacher('Sir Hamza')->user)->get($url)->assertForbidden();
+    }
+
+    public function test_a_teacher_meetings_recording_is_for_admins_only(): void
+    {
+        $meeting = TeacherMeeting::create(['title' => 'Quick meeting', 'starts_at' => now()->subHours(3), 'ends_at' => now()->subHours(2), 'room' => 'meeting-abc', 'status' => 'scheduled']);
+        $meeting->teachers()->sync([$this->teacher->id]);
+        $bytes = File::get($this->jibri('abc', 'meeting-abc'));
+        $this->jibri('def', 'meeting-abc');
+        $this->artisan('recordings:import-jibri')->assertSuccessful();
+
+        $this->assertSame(0, ClassRecording::count());
+        $this->assertSame(['Quick meeting', 'Quick meeting (part 2)'], $meeting->recordings()->pluck('title')->all());
+        $recording = $meeting->recordings()->first();
+        $stream = "/admin/meeting-recordings/{$recording->id}/stream";
+
+        $this->actingAs($this->makeUser('admin', 'Principal'))->get('/admin/meetings')->assertOk()->assertSee('Recordings (2)');
+        $this->get("/admin/meetings/{$meeting->id}/recordings")->assertOk()->assertSee($stream, false);
+        $this->assertSame($bytes, $this->get($stream)->assertOk()->assertHeader('Content-Type', 'video/mp4')->baseResponse->getFile()->getContent());
+
+        $this->actingAs($this->teacher->user);
+        $this->assertNotSame(200, $this->get($stream)->status());
+        $this->assertNotSame(200, $this->get("/admin/meetings/{$meeting->id}/recordings")->status());
+        $this->delete("/admin/meeting-recordings/{$recording->id}");
+        $this->assertSame(2, TeacherMeetingRecording::count());
+
+        $this->actingAs($this->makeUser('admin', 'Second'))->delete("/admin/meeting-recordings/{$recording->id}")->assertRedirect("/admin/meetings/{$meeting->id}/recordings");
+        $this->assertSame(1, TeacherMeetingRecording::count());
+        Storage::disk('private')->assertMissing($recording->path);
     }
 
     public function test_a_recording_in_progress_is_left_alone(): void

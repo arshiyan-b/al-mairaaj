@@ -58,6 +58,7 @@
                             <p class="text-muted">
                                 @if ($instant)
                                     You go straight into the meeting. The teachers you choose get an email and see it in their portal, where they can join.
+                                    To record, open the three dots menu in the meeting and choose Start recording.
                                 @else
                                     The meeting room is created for you. Teachers get an email and can join from their portal
                                     {{ \App\Models\TeacherMeeting::OPEN_MINUTES }} minutes before the start.
