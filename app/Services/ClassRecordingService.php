@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\ClassRecording;
 use App\Models\LiveClass;
+use App\Models\TeacherMeeting;
+use App\Models\TeacherMeetingRecording;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -42,7 +44,7 @@ class ClassRecordingService extends PiecewiseUploadService
     }
 
     /** Take over a finished video that is already on this server, moving it out of its folder. */
-    public function import(LiveClass $class, string $file): ClassRecording
+    public function import(LiveClass|TeacherMeeting $owner, string $file): ClassRecording|TeacherMeetingRecording
     {
         $start = (string) file_get_contents($file, length: 64);
         $type = $this->videoType($start);
@@ -56,19 +58,20 @@ class ClassRecordingService extends PiecewiseUploadService
         }
 
         $disk = ClassRecording::disk();
-        $disk->makeDirectory('class_recordings');
-        $path = 'class_recordings/'.Str::uuid().($type === 'video/webm' ? '.webm' : '.mp4');
+        $folder = $owner instanceof LiveClass ? 'class_recordings' : 'meeting_recordings';
+        $disk->makeDirectory($folder);
+        $path = $folder.'/'.Str::uuid().($type === 'video/webm' ? '.webm' : '.mp4');
         $size = filesize($file);
 
         if (! @rename($file, $disk->path($path))) {
             throw new \RuntimeException('the video could not be moved');
         }
 
-        $parts = $class->recordings()->ready()->count();
+        $parts = $owner->recordings()->ready()->count();
 
         try {
-            return $class->recordings()->create([
-                'title' => $parts ? Str::limit($class->title, 240, '').' (part '.($parts + 1).')' : $class->title,
+            return $owner->recordings()->create([
+                'title' => $parts ? Str::limit($owner->title, 240, '').' (part '.($parts + 1).')' : $owner->title,
                 'original_filename' => basename($file),
                 'path' => $path,
                 'mime_type' => $type,

@@ -23,6 +23,11 @@ class TeacherMeeting extends Model
             ->orderBy('teachers.name');
     }
 
+    public function recordings()
+    {
+        return $this->hasMany(TeacherMeetingRecording::class)->orderBy('id');
+    }
+
     public function isCanceled(): bool
     {
         return $this->status === 'canceled';

@@ -149,6 +149,9 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::put('/admin/meetings/{meeting}', [TeacherMeetingController::class, 'update'])->name('admin.meetings.update');
     Route::patch('/admin/meetings/{meeting}/cancel', [TeacherMeetingController::class, 'cancel'])->name('admin.meetings.cancel');
     Route::get('/admin/meetings/{meeting}/join', [TeacherMeetingController::class, 'adminJoin'])->name('admin.meetings.join');
+    Route::get('/admin/meetings/{meeting}/recordings', [TeacherMeetingController::class, 'recordings'])->name('admin.meetings.recordings');
+    Route::get('/admin/meeting-recordings/{recording}/stream', [TeacherMeetingController::class, 'streamRecording'])->name('admin.meetings.recordings.stream');
+    Route::delete('/admin/meeting-recordings/{recording}', [TeacherMeetingController::class, 'destroyRecording'])->name('admin.meetings.recordings.destroy');
 
     Route::get('/admin/jitsi/{liveClass}/join', [JitsiController::class, 'adminJoin'])->name('admin.jitsi.join');
 

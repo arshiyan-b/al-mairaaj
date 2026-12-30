@@ -50,6 +50,9 @@
                                 </td>
                                 <td>@include('admin.partials.status', ['status' => $status])</td>
                                 <td>
+                                    @unless ($meeting->isCanceled() && ! $meeting->recordings_count)
+                                        <a href="{{ route('admin.meetings.recordings', $meeting) }}" class="btn btn-sm btn-outline-primary">Recordings ({{ $meeting->recordings_count }})</a>
+                                    @endunless
                                     @if ($meeting->isOpen())
                                         <a href="{{ route('admin.meetings.join', $meeting) }}" target="_blank" rel="noopener" class="btn btn-sm btn-primary">Join</a>
                                         <a href="{{ route('admin.meetings.edit', $meeting) }}" class="btn btn-sm btn-outline-primary">Edit</a>

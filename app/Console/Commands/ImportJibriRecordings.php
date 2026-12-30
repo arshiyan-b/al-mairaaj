@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\LiveClass;
+use App\Models\TeacherMeeting;
 use App\Services\ClassRecordingService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
@@ -12,7 +13,8 @@ use Illuminate\Support\Str;
 /**
  * Jibri saves each recording as <its folder>/<random id>/<room>_<date>.mp4.
  * The room name tells which class it was, so the video is moved to that class,
- * where its teacher, admins and enrolled students can watch it.
+ * where its teacher, admins and enrolled students can watch it. Videos of
+ * teacher meetings go to the meeting, for admins only.
  */
 class ImportJibriRecordings extends Command
 {
@@ -21,7 +23,7 @@ class ImportJibriRecordings extends Command
 
     protected $signature = 'recordings:import-jibri';
 
-    protected $description = 'Move finished Jitsi recordings to the classes they belong to';
+    protected $description = 'Move finished Jitsi recordings to the classes and teacher meetings they belong to';
 
     public function handle(ClassRecordingService $recordings): int
     {
@@ -48,9 +50,9 @@ class ImportJibriRecordings extends Command
             }
 
             try {
-                $class = $this->classFor($file) ?? throw new \RuntimeException('no class uses this meeting room');
-                $recording = $recordings->import($class, $file);
-                $this->info("Added to class {$class->id}: {$recording->title}");
+                $owner = $this->ownerOf($file) ?? throw new \RuntimeException('no class or meeting uses this meeting room');
+                $recording = $recordings->import($owner, $file);
+                $this->info('Added to '.($owner instanceof LiveClass ? 'class' : 'meeting')." {$owner->id}: {$recording->title}");
                 $this->tidy(dirname($file));
             } catch (\Throwable $e) {
                 $this->problem($file, $e->getMessage());
@@ -61,13 +63,16 @@ class ImportJibriRecordings extends Command
         return $result;
     }
 
-    private function classFor(string $file): ?LiveClass
+    private function ownerOf(string $file): LiveClass|TeacherMeeting|null
     {
         $info = @json_decode((string) @file_get_contents(dirname($file).'/metadata.json'), true);
         $room = basename((string) parse_url($info['meeting_url'] ?? '', PHP_URL_PATH))
             ?: preg_replace('/_\d{4}(-\d{2}){5}$/', '', basename($file, '.mp4'));
 
-        return LiveClass::whereHas('meetingDetail', fn ($query) => $query->where('meeting_id', Str::lower($room)))->first();
+        $room = Str::lower($room);
+
+        return LiveClass::whereHas('meetingDetail', fn ($query) => $query->where('meeting_id', $room))->first()
+            ?? TeacherMeeting::firstWhere('room', $room);
     }
 
     /** Remove Jibri's folder for this recording once nothing else is in it. */
