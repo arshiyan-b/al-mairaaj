@@ -13,11 +13,15 @@ class ReferralController extends Controller
     {
         $incomplete = $referrals->incompleteFriends(); // first, as it adds rewards that became due
 
+        // What needs an admin comes first.
+        $rewards = ReferralReward::with(['referrer', 'friend'])->latest('id')->get()
+            ->sortBy(fn ($reward) => $reward->status !== 'pending')->values();
+
         return view('admin.wallet.referrals', [
             'settings' => ReferralSetting::current(),
-            // What needs an admin comes first.
-            'rewards' => ReferralReward::with(['referrer', 'friend'])->latest('id')->get()
-                ->sortBy(fn ($reward) => $reward->status !== 'pending')->values(),
+            'rewards' => $rewards,
+            'payments' => $referrals->paymentsOf($rewards->where('status', 'pending')->pluck('friend_id')),
+            'atLimit' => $referrals->referrersAtLimit(),
             'incomplete' => $incomplete,
         ]);
     }

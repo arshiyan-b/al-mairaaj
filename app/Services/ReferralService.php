@@ -187,6 +187,32 @@ class ReferralService
     }
 
     /**
+     * Where each friend's money came from, for the admin deciding on a reward:
+     * [student id => ['paid' => , 'topped_up' => , 'free_credit' => ]].
+     */
+    public function paymentsOf(Collection $studentIds): Collection
+    {
+        $wallets = StudentWallet::whereIn('student_id', $studentIds)->pluck('student_id', 'id');
+
+        return StudentWalletTransaction::whereIn('wallet_id', $wallets->keys())
+            ->get(['wallet_id', 'type', 'transaction_type', 'amount'])
+            ->groupBy(fn ($t) => $wallets[$t->wallet_id])
+            ->map(fn ($all) => [
+                'paid' => (float) $all->where('transaction_type', 'debit')->whereIn('type', ['batch_enrollment', 'live_class_enrollment'])->sum('amount'),
+                'topped_up' => (float) $all->where('type', 'topup')->sum('amount'),
+                'free_credit' => (float) $all->where('transaction_type', 'credit')->whereIn('type', ['voucher', 'referral'])->sum('amount'),
+            ]);
+    }
+
+    /** Students whose code can't earn them any more rewards. */
+    public function referrersAtLimit(): Collection
+    {
+        return ReferralReward::groupBy('referrer_id')
+            ->havingRaw('count(*) >= ?', [ReferralSetting::current()->max_rewards])
+            ->pluck('referrer_id');
+    }
+
+    /**
      * Adds what became due without a payment, e.g. when the one class a friend
      * had not paid for was canceled. Run when the student opens their wallet.
      */

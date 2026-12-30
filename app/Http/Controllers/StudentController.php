@@ -16,6 +16,7 @@ use App\Services\WalletTransactionService;
 
 use App\Models\Student;
 use App\Models\LiveClass;
+use App\Models\StudentWallet;
 
 class StudentController extends Controller
 {
@@ -80,13 +81,18 @@ class StudentController extends Controller
 
         $this->liveClassEnrollmentService->addIncludedClasses(auth()->user()->student);
 
-        // Never charge twice, e.g. from a second tab.
-        if ($this->liveClassEnrollmentService->isEnrolled($id, auth()->user()->student->id)) {
-            return redirect()->back()->with('success', 'You are already enrolled in "' . $liveClassTitle . '".');
+        $student = auth()->user()->student;
+        $already = redirect()->back()->with('success', 'You are already enrolled in "' . $liveClassTitle . '".');
+        if ($this->liveClassEnrollmentService->isEnrolled($id, $student->id)) {
+            return $already;
+        }
+
+        $liveClass = LiveClass::findOrFail($id);
+        if (! $liveClass->canEnroll()) {
+            return redirect()->back()->with('error', 'Enrollment for "' . $liveClassTitle . '" is closed.');
         }
 
         // A class that only belongs to whole-batch batches isn't sold on its own, but a free one is open to all.
-        $liveClass = LiveClass::findOrFail($id);
         if (! $liveClass->is_free && ! $liveClass->batches()->where('charge_per', 'class')->exists()) {
             return redirect()->back()->with('error', '"' . $liveClassTitle . '" is part of a batch. Please enroll in the batch to attend it.');
         }
@@ -99,27 +105,37 @@ class StudentController extends Controller
                 ->with('error', 'Insufficient wallet balance to enroll in "' . $liveClassTitle . '". Please top up your wallet.');
         }
 
+        $walletId = $this->walletService->walletFor($student)->id;
+
         // Enrolled and paid, or neither.
-        DB::transaction(function () use ($id, $liveClass, $liveClassTitle, $referrals) {
-            $liveClassEnrollment = $this->liveClassEnrollmentService->create($id, auth()->user()->student->id);
-            if ($liveClass->cost() <= 0) {
-                return;
+        $enrolled = DB::transaction(function () use ($id, $student, $walletId, $liveClassTitle, $referrals) {
+            // Holding the wallet makes a double click wait here, then find the enrollment.
+            $wallet = StudentWallet::lockForUpdate()->findOrFail($walletId);
+            if ($this->liveClassEnrollmentService->isEnrolled($id, $student->id)) {
+                return false;
             }
-            $this->walletTransactionService->debitForAuthenticatedStudentLiveClassEnrollment(
-                auth()->user()->student->wallet,
-                $liveClassEnrollment->id,
-                $liveClass->cost(),
-                'live_class_enrollment',
-                'wallet',
-                'completed',
-                'Live class enrollment: ' . $liveClassTitle
-            );
-            $referrals->rewardReferrerOf(auth()->user()->student);
+
+            $cost = LiveClass::findOrFail($id)->cost();
+            $liveClassEnrollment = $this->liveClassEnrollmentService->create($id, $student->id);
+            if ($cost > 0) {
+                $this->walletTransactionService->debitForAuthenticatedStudentLiveClassEnrollment(
+                    $wallet,
+                    $liveClassEnrollment->id,
+                    $cost,
+                    'live_class_enrollment',
+                    'wallet',
+                    'completed',
+                    'Live class enrollment: ' . $liveClassTitle
+                );
+                $referrals->rewardReferrerOf($student);
+            }
+
+            return true;
         });
 
-        return redirect()
+        return $enrolled ? redirect()
             ->back()
-            ->with('success', 'You have successfully enrolled in "' . $liveClassTitle . '".');
+            ->with('success', 'You have successfully enrolled in "' . $liveClassTitle . '".') : $already;
     }
     public function live_classes_batch_enroll($id)
     {

@@ -505,4 +505,53 @@ class ReferralRewardTest extends TestCase
         $two->update(['status' => 'canceled']);
         $this->actingAs($this->makeUser('admin', 'Admin'))->get('/admin/referrals')->assertSee('btn-primary">Approve', false);
     }
+
+    public function test_enrollment_is_refused_once_the_class_is_closed(): void
+    {
+        $friend = $this->friend();
+        $class = $this->addClass();
+        $start = now('Asia/Karachi');
+        foreach ([
+            ['status' => 'canceled'],
+            ['status' => 'completed'],
+            ['status' => 'scheduled', 'class_date' => $start->copy()->subDay()->toDateString()],
+        ] as $change) {
+            $class->update($change);
+            $this->actingAs($friend->user)->post("/live-class-enroll/{$class->id}")->assertSessionHas('error');
+        }
+        $this->assertSame(0, LiveClassEnrollment::count());
+        $this->assertEquals(5000, $friend->wallet->fresh()->balance);
+
+        $this->travelTo(\Carbon\Carbon::parse('2027-01-10 17:05', 'Asia/Karachi'));
+        $class->update(['class_date' => '2027-01-10', 'start_time' => '17:00', 'end_time' => '18:00']);
+        $this->assertTrue($class->fresh()->canEnroll());
+        $this->travelTo(\Carbon\Carbon::parse('2027-01-10 17:11', 'Asia/Karachi'));
+        $this->assertFalse($class->fresh()->canEnroll());
+    }
+
+    public function test_connecting_a_whole_batch_class_to_a_per_class_batch_gives_it_a_price(): void
+    {
+        $perClass = $this->newBatch(['price' => 300]);
+        $this->wholeBatch();
+        $class = $this->addClass('Shared', 0);
+        $free = $this->addClass('Trial', 0);
+        $free->update(['is_free' => true]);
+        $service = app(\App\Services\LiveClassesService::class);
+        $service->connectBatch($class, $perClass->id);
+        $service->connectBatch($free, $perClass->id);
+        $this->assertEquals(300, $class->fresh()->cost());
+        $this->assertEquals(0, $free->fresh()->cost());
+    }
+
+    public function test_the_admin_sees_where_a_friends_money_came_from(): void
+    {
+        ReferralSetting::current()->update(['max_rewards' => 1]);
+        $friend = $this->friend();
+        $this->friend();
+        app(\App\Services\WalletTransactionService::class)->credit($friend->wallet, 700, 'voucher');
+        $this->pays($friend);
+        $this->actingAs($this->makeUser('admin', 'Admin'))->get('/admin/referrals')->assertOk()
+            ->assertSee('Paid Rs. 300 for classes.')->assertSee('Topped up Rs. 0, got Rs. 700 from vouchers and referrals.')
+            ->assertSee('None: limit reached');
+    }
 }

@@ -78,7 +78,15 @@
                             <tr>
                                 <td>{{ $loop->iteration }}</td>
                                 <td>{{ $reward->referrer?->full_name }}</td>
-                                <td>{{ $reward->friend?->full_name }}</td>
+                                <td>
+                                    {{ $reward->friend?->full_name }}
+                                    @if ($reward->status === 'pending' && ($money = $payments[$reward->friend_id] ?? null))
+                                        <div class="small text-muted">
+                                            Paid Rs. {{ number_format($money['paid']) }} for classes.
+                                            Topped up Rs. {{ number_format($money['topped_up']) }}, got Rs. {{ number_format($money['free_credit']) }} from vouchers and referrals.
+                                        </div>
+                                    @endif
+                                </td>
                                 <td data-order="{{ $reward->amount }}">Rs. {{ number_format($reward->amount) }}</td>
                                 <td>@include('admin.partials.status', ['status' => $reward->status])</td>
                                 <td data-order="{{ $date->timestamp }}">{{ $date->format('d M Y, h:i A') }}</td>
@@ -100,7 +108,7 @@
                                 <td>{{ $rewards->count() + $loop->iteration }}</td>
                                 <td>{{ $friend->referrer?->full_name }}</td>
                                 <td>{{ $friend->full_name }}</td>
-                                <td data-order="0">-</td>
+                                <td data-order="0">{{ $atLimit->contains($friend->referred_by_id) ? 'None: limit reached' : '-' }}</td>
                                 <td>@include('admin.partials.status', ['status' => 'incomplete'])</td>
                                 <td data-order="{{ $friend->created_at->timestamp }}">{{ $friend->created_at->format('d M Y, h:i A') }}</td>
                                 <td></td>

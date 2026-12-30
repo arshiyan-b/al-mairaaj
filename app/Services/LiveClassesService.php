@@ -136,6 +136,12 @@ class LiveClassesService
     {
         $liveClass->batches()->syncWithoutDetaching([$batchId]);
 
+        // A class made for a whole-batch batch has no price of its own; without one it would be given away here.
+        $batch = Batch::findOrFail($batchId);
+        if (! $liveClass->is_free && (float) $liveClass->price <= 0 && ! $batch->coversClasses() && $batch->price > 0) {
+            $liveClass->update(['price' => $batch->price]);
+        }
+
         return $liveClass;
     }
 
