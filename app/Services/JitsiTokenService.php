@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\JitsiMeetingSession;
 use App\Models\LiveClass;
+use App\Models\TeacherMeeting;
+use App\Models\User;
 use Carbon\Carbon;
 use Firebase\JWT\JWT;
 use Illuminate\Support\Str;
@@ -71,6 +73,39 @@ class JitsiTokenService
          */
         $room = $liveClass->meetingDetail->meeting_id;
 
+        [$token, $meetingUrl] = $this->sign($room, $userId, $userName, $userEmail, $jti, $expiresAt, $isModerator, $isModerator);
+
+        /*
+         * Return everything required by the frontend.
+         */
+        return [
+            'token' => $token,
+
+            'session_id' => $sessionId,
+
+            'expires_at' => $expiresAt,
+
+            'meeting_url' => $meetingUrl,
+
+            'domain' => config('services.jitsi.domain'),
+
+            'room' => $room,
+
+            'is_moderator' => $isModerator,
+        ];
+    }
+
+    /** Signs a token for one person and one room. Returns the token and the link to open. */
+    private function sign(
+        string $room,
+        int $userId,
+        string $userName,
+        string $userEmail,
+        string $jti,
+        Carbon $expiresAt,
+        bool $isModerator,
+        bool $canRecord
+    ): array {
         /*
          * Build JWT payload.
          */
@@ -120,10 +155,10 @@ class JitsiTokenService
                     'livestreaming' => false,
 
                     /*
-                     * Only the teacher/moderator receives recording
+                     * Only a class's teacher or an admin receives recording
                      * capability.
                      */
-                    'recording' => $isModerator,
+                    'recording' => $canRecord,
 
                     /*
                      * Only the teacher receives moderator privileges.
@@ -145,7 +180,7 @@ class JitsiTokenService
         /*
          * Build the direct Jitsi URL.
          */
-        $meetingUrl =
+        $url =
             'https://' .
             config('services.jitsi.domain') .
             '/' .
@@ -153,24 +188,18 @@ class JitsiTokenService
             '?jwt=' .
             urlencode($token);
 
-        /*
-         * Return everything required by the frontend.
-         */
-        return [
-            'token' => $token,
+        return [$token, $url];
+    }
 
-            'session_id' => $sessionId,
+    /**
+     * The link into a meeting with teachers. The admin hosts it. Recording is
+     * off: recordings are filed by class, and these meetings have none.
+     */
+    public function teacherMeetingUrl(TeacherMeeting $meeting, User $user, string $name, bool $isHost): string
+    {
+        $expiresAt = $meeting->closesAt()->max(now()->addHour())->min(now()->addHours(6));
 
-            'expires_at' => $expiresAt,
-
-            'meeting_url' => $meetingUrl,
-
-            'domain' => config('services.jitsi.domain'),
-
-            'room' => $room,
-
-            'is_moderator' => $isModerator,
-        ];
+        return $this->sign($meeting->room, $user->id, $name, $user->email, (string) Str::uuid(), $expiresAt, $isHost, false)[1];
     }
 
     /**

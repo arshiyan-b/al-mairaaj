@@ -3,10 +3,15 @@ import { Link } from "react-router-dom";
 import { GraduationCap, ChevronRight, PlayCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useNow } from "@/lib/classTime";
+import MeetingCard from "../components/MeetingCard";
+import { useMeetings } from "../lib/meetings";
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const upcoming = useMeetings().data?.upcoming ?? [];
+  const now = useNow();
 
   useEffect(() => {
     let cancelled = false;
@@ -41,6 +46,18 @@ export default function Dashboard() {
           Select one of your assigned classes below to manage its batches and live classes.
         </p>
       </div>
+
+      {upcoming.length > 0 && (
+        <section className="mb-6">
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-semibold text-gray-800">{upcoming.length === 1 ? "Your next meeting" : "Your next meetings"}</h2>
+            <Link to="/teacher/meetings" className="text-sm font-medium text-teal-700 hover:underline">All meetings</Link>
+          </div>
+          <div className="space-y-3">
+            {upcoming.slice(0, 2).map((m) => <MeetingCard key={m.id} meeting={m} now={now} />)}
+          </div>
+        </section>
+      )}
 
       <Link to="/teacher/recorded-courses" className="block mb-6">
         <Card className="hover:shadow-md hover:border-teal-600 transition-all cursor-pointer">

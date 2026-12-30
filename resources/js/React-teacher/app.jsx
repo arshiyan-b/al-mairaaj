@@ -9,6 +9,7 @@ import MainLayout from "./layouts/MainLayout";
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Messages = lazy(() => import("./pages/Messages"));
+const Meetings = lazy(() => import("./pages/Meetings"));
 const Wallet = lazy(() => import("./pages/Wallet"));
 const Simulators = lazy(() => import("./pages/Simulators"));
 const SimulatorsBySubject = lazy(() => import("./pages/SimulatorsBySubject"));
@@ -47,6 +48,7 @@ function App() {
             <Route path="/teacher/dashboard" element={<Dashboard />} />
             <Route path="/teacher/profile" element={<Profile />} />
             <Route path="/teacher/messages" element={<Messages />} />
+            <Route path="/teacher/meetings" element={<Meetings />} />
             <Route path="/teacher/wallet" element={<Wallet />} />
             <Route path="/teacher/simulators" element={<Simulators />} />
             <Route path="/teacher/simulators/:subjectId" element={<SimulatorsBySubject />} />
