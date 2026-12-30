@@ -9,6 +9,7 @@ import { authPost } from "../utils/authPost";
 export default function ResetPassword() {
   const [email, setEmail] = useState(emailFromPage);
   const [accepted, setAccepted] = useState(false);
+  const [loginEmail, setLoginEmail] = useState("");
   const [restarted, setRestarted] = useState("");
   const [level, setLevel] = useState(1);
   const [stumble, setStumble] = useState(0);
@@ -23,7 +24,8 @@ export default function ResetPassword() {
     >
       {accepted ? (
         <NewPassword
-          email={email}
+          email={loginEmail || email}
+          differs={loginEmail !== "" && loginEmail.toLowerCase() !== email.trim().toLowerCase()}
           onStumble={trip}
           onProgress={setLevel}
           onRestart={(message) => {
@@ -42,7 +44,8 @@ export default function ResetPassword() {
           initialError={restarted}
           button={{ idle: "Continue", busy: "Checking the code", done: "Code accepted" }}
           onStumble={trip}
-          onAccepted={() => {
+          onAccepted={(data) => {
+            setLoginEmail(data.email || "");
             setAccepted(true);
             setLevel(2);
           }}
@@ -56,7 +59,7 @@ export default function ResetPassword() {
   );
 }
 
-function NewPassword({ email, onStumble, onProgress, onRestart }) {
+function NewPassword({ email, differs, onStumble, onProgress, onRestart }) {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
@@ -90,6 +93,11 @@ function NewPassword({ email, onStumble, onProgress, onRestart }) {
   return (
     <>
       <h1 className="text-3xl font-semibold sm:text-4xl">Choose a new password</h1>
+      {differs && (
+        <p className="mt-2 text-(--muted)">
+          You log in with <span className="wrap-anywhere font-medium text-(--ink)">{email}</span>.
+        </p>
+      )}
       <FormAlert message={error} />
       <form onSubmit={submit} className="mt-7 grid grid-cols-1 gap-5">
         {/* Lets password managers save it for the right account. */}

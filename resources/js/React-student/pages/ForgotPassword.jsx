@@ -34,7 +34,7 @@ export default function ForgotPassword() {
       scene={{ level: emailDone ? 2 : 1, stumble }}
     >
       <h1 className="text-3xl font-semibold sm:text-4xl">Forgot your password?</h1>
-      <p className="mt-2 text-(--muted)">Enter the email you registered with. We'll send you a code to choose a new one.</p>
+      <p className="mt-2 text-(--muted)">Enter the email you log in with. We'll send you a code to choose a new one.</p>
 
       <FormAlert message={error} />
 

@@ -7,11 +7,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\ValidationException;
 
 use App\Models\Role;
 use App\Models\Student;
 use App\Models\StudentUserOtp;
 use App\Models\Subject;
+use App\Models\Teacher;
 use App\Models\TeacherApplication;
 use App\Models\TeacherDoc;
 use App\Models\User;
@@ -20,13 +22,18 @@ use App\Models\StudentWallet;
 
 use App\Services\EmailCodeService;
 use App\Services\ReferralService;
+use App\Services\TeacherResetCodeService;
 
 class LoginController extends Controller
 {
     private const PASSWORD_RULE = 'regex:/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/';
     private const PASSWORD_MESSAGE = 'Password must be at least 8 characters long and include: one uppercase letter, one lowercase letter, one number, and one special character.';
 
-    public function __construct(private EmailCodeService $codes, private ReferralService $referrals) {}
+    public function __construct(
+        private EmailCodeService $codes,
+        private TeacherResetCodeService $teacherCodes,
+        private ReferralService $referrals,
+    ) {}
 
     // Show login form
     public function showLoginForm()
@@ -220,7 +227,7 @@ class LoginController extends Controller
 
         $student = Student::where('email', $request->email)->first();
         if ($result !== 'ok' || ! $student) {
-            return $this->codeProblem($student ? $result : 'none', $student, EmailCodeService::REGISTRATION);
+            return $this->codeProblem($student ? $result : 'none', $student ? fn () => $this->codes->send($student, EmailCodeService::REGISTRATION) : null);
         }
 
         $this->completeRegistrationOtp($record, $student, Role::where('slug', 'student')->firstOrFail());
@@ -236,10 +243,14 @@ class LoginController extends Controller
     public function resend_code(Request $request)
     {
         $data = $request->validate([
-            'email' => 'required|email|exists:students,email',
+            'email' => 'required|email',
             'type' => 'required|in:'.EmailCodeService::REGISTRATION.','.EmailCodeService::RESET,
-        ], ['email.exists' => 'No account found with that email.']);
-        $student = Student::where('email', $data['email'])->first();
+        ]);
+        $teacher = $data['type'] === EmailCodeService::RESET ? $this->teacherResetting($data['email']) : null;
+        $student = $teacher ? null : Student::where('email', $data['email'])->first();
+        if (! $teacher && ! $student) {
+            throw ValidationException::withMessages(['email' => 'No account found with that email.']);
+        }
 
         if ($data['type'] === EmailCodeService::REGISTRATION && $student->otp_verified) {
             return response()->json(['status' => 'success', 'message' => 'Your email is already confirmed.', 'redirect' => route('login')]);
@@ -248,15 +259,16 @@ class LoginController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'We have sent the code again. Please check your inbox and spam folder.',
-            'wait' => $this->codes->send($student, $data['type']),
+            'wait' => $teacher ? $this->teacherCodes->send($teacher, $data['email']) : $this->codes->send($student, $data['type']),
         ]);
     }
 
-    private function codeProblem(string $result, ?Student $student, string $type)
+    /** $resend emails a new code and returns the seconds until another can be sent. */
+    private function codeProblem(string $result, ?callable $resend)
     {
         // Too old or guessed too often: send a fresh one without being asked.
-        if (in_array($result, ['expired', 'locked'], true) && $student) {
-            $wait = $this->codes->send($student, $type);
+        if (in_array($result, ['expired', 'locked'], true) && $resend) {
+            $wait = $resend();
 
             return response()->json([
                 'status' => 'error',
@@ -474,48 +486,72 @@ class LoginController extends Controller
 
     public function send_forgot_password_otp(Request $request)
     {
-        $request->validate([
-            'email' => 'required|email|exists:students,email',
-        ], [
-            'email.exists' => 'No account found with that email.',
-        ]);
+        $request->validate(['email' => 'required|email']);
 
-        $student = Student::where('email', $request->email)->first();
-        $this->codes->send($student, EmailCodeService::RESET);
+        if ($teacher = $this->teacherResetting($request->email)) {
+            $this->teacherCodes->send($teacher, $request->email);
+        } elseif ($student = Student::where('email', $request->email)->first()) {
+            $this->codes->send($student, EmailCodeService::RESET);
+        } else {
+            throw ValidationException::withMessages(['email' => 'No account found with that email.']);
+        }
 
         return response()->json([
             'status' => 'success',
             'message' => 'We have emailed you a code.',
-            'redirect' => route('reset.password', ['email' => $student->email]),
-            'email' => $student->email,
+            'redirect' => route('reset.password', ['email' => $request->email]),
+            'email' => $request->email,
         ]);
+    }
+
+    /** The teacher whose password this email resets, or null if it is a student's or nobody's. */
+    private function teacherResetting(string $email): ?Teacher
+    {
+        $teacher = $this->teacherCodes->findByLogin($email)
+            ?? (Student::where('email', $email)->exists() ? null : $this->teacherCodes->findByProfile($email));
+
+        if ($teacher && ! $teacher->isActive()) {
+            throw ValidationException::withMessages(['email' => 'Your account is inactive. Please contact the academy.']);
+        }
+
+        return $teacher;
     }
 
     public function verify_reset_password_otp(Request $request)
     {
         $request->validate(['email' => 'required|email', 'otp' => 'required|digits:6']);
 
+        if ($teacher = $this->teacherResetting($request->email)) {
+            $result = $this->teacherCodes->check($teacher, $request->email, $request->otp);
+            if ($result !== 'ok') {
+                return $this->codeProblem($result, fn () => $this->teacherCodes->send($teacher, $request->email));
+            }
+
+            return $this->allowNewPassword($request, ['teacher_id' => $teacher->id], $teacher->user->email);
+        }
+
         $student = Student::where('email', $request->email)->first();
         $record = $this->codes->latest($request->email, EmailCodeService::RESET);
         $result = $student ? $this->codes->check($record, $request->otp) : 'none';
 
         if ($result !== 'ok') {
-            return $this->codeProblem($result, $student, EmailCodeService::RESET);
+            return $this->codeProblem($result, $student ? fn () => $this->codes->send($student, EmailCodeService::RESET) : null);
         }
 
         $record->update(['status' => 'verified']);
 
-        // Only this browser may now set the password, and only for a while.
-        $request->session()->put('password_reset', [
-            'student_id' => $student->id,
-            'record_id' => $record->id,
-            'until' => now()->addMinutes(15)->timestamp,
-        ]);
+        return $this->allowNewPassword($request, ['student_id' => $student->id, 'record_id' => $record->id], $student->email);
+    }
+
+    /** Only this browser may now set the password, and only for a while. */
+    private function allowNewPassword(Request $request, array $account, string $loginEmail)
+    {
+        $request->session()->put('password_reset', $account + ['until' => now()->addMinutes(15)->timestamp]);
 
         return response()->json([
             'status' => 'success',
             'message' => 'Code accepted. Choose your new password.',
-            'email' => $student->email,
+            'email' => $loginEmail,
         ]);
     }
 
@@ -530,9 +566,11 @@ class LoginController extends Controller
 
         // The account comes from the code that was checked, never from the request.
         $allowed = $request->session()->get('password_reset');
-        $student = $allowed && $allowed['until'] > now()->timestamp ? Student::find($allowed['student_id']) : null;
+        $valid = $allowed && $allowed['until'] > now()->timestamp;
+        $student = $valid && isset($allowed['student_id']) ? Student::find($allowed['student_id']) : null;
+        $teacher = $valid && isset($allowed['teacher_id']) ? Teacher::find($allowed['teacher_id']) : null;
 
-        if (! $student) {
+        if (! $student && ! $teacher?->user) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Please confirm the code from your email first.',
@@ -541,7 +579,7 @@ class LoginController extends Controller
         }
 
         $hash = Hash::make($request->password);
-        $user = User::find($student->user_id);
+        $user = $teacher?->user ?? User::find($student->user_id);
 
         if ($user) {
             $user->password = $hash;

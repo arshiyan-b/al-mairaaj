@@ -8,6 +8,7 @@ use App\Models\ReferralReward;
 use App\Models\ReferralSetting;
 use App\Models\Student;
 use App\Models\StudentUserOtp;
+use App\Models\TeacherProfile;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Hash;
@@ -199,5 +200,82 @@ class EmailCodeTest extends TestCase
         ReferralReward::create(['referrer_id' => $referrer->id, 'friend_id' => $this->makeStudent()->id, 'amount' => 1000]);
         $this->joinThrough($referrer);
         Mail::assertNotSent(ReferralFriendJoined::class);
+    }
+
+    private function teacherCode(): string
+    {
+        return Mail::sent(EmailCode::class)->last()->code;
+    }
+
+    public function test_a_teacher_resets_their_password_with_an_emailed_code(): void
+    {
+        $teacher = $this->makeTeacher('Sir Bilal');
+        $email = $teacher->user->email;
+        \Illuminate\Support\Facades\DB::table('sessions')->insert(['id' => 'old', 'user_id' => $teacher->user_id]);
+        $new = ['password' => self::NEW, 'password_confirmation' => self::NEW];
+
+        $this->postJson('/forgot-password', ['email' => $email])->assertOk()->assertJsonPath('redirect', route('reset.password', ['email' => $email]));
+        Mail::assertSent(EmailCode::class, fn ($mail) => $mail->hasTo($email) && $mail->forReset && $mail->name === 'Sir Bilal');
+        $code = $this->teacherCode();
+
+        $this->postJson('/verify-reset-password-otp', ['email' => $email, 'otp' => $code === '111111' ? '222222' : '111111'])->assertStatus(422);
+        $this->postJson('/update-reset-password', $new)->assertForbidden();
+        $this->postJson('/verify-reset-password-otp', ['email' => $email, 'otp' => $code])->assertOk()->assertJsonPath('email', $email);
+        $this->postJson('/update-reset-password', $new)->assertOk();
+        $this->postJson('/update-reset-password', $new)->assertForbidden();
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'old']);
+        $this->postJson('/login-auth', ['email' => $email, 'password' => self::NEW])->assertOk()->assertJsonPath('redirect', route('teacher.dashboard'));
+        // The code can't be used again.
+        $this->postJson('/verify-reset-password-otp', ['email' => $email, 'otp' => $code])->assertStatus(422);
+    }
+
+    public function test_a_teacher_can_use_their_contact_email_and_is_told_their_login(): void
+    {
+        $teacher = $this->makeTeacher('Miss Sana');
+        TeacherProfile::create(['teacher_id' => $teacher->id, 'name' => 'Miss Sana', 'email' => 'sana@example.test']);
+
+        $this->postJson('/forgot-password', ['email' => 'Sana@example.test'])->assertStatus(422); // sqlite compares case
+        $this->postJson('/forgot-password', ['email' => 'sana@example.test'])->assertOk();
+        Mail::assertSent(EmailCode::class, fn ($mail) => $mail->hasTo('sana@example.test'));
+        $this->postJson('/verify-reset-password-otp', ['email' => 'sana@example.test', 'otp' => $this->teacherCode()])->assertOk()->assertJsonPath('email', $teacher->user->email);
+
+        // Someone who lists a student's address as their contact can't reset that student.
+        $student = $this->makeStudent();
+        $teacher->profile()->update(['email' => $student->email]);
+        $this->postJson('/forgot-password', ['email' => $student->email])->assertOk();
+        $this->assertDatabaseHas('student_user_otps', ['student_id' => $student->id, 'type' => 'reset_password']);
+    }
+
+    public function test_teacher_codes_have_the_same_limits_as_student_codes(): void
+    {
+        $teacher = $this->makeTeacher();
+        $email = $teacher->user->email;
+        $again = fn () => $this->postJson('/resend-code', ['email' => $email, 'type' => 'reset_password']);
+
+        $again()->assertOk();
+        $first = $this->teacherCode();
+        $again()->assertOk();
+        Mail::assertSentCount(1); // within a minute
+        $this->travel(61)->seconds();
+        $again()->assertOk();
+        $this->assertSame($first, $this->teacherCode());
+
+        $wrong = $first === '111111' ? '222222' : '111111';
+        foreach (range(1, 6) as $i) {
+            $this->postJson('/verify-reset-password-otp', ['email' => $email, 'otp' => $wrong])->assertStatus(422);
+        }
+        $this->postJson('/verify-reset-password-otp', ['email' => $email, 'otp' => $first])->assertStatus(422)
+            ->assertJsonPath('message', 'That code was entered wrongly too many times. We have emailed you a new one.');
+        $this->postJson('/verify-reset-password-otp', ['email' => $email, 'otp' => $this->teacherCode()])->assertOk();
+
+        $again()->assertOk();
+        $this->travel(11)->minutes();
+        $this->postJson('/verify-reset-password-otp', ['email' => $email, 'otp' => $this->teacherCode()])->assertStatus(422)
+            ->assertJsonPath('message', 'That code has expired. We have emailed you a new one.');
+
+        $teacher->update(['is_active' => false]);
+        $this->postJson('/forgot-password', ['email' => $email])->assertStatus(422)->assertJsonPath('message', 'Your account is inactive. Please contact the academy.');
+        $this->postJson('/forgot-password', ['email' => 'nobody@example.test'])->assertStatus(422)->assertJsonPath('message', 'No account found with that email.');
     }
 }
