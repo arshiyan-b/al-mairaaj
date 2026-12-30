@@ -14,6 +14,11 @@ class TeacherController extends Controller
         return view('teacher.profile');
     }
 
+    public function meetings()
+    {
+        return view('teacher.meetings');
+    }
+
     public function wallet()
     {
         return view('teacher.wallet');

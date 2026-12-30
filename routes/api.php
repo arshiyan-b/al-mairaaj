@@ -7,6 +7,7 @@ use App\Http\Controllers\BatchMaterialController;
 use App\Http\Controllers\ClassRecordingController;
 use App\Http\Controllers\StudentLectureController;
 use App\Http\Controllers\TeacherCourseController;
+use App\Http\Controllers\TeacherMeetingController;
 
 Route::middleware(['web', 'auth'])->prefix('student')->group(function () {
 
@@ -45,6 +46,7 @@ Route::middleware(['web', 'auth'])->prefix('teacher')->group(function () {
 
     Route::get('/dashboard-data', [ApiController::class, 'teacher_dashboard_data'])->name('teacher.dashboard.data');
 
+    Route::get('/meetings', [TeacherMeetingController::class, 'mine'])->name('teacher.meetings.data');
     Route::get('/profile-data', [ApiController::class, 'teacher_profile_data'])->name('teacher.profile.data');
     Route::get('/wallet-data', [ApiController::class, 'teacher_wallet_data'])->name('teacher.wallet.data');
     Route::post('/profile-update', [ApiController::class, 'teacher_profile_update'])->name('teacher.profile.update');

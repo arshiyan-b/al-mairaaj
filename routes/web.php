@@ -11,6 +11,7 @@ use App\Http\Controllers\BatchMaterialController;
 use App\Http\Controllers\ClassRecordingController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\JitsiController;
+use App\Http\Controllers\TeacherMeetingController;
 use App\Http\Controllers\LiveClassBatchController;
 use App\Http\Controllers\LiveClassController;
 use App\Http\Controllers\LoginController;
@@ -139,6 +140,14 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::put('/admin/live_class/{live_class}/free', [LiveClassController::class, 'updateFree'])->name('admin.live_classes.free');
     Route::post('/admin/live_class/{live_class}/connect-batch', [LiveClassController::class, 'connectBatch'])->name('admin.live_classes.connect_batch');
 
+    Route::get('/admin/meetings', [TeacherMeetingController::class, 'index'])->name('admin.meetings.index');
+    Route::get('/admin/meetings/create', [TeacherMeetingController::class, 'create'])->name('admin.meetings.create');
+    Route::post('/admin/meetings', [TeacherMeetingController::class, 'store'])->name('admin.meetings.store');
+    Route::get('/admin/meetings/{meeting}/edit', [TeacherMeetingController::class, 'edit'])->name('admin.meetings.edit');
+    Route::put('/admin/meetings/{meeting}', [TeacherMeetingController::class, 'update'])->name('admin.meetings.update');
+    Route::patch('/admin/meetings/{meeting}/cancel', [TeacherMeetingController::class, 'cancel'])->name('admin.meetings.cancel');
+    Route::get('/admin/meetings/{meeting}/join', [TeacherMeetingController::class, 'adminJoin'])->name('admin.meetings.join');
+
     Route::get('/admin/jitsi/{liveClass}/join', [JitsiController::class, 'adminJoin'])->name('admin.jitsi.join');
 
     Route::get('admin/wallets', [WalletController::class, 'index'])->name('admin.wallet.index');
@@ -177,6 +186,8 @@ Route::middleware(['auth', 'role:teacher'])->group(function () {
     Route::get('/teacher/dashboard', [TeacherController::class, 'dashboard'])->name('teacher.dashboard');
     Route::get('/teacher/profile', [TeacherController::class, 'profile'])->name('teacher.profile');
     Route::get('/teacher/messages', [ChatController::class, 'teacherPage'])->name('teacher.messages');
+    Route::get('/teacher/meetings', [TeacherController::class, 'meetings'])->name('teacher.meetings');
+    Route::get('/teacher/meetings/{meeting}/join', [TeacherMeetingController::class, 'join'])->name('teacher.meetings.join');
     Route::get('/teacher/wallet', [TeacherController::class, 'wallet'])->name('teacher.wallet');
     Route::get('/teacher/simulators', [TeacherController::class, 'simulators'])->name('teacher.simulators');
     Route::get('/teacher/simulators/{any}', [TeacherController::class, 'simulators'])->where('any', '.*')->name('teacher.simulators.any');

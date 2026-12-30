@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Outlet, Link } from "react-router-dom";
-import { User, LogOut, Menu, Wallet as WalletIcon, FlaskConical, PlayCircle, MessageCircle } from "lucide-react";
+import { User, LogOut, Menu, Wallet as WalletIcon, FlaskConical, PlayCircle, MessageCircle, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -99,6 +99,11 @@ const MainLayout = ({ user }) => {
                   <Link to="/teacher/messages" className="w-full">
                     <DropdownMenuItem className="cursor-pointer">
                       <MessageCircle className="h-4 w-4 mr-2" /> Messages
+                    </DropdownMenuItem>
+                  </Link>
+                  <Link to="/teacher/meetings" className="w-full">
+                    <DropdownMenuItem className="cursor-pointer">
+                      <Video className="h-4 w-4 mr-2" /> Meetings
                     </DropdownMenuItem>
                   </Link>
                   <Link to="/teacher/wallet" className="w-full">
