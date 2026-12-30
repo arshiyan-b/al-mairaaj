@@ -16,13 +16,32 @@ class TeacherMeetingService
     /** @param array $data title, description, date, start_time, end_time, teacher_ids (validated) */
     public function create(array $data): TeacherMeeting
     {
-        return DB::transaction(function () use ($data) {
-            $meeting = TeacherMeeting::create($this->fields($data) + [
-                'room' => 'meeting-'.Str::uuid(),
-                'status' => 'scheduled',
-            ]);
-            $meeting->teachers()->sync($data['teacher_ids']);
-            $this->email($meeting, $meeting->teachers()->get(), 'invited');
+        return $this->open($this->fields($data), $data['teacher_ids'], 'invited');
+    }
+
+    /**
+     * A meeting that begins now.
+     *
+     * @param  array  $data  title, description, minutes, teacher_ids (validated)
+     */
+    public function start(array $data): TeacherMeeting
+    {
+        $now = now()->startOfMinute();
+
+        return $this->open([
+            'title' => $data['title'],
+            'description' => $data['description'] ?? null,
+            'starts_at' => $now,
+            'ends_at' => $now->copy()->addMinutes((int) $data['minutes']),
+        ], $data['teacher_ids'], 'started');
+    }
+
+    private function open(array $fields, array $teacherIds, string $news): TeacherMeeting
+    {
+        return DB::transaction(function () use ($fields, $teacherIds, $news) {
+            $meeting = TeacherMeeting::create($fields + ['room' => 'meeting-'.Str::uuid(), 'status' => 'scheduled']);
+            $meeting->teachers()->sync($teacherIds);
+            $this->email($meeting, $meeting->teachers()->get(), $news);
 
             return $meeting;
         });

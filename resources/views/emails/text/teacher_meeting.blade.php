@@ -10,7 +10,7 @@ Dear {!! $name !!},
 {!! $meeting->description !!}
 
 @endif
-Join from your teacher portal. The Join button opens {{ $meeting::OPEN_MINUTES }} minutes before the start.
+Join from your teacher portal. {{ $news === 'started' ? 'You can join now.' : 'The Join button opens '.$meeting::OPEN_MINUTES.' minutes before the start.' }}
 Open your meetings: {!! route('teacher.meetings') !!}
 
 @endif

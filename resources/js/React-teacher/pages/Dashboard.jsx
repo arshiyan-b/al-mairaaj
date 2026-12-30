@@ -83,6 +83,8 @@ function NextUp({ item, now }) {
   const start = Date.parse(item.starts_at);
   const on = now >= start;
   const meeting = item.kind === "meeting";
+  // The bar at the top of every page already shows a meeting that is on.
+  if (meeting && now >= start && now < new Date(item.ends_at).getTime()) return null;
   const canJoin = !meeting || now >= start - MEETING_OPENS;
 
   return (

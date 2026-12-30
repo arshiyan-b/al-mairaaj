@@ -221,4 +221,40 @@ class TeacherMeetingTest extends TestCase
         $this->getJson("/api/teacher/live-class-batch-data/{$other->id}")->assertForbidden();
         $this->actingAs($this->makeStudent()->user)->getJson('/api/teacher/overview')->assertForbidden();
     }
+
+    public function test_an_admin_starts_a_meeting_now_and_goes_straight_in(): void
+    {
+        Carbon::setTestNow('2027-01-10 18:45:20'); // 23:45 in Pakistan, so it runs past midnight
+        $form = ['title' => 'Quick meeting', 'minutes' => 30, 'teacher_ids' => [$this->bilal->id]];
+        $this->actingAs($this->admin)->get('/admin/meetings/start')->assertOk()->assertSee('Start meeting')->assertDontSee('name="date"', false);
+        $url = $this->post('/admin/meetings/start', $form)->assertSessionHasNoErrors()->assertRedirect()->headers->get('Location');
+
+        $meeting = TeacherMeeting::sole();
+        $this->assertTrue($this->token($url, $meeting)->context->user->moderator);
+        $this->assertSame('2027-01-10 18:45:00', (string) $meeting->starts_at);
+        $this->assertSame('2027-01-10 19:15:00', (string) $meeting->ends_at);
+        $this->assertMailed($this->bilal, 'started');
+        Mail::assertSentCount(1);
+        $mail = Mail::sent(TeacherMeetingNotice::class)->first();
+        $mail->assertHasSubject('Meeting on now: Quick meeting');
+        $mail->assertSeeInHtml('You can join now.');
+        $mail->assertSeeInText('You can join now.');
+
+        $this->actingAs($this->bilal->user)->getJson('/api/teacher/meetings')->assertJsonPath('upcoming.0.title', 'Quick meeting');
+        $this->token($this->get("/teacher/meetings/{$meeting->id}/join")->assertRedirect()->headers->get('Location'), $meeting);
+        $this->actingAs($this->sana->user)->get("/teacher/meetings/{$meeting->id}/join")->assertForbidden();
+    }
+
+    public function test_starting_a_meeting_now_needs_teachers_and_an_admin(): void
+    {
+        $start = fn (array $data) => $this->post('/admin/meetings/start', $data + ['title' => 'Quick', 'minutes' => 30, 'teacher_ids' => [$this->bilal->id]]);
+        $this->actingAs($this->admin);
+        $start(['teacher_ids' => []])->assertSessionHasErrors('teacher_ids');
+        $start(['teacher_ids' => [9999]])->assertSessionHasErrors('teacher_ids');
+        $start(['minutes' => 9000])->assertSessionHasErrors('minutes');
+        $this->actingAs($this->bilal->user);
+        $start([]);
+        $this->assertSame(0, TeacherMeeting::count());
+        Mail::assertNothingSent();
+    }
 }

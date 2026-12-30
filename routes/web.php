@@ -142,6 +142,8 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     Route::get('/admin/meetings', [TeacherMeetingController::class, 'index'])->name('admin.meetings.index');
     Route::get('/admin/meetings/create', [TeacherMeetingController::class, 'create'])->name('admin.meetings.create');
+    Route::get('/admin/meetings/start', [TeacherMeetingController::class, 'startForm'])->name('admin.meetings.start');
+    Route::post('/admin/meetings/start', [TeacherMeetingController::class, 'start'])->name('admin.meetings.start.store');
     Route::post('/admin/meetings', [TeacherMeetingController::class, 'store'])->name('admin.meetings.store');
     Route::get('/admin/meetings/{meeting}/edit', [TeacherMeetingController::class, 'edit'])->name('admin.meetings.edit');
     Route::put('/admin/meetings/{meeting}', [TeacherMeetingController::class, 'update'])->name('admin.meetings.update');

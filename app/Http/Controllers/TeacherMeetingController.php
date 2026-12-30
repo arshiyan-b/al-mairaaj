@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SaveTeacherMeetingRequest;
+use App\Http\Requests\StartTeacherMeetingRequest;
 use App\Models\Teacher;
 use App\Models\TeacherMeeting;
 use App\Services\JitsiTokenService;
@@ -36,6 +37,18 @@ class TeacherMeetingController extends Controller
         $meeting = $this->meetings->create($request->validated());
 
         return redirect()->route('admin.meetings.index')->with('success', "\"{$meeting->title}\" is scheduled and the teachers are being emailed.");
+    }
+
+    /** The form for a meeting that begins straight away. */
+    public function startForm()
+    {
+        return view('admin.meetings.form', ['meeting' => null, 'instant' => true, 'invited' => collect(), 'teachers' => $this->teachers()]);
+    }
+
+    /** Begins it, tells the teachers, and takes the admin into the room. */
+    public function start(StartTeacherMeetingRequest $request, JitsiTokenService $jitsi)
+    {
+        return $this->adminJoin($request, $this->meetings->start($request->validated()), $jitsi);
     }
 
     public function edit(TeacherMeeting $meeting)

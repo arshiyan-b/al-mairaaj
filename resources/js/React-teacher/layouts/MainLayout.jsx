@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { CalendarDays, FlaskConical, Layers, LogOut, Menu, MessageCircle, PlayCircle, UserRound, Video, Wallet, X } from "lucide-react";
 import { useUnreadMessages } from "@/lib/chat";
+import MeetingNow from "../components/MeetingNow";
 import logo from "@/assets/logo.png";
 
 const LINKS = [
@@ -98,6 +99,7 @@ export default function MainLayout({ user }) {
       </aside>
 
       <main id="main" className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+        {pathname !== "/teacher/meetings" && <MeetingNow />}
         <Outlet />
       </main>
     </div>
