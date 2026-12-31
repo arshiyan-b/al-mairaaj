@@ -27,7 +27,8 @@ class JitsiTokenService
         int $userId,
         string $userName,
         string $userEmail,
-        bool $isModerator = false
+        bool $isModerator = false,
+        bool $suggestRecording = false
     ): array {
         /*
          * Make sure the class has Jitsi meeting details.
@@ -73,7 +74,7 @@ class JitsiTokenService
          */
         $room = $liveClass->meetingDetail->meeting_id;
 
-        [$token, $meetingUrl] = $this->sign($room, $userId, $userName, $userEmail, $jti, $expiresAt, $isModerator, $isModerator);
+        [$token, $meetingUrl] = $this->sign($room, $userId, $userName, $userEmail, $jti, $expiresAt, $isModerator, $isModerator, $suggestRecording);
 
         /*
          * Return everything required by the frontend.
@@ -104,7 +105,8 @@ class JitsiTokenService
         string $jti,
         Carbon $expiresAt,
         bool $isModerator,
-        bool $canRecord
+        bool $canRecord,
+        bool $suggestRecording = false
     ): array {
         /*
          * Build JWT payload.
@@ -188,6 +190,14 @@ class JitsiTokenService
             '?jwt=' .
             urlencode($token);
 
+        /*
+         * Jitsi then asks "Record this meeting" with a Start button as they
+         * come in, unless it is being recorded already.
+         */
+        if ($suggestRecording) {
+            $url .= '#config.recordings.suggestRecording=true';
+        }
+
         return [$token, $url];
     }
 
@@ -199,7 +209,7 @@ class JitsiTokenService
     {
         $expiresAt = $meeting->closesAt()->max(now()->addHour())->min(now()->addHours(6));
 
-        return $this->sign($meeting->room, $user->id, $name, $user->email, (string) Str::uuid(), $expiresAt, $isHost, $isHost)[1];
+        return $this->sign($meeting->room, $user->id, $name, $user->email, (string) Str::uuid(), $expiresAt, $isHost, $isHost, $isHost)[1];
     }
 
     /**
@@ -242,7 +252,7 @@ class JitsiTokenService
      *
      * Teachers:
      * - Are moderators
-     * - Can record
+     * - Can record, and are asked to when they come in
      * - Cannot livestream
      */
     public function createTokenForTeacher(
@@ -256,7 +266,8 @@ class JitsiTokenService
             userId: $userId,
             userName: $userName,
             userEmail: $userEmail,
-            isModerator: true
+            isModerator: true,
+            suggestRecording: true
         );
     }
 

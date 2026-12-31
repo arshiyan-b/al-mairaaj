@@ -77,7 +77,7 @@ class JoinMeetingTest extends TestCase
         $this->assertStringStartsWith('https://meet.example.test/room-1?jwt=', $url);
         JWT::$timestamp = now()->timestamp;
 
-        return JWT::decode(urldecode(explode('?jwt=', $url)[1]), new Key(self::SECRET, 'HS256'));
+        return JWT::decode(urldecode(explode('#', explode('?jwt=', $url)[1])[0]), new Key(self::SECRET, 'HS256'));
     }
 
     protected function tearDown(): void
@@ -133,6 +133,26 @@ class JoinMeetingTest extends TestCase
         $this->assertTrue($moderates($this->batch->teacher->user, 'teacher'));
         $this->assertTrue($moderates($this->makeUser('admin', 'Admin'), 'admin'));
         $this->actingAs($this->makeTeacher('Sir Other')->user)->get("/teacher/jitsi/{$class->id}/join")->assertForbidden();
+    }
+
+    public function test_only_the_teacher_is_asked_to_record_when_they_come_in(): void
+    {
+        $class = $this->addClass();
+        $prompt = '#config.recordings.suggestRecording=true';
+        $url = fn (User $user, string $area) => $this->actingAs($user)->get("/{$area}/jitsi/{$class->id}/join")->headers->get('Location');
+
+        $teacher = $url($this->batch->teacher->user, 'teacher');
+        $this->assertStringEndsWith($prompt, $teacher);
+        $this->assertTrue($this->token($teacher)->context->features->recording);
+
+        // Admins look in on classes: they can record, but are not asked to.
+        $admin = $url($this->makeUser('admin', 'Admin'), 'admin');
+        $this->assertStringNotContainsString($prompt, $admin);
+        $this->assertTrue($this->token($admin)->context->features->recording);
+
+        $student = $this->join($class)->json('meeting_url');
+        $this->assertStringNotContainsString($prompt, $student);
+        $this->assertFalse($this->token($student)->context->features->recording);
     }
 
     public function test_a_teacher_can_create_zoom_and_jitsi_classes(): void

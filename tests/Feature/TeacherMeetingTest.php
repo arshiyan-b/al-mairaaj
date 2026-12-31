@@ -64,7 +64,7 @@ class TeacherMeetingTest extends TestCase
         $this->assertStringStartsWith("https://meet.example.test/{$meeting->room}?jwt=", $url);
         JWT::$timestamp = now()->timestamp;
 
-        return JWT::decode(urldecode(explode('?jwt=', $url)[1]), new Key(self::SECRET, 'HS256'));
+        return JWT::decode(urldecode(explode('#', explode('?jwt=', $url)[1])[0]), new Key(self::SECRET, 'HS256'));
     }
 
     private function assertMailed(Teacher $teacher, string $news, int $times = 1): void
