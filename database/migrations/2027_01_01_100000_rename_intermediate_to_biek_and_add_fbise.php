@@ -23,7 +23,7 @@ return new class extends Migration
 
         DB::transaction(function () {
             // The same row keeps its grades, subjects, batches and teachers.
-            DB::table('boards')->whereIn('name', ['Intermediate', 'BIEK'])->update(self::BIEK + ['updated_at' => now()]);
+            DB::table('boards')->whereIn('name', ['Intermediate', 'BIEK'])->update(self::BIEK);
 
             if (DB::table('boards')->where('name', 'FBISE')->exists()) {
                 DB::table('boards')->where('name', 'FBISE')->update(['full_name' => self::FBISE['full_name']]);
@@ -31,17 +31,38 @@ return new class extends Migration
                 return;
             }
 
-            $new = fn (string $table) => ['created_at' => now(), 'updated_at' => now()]
-                + (Schema::hasColumn($table, 'is_active') ? ['is_active' => 1] : []);
-            $boardId = DB::table('boards')->insertGetId(self::FBISE + $new('boards'));
+            $boardId = DB::table('boards')->insertGetId($this->row('boards', self::FBISE));
 
-            // Spell the grades' links the way AKU EB's are.
+            // Spell the grades' links the way AKU EB's are, unless every link has to be different.
             $akuId = DB::table('boards')->where('name', 'AKU EB')->value('id');
             $slugs = DB::table('grades')->where('board_id', $akuId)->pluck('slug', 'name');
+            $unique = collect(Schema::getIndexes('grades'))->contains(fn ($index) => $index['unique'] && $index['columns'] === ['slug']);
             foreach (self::GRADES as $name => $slug) {
-                DB::table('grades')->insert(['board_id' => $boardId, 'name' => $name, 'slug' => $slugs[$name] ?? $slug] + $new('grades'));
+                DB::table('grades')->insert($this->row('grades', [
+                    'board_id' => $boardId, 'name' => $name, 'slug' => $unique ? "fbise-{$slug}" : ($slugs[$name] ?? $slug),
+                ]));
             }
         });
+    }
+
+    /**
+     * These tables were made by hand, so their other columns differ between
+     * environments: fill in only the ones that are there, and take anything
+     * else that is required from an existing row.
+     */
+    private function row(string $table, array $values): array
+    {
+        $columns = collect(Schema::getColumns($table))->keyBy('name');
+        $values += array_intersect_key(['is_active' => 1, 'created_at' => now(), 'updated_at' => now()], $columns->all());
+        $example = (array) DB::table($table)->first();
+
+        foreach ($columns as $name => $column) {
+            if (! array_key_exists($name, $values) && ! $column['nullable'] && $column['default'] === null && ! $column['auto_increment']) {
+                $values[$name] = $example[$name] ?? '';
+            }
+        }
+
+        return $values;
     }
 
     public function down(): void
