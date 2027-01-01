@@ -119,7 +119,7 @@ class LiveClassController extends Controller
         ])
             ->whereIn('status', ['active', 'pending'])
             ->get();
-        $boards = Board::select('id', 'name')->get();
+        $boards = Board::select('id', 'name', 'full_name')->get();
         $grades = Grade::with('board:id,name')->get();
         $subjects = CurriculumSubject::with('grade:id,name,board_id')->get();
         $enrollments = Enrollment::where('student_id', auth()->user()->student->id)->get();

@@ -11,7 +11,7 @@
     <div class="card shadow">
         <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
             <h4 class="mb-0">
-                Live Classes for {{ $board->name }} - {{ $grade->name }}
+                Live Classes for {{ $board->label }} - {{ $grade->name }}
             </h4>
 
             <div class="d-flex flex-wrap gap-2">
