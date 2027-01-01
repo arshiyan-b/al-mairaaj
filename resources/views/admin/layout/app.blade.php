@@ -107,7 +107,7 @@
                             <li>
                                 <button type="button" class="side-link {{ $boardOpen ? '' : 'collapsed' }}" data-bs-toggle="collapse"
                                     data-bs-target="#navBoard{{ $navBoard->id }}" aria-expanded="{{ $boardOpen ? 'true' : 'false' }}"
-                                    aria-controls="navBoard{{ $navBoard->id }}">
+                                    aria-controls="navBoard{{ $navBoard->id }}" title="{{ $navBoard->full_name }}">
                                     {{ $navBoard->name }} <i class="bi bi-chevron-down chevron"></i>
                                 </button>
                                 <ul id="navBoard{{ $navBoard->id }}" class="side-sub collapse {{ $boardOpen ? 'show' : '' }}">

@@ -705,7 +705,7 @@
 
                                 <option value="{{ $grade->id }}"
                                     {{ in_array($grade->id, old('preferred_grades', [])) ? 'selected' : '' }}>
-                                    {{ $grade->name }} - {{ $grade->board->name }}
+                                    {{ $grade->name }} - {{ $grade->board->label }}
                                 </option>
 
                             @endforeach

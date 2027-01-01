@@ -63,7 +63,7 @@ export default function BrowseLiveClasses() {
         <select aria-label="Board" value={board} onChange={(e) => change({ board: e.target.value, grade: "", subject: "" })} className={field}>
           <option value="">All boards</option>
           {(data?.boards ?? []).map((b) => (
-            <option key={b.id} value={b.id}>{b.name}</option>
+            <option key={b.id} value={b.id}>{b.label}</option>
           ))}
         </select>
         <select aria-label="Grade" value={grade} onChange={(e) => change({ grade: e.target.value, subject: "" })} className={field}>

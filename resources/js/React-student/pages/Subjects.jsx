@@ -169,7 +169,7 @@ const Subjects = () => {
             searchPlaceholder="Search boards..."
             options={boards.map((board) => ({
               value: board.id,
-              label: board.name,
+              label: board.label,
             }))}
           />
 

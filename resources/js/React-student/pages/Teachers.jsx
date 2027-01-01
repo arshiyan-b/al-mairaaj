@@ -182,7 +182,7 @@ export default function Teachers() {
           >
             <option value="">All Boards</option>
             {boards.map((board) => (
-              <option key={board.id} value={String(board.id)}>{board.name}</option>
+              <option key={board.id} value={String(board.id)}>{board.label}</option>
             ))}
           </select>
 
