@@ -31,7 +31,8 @@ return new class extends Migration
                 return;
             }
 
-            $boardId = DB::table('boards')->insertGetId($this->row('boards', self::FBISE));
+            DB::table('boards')->insert($this->row('boards', self::FBISE));
+            $boardId = DB::table('boards')->where('name', 'FBISE')->value('id');
 
             // Spell the grades' links the way AKU EB's are, unless every link has to be different.
             $akuId = DB::table('boards')->where('name', 'AKU EB')->value('id');
@@ -55,6 +56,11 @@ return new class extends Migration
         $columns = collect(Schema::getColumns($table))->keyBy('name');
         $values += array_intersect_key(['is_active' => 1, 'created_at' => now(), 'updated_at' => now()], $columns->all());
         $example = (array) DB::table($table)->first();
+
+        // Some of them don't number their own rows.
+        if (! $columns['id']['auto_increment']) {
+            $values['id'] = DB::table($table)->max('id') + 1;
+        }
 
         foreach ($columns as $name => $column) {
             if (! array_key_exists($name, $values) && ! $column['nullable'] && $column['default'] === null && ! $column['auto_increment']) {

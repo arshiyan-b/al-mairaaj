@@ -54,6 +54,13 @@ class ExamBoardsTest extends TestCase
         $this->assertSame(4, DB::table('grades')->where('board_id', $fbise->id)->where('is_active', 1)->count());
         $this->assertSame('AKU EB', $aku->fresh()->label);
 
+        $fix = require database_path('migrations/2027_01_01_110000_fix_fbise_ids_and_name_boards.php');
+        $ids = fn () => Grade::where('board_id', $fbise->id)->pluck('id')->all();
+        $before = $ids();
+        $fix->up(); // nothing is wrong here, so only the names are added
+        $this->assertSame($before, $ids());
+        $this->assertSame('AKU EB (Aga Khan University Examination Board)', $aku->fresh()->label);
+
         $this->migration()->down();
         $this->assertSame(['Intermediate', 'AKU EB'], Board::orderBy('id')->pluck('name')->all());
     }
